@@ -9,3 +9,6 @@ __pycache__/
 # Fichiers de ton système
 Thumbs.db
 .DS_Store
+
+# Veria
+archive/
