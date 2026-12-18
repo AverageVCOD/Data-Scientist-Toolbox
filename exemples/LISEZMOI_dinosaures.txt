@@ -1,0 +1,18 @@
+dinosaures.csv : jeu de données fictif pour essayer DST partout (2 409 lignes, 45 colonnes).
+Séparateur « ; », virgule décimale, UTF-8 avec BOM. Tout est inventé, mais cohérent.
+
+Une version nettoyée (environ 2 386 lignes, 40 colonnes, sans valeur manquante) n'est pas livrée en
+fichier : DST la fabrique à partir du brut quand tu cliques sur « Remplacer par la version nettoyée »
+dans le bouton « Astuce » (Accueil, bloc du projet). C'est UNE version parmi d'autres : certains choix
+de nettoyage dépendent du regard du data scientist. Le même bouton décrit les colonnes, explique le
+nettoyage et permet de revenir au jeu brut.
+
+Ce que tu peux analyser
+- Univarié / bivarié / multivarié : longueur, poids, vitesse, indice cérébral, espèce, régime...
+- Tests multiples : plusieurs variables quantitatives et qualitatives à la fois.
+- Classification : alimentation (carnivore / herbivore / omnivore), periode, mode_de_vie.
+- Régression : poids_kg, vitesse_kmh, longueur_m, cout_fouille (après conversion).
+- Clustering : longueur_m, vitesse_kmh, indice_cerebral.
+- Série temporelle : date_decouverte + nb_os_recuperes (pas « mois », saison de 12).
+
+Ce qu'il faut corriger (volontairement) : voir le bouton « Astuce ».

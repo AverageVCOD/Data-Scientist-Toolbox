@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bivariée · DST</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="bivarie" data-title="Bivariée" data-sub="Choisis deux variables : DST sélectionne le test adapté à leur nature et à leur forme, l'explique et le montre sur un graphique.">
+<main>
+  <div id="note"></div>
+  <section id="vide" hidden><div class="card"><h2>Aucun jeu de données</h2><p class="muted">Commence par l'<a href="importer.html">Import</a>.</p></div></section>
+
+  <section id="plein" hidden>
+    <div class="split">
+      <div class="card">
+        <h2>Les deux variables</h2>
+        <label class="small muted" for="va">Première variable</label>
+        <select class="sel" id="va" style="width:100%"></select>
+        <label class="small muted" for="vb" style="display:block;margin-top:12px">Deuxième variable</label>
+        <select class="sel" id="vb" style="width:100%"></select>
+        <p class="small muted" id="aide" style="margin-top:12px"></p>
+        <div class="tip small" style="margin-top:12px">Quantitative × quantitative : corrélation. Qualitative × qualitative : khi-deux. Quantitative × qualitative : comparaison de groupes (Student, ANOVA ou leurs équivalents sans loi normale).</div>
+      </div>
+      <div id="resultat"><div class="tip">Choisis deux variables différentes.</div></div>
+    </div>
+  </section>
+</main>
+<script src="layout.js"></script>
+<script src="exploitation.js"></script>
+<script src="graphes.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const { api, esc, fr } = window.DST;
+  const { nb, W, G, D, Hh, B, ticks, echelle, axes, cadre } = GRAPHES;
+  const PAL = ['#e9872c', '#586880', '#3d9b5a', '#9b6bd6', '#c0392b', '#2c9ab5', '#b58a2c', '#7a7a7a', '#d65b9b', '#6b8e23', '#4a4a9b', '#a0522d'];
+  const MEM = 'bivarie.choix';
+  let cand = null, jeton = 0;
+  const pv = p => p == null ? '—' : p < 0.001 ? '< 0,001' : fr(p, 3);
+  const note = (t, cls) => { $('note').innerHTML = t ? `<div class="${cls || 'alert'}">${esc(t)}</div>` : ''; };
+
+  /* ------------------------------------------------------------------ graphiques */
+  function nuage(r) {
+    const h = 300, xs = r.points.map(p => p[0]), ys = r.points.map(p => p[1]);
+    const a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys);
+    const mx = (b - a) * 0.05 || 1, my = (d - c) * 0.05 || 1;
+    const sx = echelle(a - mx, b + mx, G, W - D), sy = echelle(c - my, d + my, h - B, Hh);
+    let s = axes(sx, sy, ticks(a - mx, b + mx), ticks(c - my, d + my, 4), r.a, r.b, h);
+    r.points.forEach(p => { s += `<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="2.8" fill="#586880" fill-opacity=".5"/>`; });
+    const f = x => r.droite.origine + r.droite.pente * x, lo = Math.max(c - my, Math.min(f(a), f(b))), hi = Math.min(d + my, Math.max(f(a), f(b)));
+    if (isFinite(r.droite.pente) && r.droite.pente !== 0) {
+      const inv = y => (y - r.droite.origine) / r.droite.pente, x1 = Math.max(a, Math.min(inv(lo), inv(hi))), x2 = Math.min(b, Math.max(inv(lo), inv(hi)));
+      s += `<line x1="${sx(x1)}" y1="${sy(f(x1))}" x2="${sx(x2)}" y2="${sy(f(x2))}" stroke="#e9872c" stroke-width="2.5"/>`;
+    } else s += `<line x1="${G}" y1="${sy(f(a))}" x2="${W - D}" y2="${sy(f(a))}" stroke="#e9872c" stroke-width="2.5"/>`;
+    return cadre(s, `Nuage de points : ${r.b} selon ${r.a}`, h);
+  }
+
+  function boites(r) {
+    const g = r.groupes, pas = 40, gauche = 120, h = g.length * pas + 46;
+    const tout = g.flatMap(x => [x.bas, x.haut, ...x.hors]);
+    const lo = Math.min(...tout), hi = Math.max(...tout), sx = echelle(lo, hi, gauche, W - D);
+    let s = `<line x1="${gauche}" y1="${g.length * pas + 4}" x2="${W - D}" y2="${g.length * pas + 4}" stroke="#d8d6d0"/>`;
+    ticks(lo, hi).forEach(v => { s += `<text x="${sx(v)}" y="${g.length * pas + 22}" text-anchor="middle">${nb(v)}</text>`; });
+    g.forEach((x, i) => {
+      const y = i * pas + 8, m = y + 12, coul = PAL[i % PAL.length];
+      s += `<text x="${gauche - 8}" y="${m + 4}" text-anchor="end">${esc(String(x.groupe).slice(0, 16))}</text>`
+        + `<line x1="${sx(x.bas)}" y1="${m}" x2="${sx(x.q1)}" y2="${m}" stroke="${coul}" stroke-width="2"/><line x1="${sx(x.q3)}" y1="${m}" x2="${sx(x.haut)}" y2="${m}" stroke="${coul}" stroke-width="2"/>`
+        + `<line x1="${sx(x.bas)}" y1="${m - 6}" x2="${sx(x.bas)}" y2="${m + 6}" stroke="${coul}" stroke-width="2"/><line x1="${sx(x.haut)}" y1="${m - 6}" x2="${sx(x.haut)}" y2="${m + 6}" stroke="${coul}" stroke-width="2"/>`
+        + `<rect x="${sx(x.q1)}" y="${y}" width="${Math.max(1, sx(x.q3) - sx(x.q1))}" height="24" fill="${coul}" fill-opacity=".25" stroke="${coul}" stroke-width="1.5"/>`
+        + `<line x1="${sx(x.mediane)}" y1="${y}" x2="${sx(x.mediane)}" y2="${y + 24}" stroke="${coul}" stroke-width="3"/>`
+        + `<path d="M${sx(x.moyenne)},${m - 5} l5,5 l-5,5 l-5,-5z" fill="#fff" stroke="#242424" stroke-width="1.2"/>`
+        + x.hors.map(v => `<circle cx="${sx(v)}" cy="${m}" r="3" fill="none" stroke="#c0392b" stroke-width="1.4"/>`).join('');
+    });
+    return GRAPHES.svg(s, `Boîtes à moustaches de ${r.a} selon ${r.b}`, h);
+  }
+
+  function barresEmpilees(r) {
+    const pas = 30, gauche = 130, h = r.lignes.length * pas + 40, larg = W - gauche - 14;
+    let s = '';
+    r.lignes.forEach((nom, i) => {
+      const tot = r.effectifs[i].reduce((a, b) => a + b, 0) || 1; let x = gauche;
+      s += `<text data-g="${i}" data-k="${esc(String(nom))}" x="${gauche - 8}" y="${i * pas + 20}" text-anchor="end">${esc(String(nom).slice(0, 18))}</text>`;
+      r.effectifs[i].forEach((n, j) => {
+        const w = larg * n / tot;
+        s += `<rect data-g="${i}" data-lbl="${n}" x="${x}" y="${i * pas + 6}" width="${w}" height="${pas - 10}" fill="${PAL[j % PAL.length]}" fill-opacity=".85"><title>${esc(r.colonnes[j])} : ${n} (${fr(100 * n / tot, 1)} %)</title></rect>`;
+        if (w > 30) s += `<text data-g="${i}" data-etiq="1" x="${x + w / 2}" y="${i * pas + 21}" text-anchor="middle" style="fill:#fff;font-weight:600">${fr(100 * n / tot, 0)} %</text>`;
+        x += w;
+      });
+    });
+    s += `<text data-bas="1" x="${gauche}" y="${r.lignes.length * pas + 20}">Part de chaque modalité de « ${esc(r.b.length > 28 ? r.b.slice(0, 27) + '…' : r.b)} »</text>`;
+    return GRAPHES.svg(s, `Répartition de ${r.b} selon ${r.a}`, h, W, ` data-ax="y" data-pas="${pas}" data-fixe="1"`) + `<div class="chips" style="margin-top:6px">${r.colonnes.map((c, j) => `<span class="chip"><i style="width:10px;height:10px;border-radius:50%;background:${PAL[j % PAL.length]};display:inline-block"></i>${esc(c)}</span>`).join('')}</div>`;
+  }
+
+  /* ---------------------------------------------------------------------- textes */
+  function tests(r) {
+    const p = r.principal;
+    const ligne = t => `<tr><td>${esc(t.nom)}</td><td>${fr(t.stat, 4)}</td><td>${t.p == null ? '—' : pv(t.p)}</td></tr>`;
+    return `<div class="card"><h3 data-aide="test-statistique">Le test</h3><p class="small">${esc(r.choix)}</p>
+      <div class="tip" style="margin:10px 0"><b>${esc(r.phrase)}</b></div>
+      <p class="small muted">${fr(r.n)} lignes utilisées${r.ignorees ? `, ${fr(r.ignorees)} ignorée(s) car une des deux valeurs manque` : ''}. Seuil : p-value < 0,05.</p>
+      ${r.autres.length ? `<div class="adv"><h4 style="margin:12px 0 4px">Autres mesures</h4><div class="scroll"><table class="tbl"><tr><th>Mesure</th><th>Valeur</th><th>p-value</th></tr>${r.autres.map(ligne).join('')}</table></div></div>` : ''}
+      <p class="small muted">${esc(r.attention)}</p></div>`;
+  }
+
+  function arbre(r) {
+    const a = r.arbre, f = (txt, cls) => `<div class="noeud ${cls || ''}">${esc(txt)}</div>`;
+    const fleche = '<div class="fleche">↓</div>';
+    const etapes = a.etapes.map(e => `${fleche}<div class="noeud q">${esc(e.question)}${e.valeur ? `<div class="small muted">${esc(e.valeur)}</div>` : ''}
+      <div class="branches"><div class="br ${e.reponse ? 'pris' : ''}"><b>Oui</b><span>${esc(e.oui)}</span></div>
+      <div class="br ${e.reponse ? '' : 'pris'}"><b>Non</b><span>${esc(e.non)}</span></div></div></div>`).join('');
+    return `<details class="card" style="margin-top:16px"><summary><b data-aide="arbre-test">Pourquoi ce test ? L'arbre de décision</b></summary>
+      <p class="muted small">DST choisit le test en posant ces questions à tes données. La branche orange est celle qu'elles ont suivie.</p>
+      <div class="arbre">${f(a.depart, 'depart')}${etapes}${fleche}${f(a.fin, 'fin')}</div></details>`;
+  }
+
+  /* Tableau de contingence : effectifs avec leurs marges, fréquences, profils, attendus, résidus */
+  let vueCroise = 'eff', dernierLL = null;
+  const VUES_CROISE = [['eff', 'Effectifs'], ['freq', 'Fréquences (% du total)'], ['lig', 'Profils en ligne'], ['col', 'Profils en colonne'],
+    ['att', 'Effectifs attendus'], ['res', 'Résidus']];
+  const pct = (x, n) => n ? fr(100 * x / n, 1) + ' %' : '—';
+  function croiseHtml(r) {
+    const nl = r.lignes.length, nc = r.colonnes.length, E = r.effectifs;
+    const tl = E.map(l => l.reduce((a, c) => a + c, 0)), tc = r.colonnes.map((_, j) => E.reduce((a, l) => a + l[j], 0));
+    const N = tl.reduce((a, c) => a + c, 0);
+    const fond = z => z == null ? '' : Math.abs(z) >= 2 ? (z > 0 ? 'background:#f9dcc0' : 'background:#d6dce6') : '';
+    const T = 'font-weight:650;background:#f4f2ee';
+    let cell, ligneTot, colTot, grand, legende;
+    if (vueCroise === 'eff') {
+      cell = (i, j) => `<td style="${fond(r.residus[i][j])}">${fr(E[i][j])}</td>`;
+      ligneTot = i => fr(tl[i]); colTot = j => fr(tc[j]); grand = fr(N);
+      legende = 'Les totaux en gris sont les <b>effectifs marginaux</b> : le nombre de lignes de chaque modalité, toutes modalités de l\'autre variable confondues. Orange : plus de lignes que prévu si les variables étaient indépendantes ; bleu-gris : moins (résidu au-delà de ±2).';
+    } else if (vueCroise === 'freq') {
+      cell = (i, j) => `<td>${pct(E[i][j], N)}</td>`; ligneTot = i => pct(tl[i], N); colTot = j => pct(tc[j], N); grand = '100 %';
+      legende = 'Chaque case est une part de l\'ensemble des lignes (<b>fréquence conjointe</b>). Les totaux en gris sont les <b>fréquences marginales</b> de chaque variable.';
+    } else if (vueCroise === 'lig') {
+      cell = (i, j) => `<td>${pct(E[i][j], tl[i])}</td>`; ligneTot = () => '100 %'; colTot = j => pct(tc[j], N); grand = '100 %';
+      legende = `Chaque ligne se lit seule : la part de chaque modalité de « ${esc(r.b)} » <b>parmi les lignes</b> de la modalité de « ${esc(r.a)} ». La ligne du bas est le profil moyen : si les variables étaient indépendantes, toutes les lignes lui ressembleraient.`;
+    } else if (vueCroise === 'col') {
+      cell = (i, j) => `<td>${pct(E[i][j], tc[j])}</td>`; ligneTot = i => pct(tl[i], N); colTot = () => '100 %'; grand = '100 %';
+      legende = `Chaque colonne se lit seule : la part de chaque modalité de « ${esc(r.a)} » <b>parmi les lignes</b> de la modalité de « ${esc(r.b)} ». La colonne de droite est le profil moyen.`;
+    } else if (vueCroise === 'att') {
+      cell = (i, j) => `<td>${fr(r.attendus[i][j], 1)}</td>`; ligneTot = i => fr(tl[i]); colTot = j => fr(tc[j]); grand = fr(N);
+      legende = 'Effectif attendu = total de la ligne × total de la colonne ÷ total général : ce qu\'on observerait si les deux variables étaient indépendantes. Les totaux sont les mêmes que les effectifs observés.';
+    } else {
+      cell = (i, j) => `<td style="${fond(r.residus[i][j])}">${r.residus[i][j] > 0 ? '+' : ''}${fr(r.residus[i][j], 2)}</td>`; ligneTot = () => ''; colTot = () => ''; grand = '';
+      legende = 'Résidu = (observé − attendu) ÷ √attendu. Au-delà de ±2, la case contient nettement plus (orange) ou moins (bleu-gris) de lignes que sous l\'indépendance. Ce sont ces cases qui font le khi-deux.';
+    }
+    const marges = vueCroise !== 'res';
+    return `<div class="tabs" id="tabsCroise" style="margin:8px 0">${VUES_CROISE.map(([k, l]) => `<button data-tc="${k}" class="${k === vueCroise ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="scroll"><table class="tbl"><tr><th>${esc(r.a)} ↓ · ${esc(r.b)} →</th>${r.colonnes.map(c => `<th>${esc(c)}</th>`).join('')}${marges ? '<th style="' + T + '">Total</th>' : ''}</tr>
+      ${r.lignes.map((l, i) => `<tr><td><b>${esc(l)}</b></td>${r.colonnes.map((_, j) => cell(i, j)).join('')}${marges ? `<td style="${T}">${ligneTot(i)}</td>` : ''}</tr>`).join('')}
+      ${marges ? `<tr style="${T}"><td>Total</td>${r.colonnes.map((_, j) => `<td>${colTot(j)}</td>`).join('')}<td>${grand}</td></tr>` : ''}</table></div>
+      <p class="muted small">${legende}</p>`;
+  }
+  function tableauCroise(r) {
+    dernierLL = r;
+    return `<div class="card" style="margin-top:16px" id="croise"><h3 data-aide="khi2">Tableau de contingence</h3>${croiseHtml(r)}</div>`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-tc]');
+    if (!b || !dernierLL) return;
+    vueCroise = b.dataset.tc;
+    $('croise').innerHTML = `<h3 data-aide="khi2">Tableau de contingence</h3>${croiseHtml(dernierLL)}`;
+  });
+
+  function resumeGroupes(r) {
+    return `<div class="card" style="margin-top:16px"><h3>Résumé par groupe</h3><div class="scroll"><table class="tbl"><tr><th>Groupe</th><th>Lignes</th><th>Moyenne</th><th>Médiane</th><th>Écart-type</th></tr>
+      ${r.groupes.map(g => `<tr><td><b>${esc(g.groupe)}</b></td><td>${fr(g.n)}</td><td>${nb(g.moyenne)}</td><td>${nb(g.mediane)}</td><td>${nb(g.ecart_type)}</td></tr>`).join('')}</table></div>
+      ${r.post_hoc ? `<h4 style="margin:14px 0 4px">Quels groupes diffèrent ? (test de Tukey)</h4><div class="scroll"><table class="tbl"><tr><th>Groupes</th><th>Écart de moyennes</th><th>p-value</th></tr>${r.post_hoc.map(p => `<tr><td>${esc(p.a)} − ${esc(p.b)}</td><td>${nb(p.ecart)}</td><td>${pv(p.p)} ${p.p < 0.05 ? '<span class="pill ok">différent</span>' : ''}</td></tr>`).join('')}</table></div>` : ''}
+      <p class="muted small">Boîte : 50 % des valeurs ; trait épais : médiane ; losange : moyenne ; cercles rouges : valeurs atypiques.</p></div>`;
+  }
+
+  function dessiner(r) {
+    let h = tests(r) + arbre(r);
+    if (r.cas === 'qq') h += `<div class="card" style="margin-top:16px"><h3 data-aide="correlation">Nuage de points</h3><p class="small">Chaque point est une ligne. La droite orange est la droite des moindres carrés : ${esc(r.b)} ≈ ${nb(r.droite.origine)} ${r.droite.pente >= 0 ? '+' : '−'} ${nb(Math.abs(r.droite.pente))} × ${esc(r.a)} (R² = ${nb(r.r2)}).${r.ic ? ` Intervalle de confiance à 95 % de r : [${nb(r.ic[0])} ; ${nb(r.ic[1])}].` : ''}</p>${nuage(r)}${r.echantillon ? `<p class="muted small">${fr(r.points.length)} points tirés au hasard sont dessinés.</p>` : ''}</div>`;
+    else if (r.cas === 'll') h += `<div class="card" style="margin-top:16px"><h3>Répartition</h3>${barresEmpilees(r)}</div>${tableauCroise(r)}`;
+    else h += `<div class="card" style="margin-top:16px"><h3>Les groupes en images</h3><p class="small">${esc(r.a)} selon ${esc(r.b)}.</p>${boites(r)}</div>${resumeGroupes(r)}`;
+    $('resultat').innerHTML = '<div id="exploitBiv" style="margin-bottom:10px"></div>' + h;
+    window.DST.exploitation.bouton($('exploitBiv'), { type: 'bivarie', params: { a: r.a, b: r.b } });
+  }
+
+  /* ------------------------------------------------------------------- navigation */
+  /* Trop de groupes pour un graphique lisible : on explique, puis on laisse choisir */
+  function tropDeGroupes(r) {
+    $('resultat').innerHTML = `<div class="card"><h3>${fr(r.trop_de_groupes)} groupes : plus que le maximum de ${fr(r.maximum)}</h3>
+      <p class="small">Comparer autant de groupes donne un graphique et des tableaux difficiles à lire. Tu peux regrouper des modalités dans la <a href="verification.html?col=${encodeURIComponent(r.b)}#rempl">Vérification</a> (onglet « Remplacer des valeurs »), changer le maximum dans les <a href="parametres.html#groupes">Paramètres</a>, ou afficher quand même cette comparaison.</p>
+      <button class="btn primary" id="forcer">Afficher quand même</button></div>`;
+    $('forcer').onclick = () => lancer(true);
+  }
+  async function lancer(forcer) {
+    const a = $('va').value, b = $('vb').value, mon = ++jeton;
+    window.DST.memo(MEM, { a, b });
+    if (!a || !b || a === b) { $('resultat').innerHTML = '<div class="tip">Choisis deux variables différentes.</div>'; return; }
+    note('');
+    try {
+      const r = await api('/api/bivarie?a=' + encodeURIComponent(a) + '&b=' + encodeURIComponent(b) + (forcer === true ? '&forcer=true' : ''));
+      if (mon === jeton) r.trop_de_groupes ? tropDeGroupes(r) : dessiner(r);
+    } catch (e) { if (mon === jeton) { note(e.message); $('resultat').innerHTML = ''; } }
+  }
+
+  (async () => {
+    try {
+      await window.DST.reglages;
+      const etat = await api('/api/projet');
+      if (etat.vide) { $('vide').hidden = false; return; }
+      cand = await api('/api/bivarie/candidats');
+      const ok = cand.variables.filter(v => v.ok);
+      if (ok.length < 2) { $('vide').hidden = false; document.querySelector('#vide h2').textContent = 'Pas assez de variables'; document.querySelector('#vide p').innerHTML = 'Il faut au moins deux variables quantitatives ou qualitatives. Vérifie les types dans l\'<a href="importer.html">Import</a>.'; return; }
+      const opt = v => `<option value="${esc(v.nom)}">${esc(v.nom)} (${esc(window.DST.typeAff(v.type))})</option>`;
+      $('va').innerHTML = ok.map(opt).join(''); $('vb').innerHTML = ok.map(opt).join('');
+      const m = window.DST.memo(MEM) || {};
+      $('va').value = ok.some(v => v.nom === m.a) ? m.a : ok[0].nom;
+      $('vb').value = ok.some(v => v.nom === m.b) && m.b !== $('va').value ? m.b : (ok.find(v => v.nom !== $('va').value) || ok[0]).nom;
+      const exclues = cand.variables.filter(v => !v.ok);
+      $('aide').textContent = exclues.length ? 'Non proposées : ' + exclues.map(v => `${v.nom} (${v.raison})`).join(', ') + '.' : '';
+      $('plein').hidden = false;
+      $('va').onchange = () => lancer(); $('vb').onchange = () => lancer();
+      lancer();
+    } catch (e) { note(e.message); }
+  })();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paramètres · DST</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="parametres" data-title="Paramètres" data-sub="Tes préférences par défaut : elles sont enregistrées dès que tu les changes.">
+<main>
+  <div id="note"></div>
+  <nav class="small" aria-label="Sections des paramètres" style="margin-bottom:14px"><a href="#s-affichage">Affichage</a> · <a href="#s-donnees">Données</a> · <a href="#s-analyses">Analyses</a> · <a href="#s-export">Export</a> · <a href="#s-limites">Limites et seuils</a></nav>
+  <h2 class="section" id="s-affichage">Affichage</h2>
+  <p class="muted small" style="margin:-6px 0 12px">Ce que DST montre, et comment.</p>
+  <div class="card" id="pagesInutiles">
+    <h2>Pages du menu</h2>
+    <label class="small"><input type="checkbox" id="masquer_inutiles"> Masquer les pages inutiles pour ce jeu de données (elles disparaissent du menu)</label>
+    <p class="muted small">Activé par défaut : une page qui ne peut rien faire avec tes données (la série temporelle sans colonne de date, l'AFCM sans colonne qualitative…) est retirée du menu. La liste complète reste visible, grisée avec la raison, dans le bilan de l'Accueil, et une page ouverte à la main explique ce qui lui manque.</p>
+  </div>
+  <div class="card">
+    <h2>Graphiques</h2>
+    <label class="small"><input type="checkbox" id="forcer_graphiques"> Forcer les modifications de graphiques</label>
+    <p class="muted small" style="margin-bottom:0">Dans « Modifier le graphique », certains éléments ne peuvent pas être masqués quand le graphique deviendrait illisible (par exemple les titres d'un graphique en barres empilées). Coché, DST te laisse tout masquer malgré tout.</p>
+  </div>
+  <h2 class="section" id="s-donnees">Données</h2>
+  <p class="muted small" style="margin:-6px 0 12px">Comment DST lit, vérifie et écrit tes fichiers.</p>
+  <div class="card" id="gigo">
+    <h2 data-aide="gigo">Mode GIGO (Garbage In, Garbage Out)</h2>
+    <label class="small"><input type="checkbox" id="gigo_actif"> Mode GIGO activé</label>
+    <p class="muted small" style="margin-bottom:0">Activé par défaut : DST refuse de lancer une analyse tant que des colonnes attendent encore une vérification dans l'Import (voir l'Accueil). Des données douteuses donnent des résultats douteux : ce garde-fou t'oblige à les regarder d'abord. Désactivé, tu peux analyser sans valider, à tes risques.</p>
+  </div>
+  <div class="card">
+    <h2>Affichage des nombres des données</h2>
+    <p class="muted small">Dans l'import et la vérification : aucune décimale pour une variable discrète ; pour une variable continue, autant de décimales que dans ton fichier (au moins une, ainsi 5 s'affiche 5,0).</p>
+    <label class="muted small" for="decimales_max">Décimales affichées au maximum</label>
+    <input class="in" id="decimales_max" type="number" min="1" max="8" style="width:90px">
+    <p class="muted small" style="margin-bottom:0">Quand une colonne en a davantage, DST l'indique : « affichage limité à N décimales ». Les calculs gardent toute la précision.</p>
+  </div>
+  <div class="card">
+    <h2>Types de colonnes</h2>
+    <label class="small"><input type="checkbox" id="forcer_types"> Forcer les types</label>
+    <p class="muted small">Par défaut, DST ne propose pas un type qui n'aurait pas de sens : un identifiant avec des doublons ou des valeurs manquantes, une mesure à 1 200 valeurs différentes en catégorie, du texte en nombre. Activé, tu peux tout choisir, à tes risques.</p>
+    <label class="small"><input type="checkbox" id="types_techniques"> Afficher les types en noms techniques</label>
+    <p class="muted small" style="margin-bottom:0">Désactivé : « quantitative discrète », « quantitative continue ». Activé : « entier (int) », « réel (float) », « catégorie (category) »… pour faire le lien avec le code.</p>
+  </div>
+  <div class="card">
+    <h2 data-aide="formats-dates">Dates et heures</h2>
+    <p class="muted small">Utilisés à l'export du jeu de données. À l'import, DST reconnaît les dates écrites en jour/mois/année, en année-mois-jour, avec ou sans heure.</p>
+    <div class="grid g2">
+      <label>Format d'une date à l'export<select class="sel" id="format_date"></select></label>
+      <label>Date avec heure à l'export (utilise le format de date choisi)<select class="sel" id="format_heure"></select></label>
+      <label>Date ambiguë à l'import (05/03/2024)<select class="sel" id="lecture_dates"></select></label>
+    </div>
+    <p class="muted small" id="exDate" style="margin-bottom:0"></p>
+  </div>
+  <div class="card">
+    <h2>Fichiers CSV exportés</h2>
+    <div class="grid g2">
+      <label>Séparateur de colonnes<select class="sel" id="separateur"></select></label>
+      <label>Séparateur décimal<select class="sel" id="decimale"></select></label>
+    </div>
+    <p class="muted small" style="margin-bottom:0">Par défaut « ; » et la virgule : c'est ce qu'Excel en français ouvre correctement.</p>
+  </div>
+  <div class="card">
+    <h2 data-aide="taille-max">Taille maximale des fichiers</h2>
+    <div class="row">
+      <label class="muted small" for="taille_max_go">Plafond en Go</label>
+      <input class="in" id="taille_max_go" type="number" min="0.01" max="1000" step="any" style="width:110px">
+    </div>
+    <p class="muted small" style="margin-bottom:0">Au-delà, DST refuse le fichier avec un message clair. Cette limite est indicative : elle dépend de la mémoire de ton ordinateur.</p>
+  </div>
+  <h2 class="section" id="s-analyses">Analyses</h2>
+  <p class="muted small" style="margin:-6px 0 12px">Valeurs de départ des analyses et des modèles.</p>
+  <div class="card" id="groupes">
+    <h2>Comparaison de groupes (Bivariée)</h2>
+    <div class="row">
+      <label class="muted small" for="groupes_max">Nombre maximal de groupes comparés</label>
+      <input class="in" id="groupes_max" type="number" min="3" max="100" step="1" style="width:90px">
+    </div>
+    <p class="muted small" style="margin-bottom:0">Au-delà, DST propose de regrouper des modalités plutôt que d'afficher un graphique illisible ; un bouton permet de l'afficher quand même.</p>
+  </div>
+  <div class="card">
+    <h2 data-aide="axes-acp">Analyses multivariées (ACP, AFCM)</h2>
+    <div class="row">
+      <label class="muted small" for="axes_max">Nombre d'axes calculés par défaut</label>
+      <input class="in" id="axes_max" type="number" min="2" max="50" step="1" style="width:90px">
+    </div>
+    <p class="muted small" style="margin-bottom:0">Tu peux aussi le choisir analyse par analyse (jusqu'à « tous les axes »). Tous les axes sont toujours visibles dans l'éboulis ; ce réglage limite seulement ceux qu'on peut afficher en graphique.</p>
+  </div>
+  <div class="card" id="cah">
+    <h2>Classification ascendante hiérarchique (CAH)</h2>
+    <div class="row">
+      <label class="muted small" for="cah_max_lignes">Nombre maximal de lignes</label>
+      <input class="in" id="cah_max_lignes" type="number" min="100" max="50000" step="100" style="width:110px">
+    </div>
+    <p class="muted small" style="margin-bottom:0">La CAH compare toutes les lignes deux à deux : le calcul grossit très vite. Au-delà de cette limite, DST refuse avec un message clair plutôt que de tirer des lignes sans te le dire.</p>
+  </div>
+  <div class="card">
+    <h2 data-aide="optuna">Recherche automatique des réglages (Optuna)</h2>
+    <p class="muted small">Valeurs de départ pour chaque modèle de classification ; tu peux les changer modèle par modèle sur sa page.</p>
+    <label class="small"><input type="checkbox" id="optuna"> Activée par défaut dans les nouveaux modèles</label>
+    <div class="grid g2" style="margin-top:10px">
+      <label>Nombre d'essais maximum<input class="in" id="optuna_essais" type="number" min="2" max="100" step="1"></label>
+      <label>Temps maximum (secondes)<input class="in" id="optuna_secondes" type="number" min="5" max="3600" step="1"></label>
+    </div>
+    <p class="muted small" style="margin-bottom:0">La recherche s'arrête dès que l'un des deux est atteint, ou plus tôt si le prochain essai risque de dépasser le temps : sur un gros jeu de données, elle fait donc moins d'essais. Le réseau de neurones (MLP) en fait deux fois moins et dispose de deux fois et demie plus de temps, car chaque essai est plus long.</p>
+  </div>
+  <h2 class="section" id="s-export">Export</h2>
+  <p class="muted small" style="margin:-6px 0 12px">Ce que DST écrit quand tu exportes.</p>
+  <div class="card">
+    <h2>Export du code R</h2>
+    <label class="small"><input type="checkbox" id="signature_r"> Ajouter une signature à la fin des scripts</label>
+    <p class="muted small" style="margin:10px 0 4px">Description du code R</p>
+    <div class="seg" id="descR" role="group" aria-label="Description du code R">
+      <button data-v="aucune">Rien</button><button data-v="titre">Titre seulement</button><button data-v="legere">Titre + description légère</button><button data-v="complete">Titre + description complète</button></div>
+    <p class="muted small" id="descRTexte" style="margin:6px 0 10px"></p>
+    <p class="muted small" style="margin-bottom:0">Deux lignes de commentaire : « Ce script a été généré par DST », la date et l'heure, le jeu de données et le nombre d'analyses.</p>
+  </div>
+  <h2 class="section" id="s-limites">Limites et seuils</h2>
+  <p class="muted small" style="margin:-6px 0 12px">Les valeurs que DST a choisies pour avertir, refuser ou simplifier. Rien n'est figé : change celles qui ne te conviennent pas.</p>
+  <div id="limites"></div>
+  <p><button class="btn" id="limitesDefaut">Rétablir les valeurs par défaut des limites</button></p>
+</main>
+<script src="layout.js"></script>
+<script>
+(async function () {
+  const $ = id => document.getElementById(id);
+  const { api, post, esc } = window.DST;
+  const note = (t, c) => { $('note').innerHTML = t ? `<div class="${c || 'alert'}">${esc(t)}</div>` : ''; };
+  let d;
+  try { d = await api('/api/parametres'); } catch (e) { note(e.message); return; }
+  const DESC_R = { aucune: 'Le code R seul, sans commentaire.', titre: 'Un titre (une ligne) avant chaque étape.', legere: 'Un titre, puis une phrase qui dit ce que fait l\'étape.', complete: 'Un titre, puis l\'explication de la méthode : à quoi elle sert, ses formules et son vocabulaire, pensée pour découvrir.' };
+  const CHOIX = ['format_date', 'format_heure', 'lecture_dates', 'separateur', 'decimale'];
+  const NOMBRES = ['cah_max_lignes', 'decimales_max', 'taille_max_go', 'optuna_essais', 'optuna_secondes', 'axes_max', 'groupes_max'];
+  const CASES = { signature_r: 'signature_r', forcer_graphiques: 'forcer_graphiques', masquer_inutiles: 'masquer_inutiles', gigo: 'gigo_actif', forcer_types: 'forcer_types', types_techniques: 'types_techniques', optuna: 'optuna' };
+  /* L'exemple se déduit du nom du format : AAAA = 2024, MM = 03, JJ = 05, HH = 14, mm = 30 */
+  const ecrire = f => f.replace('AAAA', '2024').replace('AA', '24').replace('MM', '03').replace('JJ', '05')
+    .replace('HH', '14').replace('mm', '30').replace('ss', '00');
+  const avecHeure = l => { const h = l.includes('HH:mm:ss') ? '14:30:00' : '14:30', j = ecrire(d.valeurs.format_date); return l.startsWith('Date') ? j + ' ' + h : h + ' ' + j; };
+  const exemple = () => {
+    $('exDate').textContent = `Le 5 mars 2024 sera écrit « ${ecrire(d.valeurs.format_date)} », et à 14 h 30 « ${avecHeure(d.valeurs.format_heure)} ».`;
+  };
+  const remplir = () => {
+    CHOIX.forEach(k => { $(k).innerHTML = d.choix[k].map(o => `<option ${o === d.valeurs[k] ? 'selected' : ''}>${esc(o)}</option>`).join(''); });
+    NOMBRES.forEach(k => { $(k).value = d.valeurs[k]; });
+    Object.entries(CASES).forEach(([k, id]) => { $(id).checked = d.valeurs[k]; });
+    $('limites').innerHTML = [...new Set(d.limites.map(l => l.groupe))].map(g => `<div class="card"><h2>${esc(g)}</h2>`
+      + d.limites.filter(l => l.groupe === g).map(l => `<div class="kv" style="align-items:flex-start;gap:14px"><span style="flex:1"><label for="lim_${l.cle}"><b>${esc(l.nom)}</b></label><div class="muted small">${esc(l.aide)} Par défaut : ${esc(String(l.defaut).replace('.', ','))}.</div></span>
+        <input class="in" id="lim_${l.cle}" data-lim="${l.cle}" type="number" min="${l.min}" max="${l.max}" step="${l.entier ? 1 : 'any'}" value="${d.valeurs[l.cle]}" style="width:110px"></div>`).join('') + '</div>').join('');
+    exemple();
+    document.querySelectorAll('#descR button').forEach(b => b.classList.toggle('on', b.dataset.v === d.valeurs.description_r));
+    $('descRTexte').textContent = DESC_R[d.valeurs.description_r];
+  };
+  async function enregistrer(corps) {
+    try { d.valeurs = (await post('/api/parametres', corps)).valeurs; note('Enregistré.', 'tip'); }
+    catch (e) { note(e.message); }
+    remplir();
+  }
+  $('descR').onclick = e => { const b = e.target.closest('button'); if (b) enregistrer({ description_r: b.dataset.v }); };
+  CHOIX.forEach(k => { $(k).onchange = () => enregistrer({ [k]: $(k).value }); });
+  NOMBRES.forEach(k => { $(k).onchange = () => enregistrer({ [k]: $(k).value }); });
+  Object.entries(CASES).forEach(([k, id]) => { $(id).onchange = () => enregistrer({ [k]: $(id).checked }); });
+  $('limites').onchange = e => { const i = e.target.closest('[data-lim]'); if (i) enregistrer({ [i.dataset.lim]: i.value }); };
+  $('limitesDefaut').onclick = () => enregistrer(Object.fromEntries(d.limites.map(l => [l.cle, l.defaut])));
+  remplir();
+})();
+</script>
+</body>
+</html>

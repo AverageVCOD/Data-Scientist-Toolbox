@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Régression · DST</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="lineaire" data-title="" data-sub="">
+<script>
+/* Le titre et l'entrée active du menu dépendent de la méthode choisie dans l'adresse */
+(function () {
+  const T = {
+    lineaire: ['Régression linéaire', 'Prédire un nombre à partir d\'autres variables avec une formule simple : la droite (ou le plan) qui passe au plus près des données.'],
+    ridge: ['Régression Ridge', 'Comme la régression linéaire, mais les coefficients sont freinés pour rester raisonnables quand des variables se ressemblent.'],
+    mlp: ['MLP de régression', 'Un petit réseau de neurones qui prédit un nombre : il capte des relations courbes que la droite ne voit pas, au prix d\'une formule qu\'on ne peut plus lire.'],
+    lasso: ['Régression Lasso', 'Comme la régression linéaire, mais les coefficients des variables inutiles sont poussés à zéro : elle choisit les variables à ta place.']
+  };
+  const k = new URLSearchParams(location.search).get('kind');
+  const m = T[k] ? k : 'lineaire';
+  document.body.dataset.page = m === 'mlp' ? 'mlpreg' : m; document.body.dataset.kind = m;
+  document.body.dataset.title = T[m][0]; document.body.dataset.sub = T[m][1];
+})();
+</script>
+<main>
+  <div id="note"></div>
+  <section id="vide" hidden><div class="card"><h2 id="videTitre">Aucun jeu de données</h2><p class="muted" id="videTexte">Commence par l'<a href="importer.html">Import</a>.</p></div></section>
+
+  <section id="plein" hidden>
+    <div class="split">
+      <div class="card">
+        <div class="row"><h2>Mes modèles</h2><span class="sp"></span><button class="btn sm primary" id="nouveau">+ Nouveau</button></div>
+        <div class="liste" id="mesModeles" style="margin-top:12px"></div>
+        <p class="muted small" id="listeVide" hidden>Aucun modèle de cette méthode pour l'instant. Clique sur « Nouveau ». L'onglet « Comparer » met côte à côte tous tes modèles de régression.</p>
+      </div>
+      <div id="droite">
+        <div class="card" id="editeur" hidden>
+          <div class="row">
+            <div style="flex:1;min-width:200px"><label class="small muted" for="nomModele">Nom du modèle</label><br>
+              <input class="in" id="nomModele" type="text" maxlength="40" style="width:100%;max-width:340px"></div>
+            <span class="pill" id="statut"></span>
+            <button class="btn sm" id="dupli" title="Crée un second modèle avec les mêmes choix, sans ses résultats">Dupliquer</button>
+            <button class="btn sm" id="suppr">Supprimer</button>
+          </div>
+          <h3 style="margin-top:18px" data-aide="cible">1. Que veux-tu prédire ?</h3>
+          <p class="muted small">Choisis la colonne dont tu veux deviner la valeur : c'est la « cible » (un nombre).</p>
+          <select class="sel" id="cible"></select>
+          <h3 style="margin-top:18px" data-aide="variables">2. Avec quelles colonnes ?</h3>
+          <p class="muted small">Nombres, catégories et dates sont acceptés. Les lignes où une valeur manque sont ignorées et comptées.</p>
+          <div class="row"><button class="btn sm" id="tout">Tout cocher</button><button class="btn sm" id="rien">Tout décocher</button></div>
+          <div class="var" id="vars"></div>
+          <div id="fuites"></div>
+          <h3 style="margin-top:18px" data-aide="reglages">3. Réglages</h3>
+          <div class="adv" id="blocAlpha" hidden>
+            <label class="small muted" for="alpha">Force de la régularisation (laisser vide : DST la choisit par validation croisée)</label>
+            <input class="in" id="alpha" type="text" inputmode="decimal" placeholder="automatique" style="width:100%;max-width:340px">
+          </div>
+          <div id="blocOptuna" hidden>
+            <label class="small"><input type="checkbox" id="optuna"> Laisser DST chercher les meilleurs réglages (Optuna, jusqu'à 1,5 minute)</label>
+            <p class="muted small" id="optunaAide" style="margin:4px 0 0"></p>
+          </div>
+          <div class="adv" id="blocMlp" hidden>
+            <p class="muted small">Réseau : laisse vide pour que DST choisisse (il affiche ses choix dans le résultat).</p>
+            <div class="form">
+              <label>Neurones par couche, séparés par des virgules (ex. 16,8)<input class="in" id="couches" type="text" placeholder="automatique"></label>
+              <label>Passages maximum<input class="in" id="epochs" type="text" inputmode="numeric" placeholder="automatique"></label>
+              <label>Vitesse d'apprentissage<input class="in" id="lr" type="text" inputmode="decimal" placeholder="automatique"></label>
+            </div>
+          </div>
+          <p class="muted small" id="aucunReglage" hidden>La régression linéaire n'a pas de réglage : DST l'ajuste directement.</p>
+          <h3 style="margin-top:18px" data-aide="decoupage">4. Découpage des données</h3>
+          <div id="zoneDecoupage"></div>
+          <div class="row" style="margin-top:20px"><button class="btn primary" id="lancer">Calculer la régression</button><span class="small muted" id="raison" aria-live="polite"></span></div>
+        </div>
+        <div id="exploit" style="margin:0 0 10px"></div>
+        <div id="resultat"><div class="tip" id="intro"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="layout.js"></script>
+<script src="exploitation.js"></script>
+<script src="graphes.js"></script>
+<script src="comparatif.js"></script>
+<script src="historique.js"></script>
+<script src="viz.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const { api, post, esc, fr } = window.DST;
+  const { nb, W, G, D, Hh, B, ticks, echelle, axes, cadre } = GRAPHES;
+  const KIND = document.body.dataset.kind, CLE = 'regression.vue';
+  const URLP = new URLSearchParams(location.search);
+  const aucunModele = () => {
+    $('editeur').hidden = true; $('exploit').innerHTML = '';
+    $('resultat').innerHTML = '<div class="tip">Clique sur « + Nouveau » pour créer un modèle, le nommer, puis l\'entraîner.</div><div id="compar" style="margin-top:14px"></div>';
+    COMPARATIF.dessiner($('compar'), 'regression', KIND);
+  };
+  let ID = URLP.get('id');           // le modèle ouvert (null : aucun modèle de cette méthode)
+  let liste = [];
+  const POS = '#e9872c', NEG = '#586880';
+  let cand = null, res = null, vue = (window.DST.memo(CLE) || {}).vue || 'resume';
+
+  const note = (t, cls) => { $('note').innerHTML = t ? `<div class="${cls || 'alert'}">${esc(t)}</div>` : ''; };
+  const pv = p => p == null ? '—' : p < 0.001 ? '< 0,001' : fr(p, 3);
+  const pvt = p => p < 0.001 ? '< 0,001' : '= ' + fr(p, 3);
+  const sg = x => x == null ? '—' : x > 0 ? '+' + nb(x) : nb(x);
+
+
+  /* Alerte « trop beau pour être vrai » : variables presque identiques à la cible */
+  let minFuites;
+  function verifierFuites(cible, variables, retirer) {
+    clearTimeout(minFuites);
+    minFuites = setTimeout(async () => {
+      const z = $('fuites');
+      if (!cible || !variables.length) { z.innerHTML = ''; return; }
+      try {
+        const r = await post('/api/fuites', { cible, variables });
+        z.innerHTML = r.length ? `<div class="alert" style="margin-top:10px"><b>À regarder avant de calculer : le modèle risque de tricher.</b>
+          <ul class="small">${r.map(x => `<li>« ${esc(x.variable)} » : ${esc(x.texte)}.</li>`).join('')}</ul>
+          <p class="small" style="margin:0 0 8px">Une copie de la cible, une mesure prise après coup ou la même valeur dans une autre unité donnent un score magnifique, et inutile.</p>
+          <button class="btn sm" id="retirerFuites">Retirer ces variables</button></div>` : '';
+        const b = $('retirerFuites'); if (b) b.onclick = () => retirer(r.map(x => x.variable));
+      } catch (e) { z.innerHTML = ''; }
+    }, 500);
+  }
+
+  /* ------------------------------------------------------------ choix des variables */
+  const choisies = () => [...document.querySelectorAll('#vars input:checked')].map(i => i.dataset.v);
+  function majBouton() {
+    const n = choisies().length, ok = n >= 1 && $('cible').value;
+    verifierFuites($('cible').value, choisies(), noms => { document.querySelectorAll('#vars input').forEach(i => { if (noms.includes(i.dataset.v)) i.checked = false; }); majBouton(); });
+    $('lancer').disabled = !ok;
+    $('raison').textContent = !$('cible').value ? 'Aucune variable numérique à prédire dans ce jeu de données.' : n < 1 ? 'Coche au moins 1 variable.' : `${n} variable(s) choisie(s) pour prédire « ${$('cible').value} ».`;
+  }
+  function dessinerVars(cochees) {
+    const c = $('cible').value;
+    $('vars').innerHTML = cand.colonnes.filter(v => v.nom !== c).map(v => {
+      const info = !v.var_ok ? `<small>${esc(v.raison_var)}</small>` : v.na_pct ? `<small>${fr(v.na_pct, 0)} % vides</small>` : '';
+      return `<label class="${v.var_ok ? '' : 'off'}"><input type="checkbox" data-v="${esc(v.nom)}" ${v.var_ok ? (cochees ? (cochees.includes(v.nom) ? 'checked' : '') : 'checked') : 'disabled'}>${esc(v.nom)}${info}</label>`;
+    }).join('');
+    majBouton();
+  }
+  function dessinerChoix() {
+    const cibles = cand.colonnes.filter(v => v.cible_ok);
+    $('cible').innerHTML = cibles.map(v => `<option>${esc(v.nom)}</option>`).join('');
+    $('blocAlpha').hidden = KIND === 'lineaire' || KIND === 'mlp'; $('blocMlp').hidden = KIND !== 'mlp'; $('blocOptuna').hidden = KIND !== 'mlp'; $('aucunReglage').hidden = KIND !== 'lineaire';
+    $('intro').textContent = 'Choisis ce que tu veux prédire et les variables qui servent à le prédire, puis lance le calcul. Tu obtiendras la qualité des prédictions sur des données jamais vues, la formule, et le rôle de chaque variable.';
+    if (KIND === 'mlp') { $('optuna').disabled = !cand.optuna; $('optuna').checked = !!cand.optuna; $('optunaAide').textContent = cand.optuna ? 'DST essaie 12 réseaux sur les données d\'apprentissage et garde le meilleur : ce n\'est pas une garantie de mieux prédire sur le test.' : 'Optuna n\'est pas installé : installe-le depuis l\'Accueil, onglet « Mon ordinateur ».'; }
+    dessinerVars();
+  }
+
+  /* ------------------------------------------------------------------ graphiques */
+  const HP = 280;
+  function nuage(points, o) {
+    const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+    const a = Math.min(...xs), b = Math.max(...xs), c = o.carre ? a : Math.min(...ys), d = o.carre ? b : Math.max(...ys);
+    const mx = (b - a) * 0.05 || 1, my = (d - c) * 0.05 || 1;
+    const sx = echelle(a - mx, b + mx, G, W - D), sy = echelle(c - my, d + my, HP - B, Hh);
+    let s = axes(sx, sy, ticks(a - mx, b + mx), ticks(c - my, d + my, 4), o.lx, o.ly, HP);
+    if (o.diag) s += `<line x1="${sx(a - mx)}" y1="${sy(a - mx)}" x2="${sx(b + mx)}" y2="${sy(b + mx)}" stroke="${POS}" stroke-width="2"/>`;
+    if (o.zero) s += `<line x1="${G}" y1="${sy(0)}" x2="${W - D}" y2="${sy(0)}" stroke="${POS}" stroke-width="2"/>`;
+    points.forEach(p => { s += `<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="2.6" fill="${NEG}" fill-opacity=".55"/>`; });
+    return cadre(s, o.titre, HP);
+  }
+
+  function barresCoefs(lignes) {
+    const l = lignes.slice().sort((x, y) => Math.abs(y.coef_std) - Math.abs(x.coef_std)).slice(0, 15);
+    const pas = 26, gauche = 150, h = l.length * pas + 40, max = Math.max(...l.map(x => Math.abs(x.coef_std)), 1e-9);
+    const milieu = gauche + (W - gauche - 50) / 2, u = (W - gauche - 50) / 2 / max;
+    let s = `<line x1="${milieu}" y1="0" x2="${milieu}" y2="${l.length * pas + 4}" stroke="#d8d6d0"/>`;
+    l.forEach((x, i) => {
+      const w = Math.abs(x.coef_std) * u, y = i * pas + 5, pos = x.coef_std >= 0;
+      s += `<text x="${gauche - 8}" y="${i * pas + 19}" text-anchor="end">${esc(String(x.nom).slice(0, 22))}</text>`
+        + `<rect x="${pos ? milieu : milieu - w}" y="${y}" width="${Math.max(w, 1)}" height="${pas - 9}" fill="${x.nul ? '#e6e4de' : (pos ? '#f2c08b' : '#c4ccd9')}" stroke="${pos ? POS : NEG}" stroke-width=".8"/>`
+        + `<text data-etiq="1" x="${pos ? milieu + w + 5 : milieu - w - 5}" y="${i * pas + 19}" text-anchor="${pos ? 'start' : 'end'}">${nb(x.coef_std)}</text>`;
+    });
+    s += `<text x="${milieu}" y="${l.length * pas + 26}" text-anchor="middle">effet sur ${esc(res.cible)} (même unité que la cible)</text>`;
+    return GRAPHES.svg(s, 'Effet de chaque variable sur ' + res.cible, h);
+  }
+
+  function axeLog(sx, hauteur, ticksV, h) {
+    return ticksV.map(v => `<line x1="${sx(v)}" y1="${h - B}" x2="${sx(v)}" y2="${h - B + 4}" stroke="#aaa"/><text x="${sx(v)}" y="${h - B + 17}" text-anchor="middle">${nb(Math.pow(10, v))}</text>`).join('');
+  }
+  function chemin() {
+    const c = res.chemin, la = c.alphas.map(a => Math.log10(a)), h = 280;
+    const tout = c.series.flatMap(s => s.valeurs), a = Math.min(...la), b = Math.max(...la);
+    const lo = Math.min(...tout, 0), hi = Math.max(...tout, 0);
+    const sx = echelle(a, b, G, W - D), sy = echelle(lo, hi, h - B, Hh);
+    const PAL = ['#e9872c', '#586880', '#3d9b5a', '#9b6bd6', '#c0392b', '#2c9ab5', '#b58a2c', '#7a7a7a', '#d65b9b', '#6b8e23', '#4a4a9b', '#a0522d'];
+    let s = axes(sx, sy, [], ticks(lo, hi, 4), '', 'valeur du coefficient', h) + axeLog(sx, h, ticks(a, b, 6).filter(v => Number.isInteger(v)), h);
+    s += `<line x1="${G}" y1="${sy(0)}" x2="${W - D}" y2="${sy(0)}" stroke="#d8d6d0" stroke-dasharray="4 4"/>`;
+    c.series.forEach((se, i) => { s += `<polyline fill="none" stroke="${PAL[i % PAL.length]}" stroke-width="2" points="${se.valeurs.map((v, j) => sx(la[j]).toFixed(1) + ',' + sy(v).toFixed(1)).join(' ')}"/>`; });
+    const x = sx(Math.log10(c.choisi));
+    s += `<line x1="${x}" y1="${Hh}" x2="${x}" y2="${h - B}" stroke="#242424" stroke-width="2" stroke-dasharray="5 4"/><text x="${x + 4}" y="${Hh + 10}" style="stroke:#fff;stroke-width:3px;paint-order:stroke">valeur retenue</text><text x="${(G + W - D) / 2}" y="${h - 4}" text-anchor="middle">Force de la régularisation (échelle logarithmique)</text>`;
+    return cadre(s, 'Chemin de régularisation', h) + `<div class="chips" style="margin-top:6px">${c.series.map((se, i) => `<span class="chip"><i style="width:10px;height:10px;border-radius:50%;background:${PAL[i % PAL.length]};display:inline-block"></i>${esc(se.nom)}</span>`).join('')}</div>`;
+  }
+  function courbeCv() {
+    const c = res.cv, la = c.alphas.map(a => Math.log10(a)), h = 240;
+    const a = Math.min(...la), b = Math.max(...la), lo = Math.min(...c.rmse), hi = Math.max(...c.rmse);
+    const sx = echelle(a, b, G, W - D), sy = echelle(lo, hi, h - B, Hh);
+    let s = axes(sx, sy, [], ticks(lo, hi, 4), '', 'erreur (RMSE) en validation croisée', h) + axeLog(sx, h, ticks(a, b, 6).filter(v => Number.isInteger(v)), h);
+    s += `<polyline fill="none" stroke="${NEG}" stroke-width="2" points="${c.rmse.map((v, j) => sx(la[j]).toFixed(1) + ',' + sy(v).toFixed(1)).join(' ')}"/>`;
+    const x = sx(Math.log10(res.alpha));
+    s += `<line x1="${x}" y1="${Hh}" x2="${x}" y2="${h - B}" stroke="${POS}" stroke-width="2" stroke-dasharray="5 4"/><text x="${(G + W - D) / 2}" y="${h - 4}" text-anchor="middle">Force de la régularisation (échelle logarithmique)</text>`;
+    return cadre(s, 'Erreur selon la force de la régularisation', h);
+  }
+
+  /* --------------------------------------------------------------------- onglets */
+  const tuile = (v, l, cls) => `<div class="stat ${cls || ''}"><b>${v}</b><span>${l}</span></div>`;
+
+  function resume() {
+    const m = res.metriques, t = m.test, ref = res.reference, n = res.n;
+    const gain = ref.rmse ? 1 - t.rmse / ref.rmse : null;
+    const lignes = ['train', 'val', 'test'].filter(k => m[k]).map(k => `<tr><td>${{ train: 'Entraînement', val: 'Validation', test: 'Test' }[k]}</td><td>${fr(m[k].n)}</td><td>${nb(m[k].r2)}</td><td>${nb(m[k].rmse)}</td><td>${nb(m[k].mae)}</td></tr>`).join('');
+    const ignorees = n.cible_vides + n.incompletes;
+    return `<div class="card"><div class="stats" style="margin-top:0">${tuile(nb(t.r2), 'R² sur le test (1 = parfait, 0 = comme la moyenne)')}${tuile(nb(t.rmse), 'erreur typique (RMSE) sur le test')}${tuile(nb(ref.rmse), 'erreur si on prédisait toujours la moyenne')}${tuile(fr(n.utilisees), 'lignes utilisées', ignorees ? '' : '')}</div>
+      <p class="small" style="margin-top:14px">Sur des lignes que le modèle n'a jamais vues, <b>${esc(res.cible)}</b> est prédit avec une erreur typique de <b>${nb(t.rmse)}</b> (en moyenne ${nb(t.mae)} d'écart), contre ${nb(ref.rmse)} si l'on prédisait toujours la moyenne${gain != null && gain > 0 ? ` : l'erreur est réduite de ${fr(100 * gain, 0)} %` : ''}. Le R² de ${nb(t.r2)} se lit ainsi : ${t.r2 > 0 ? `le modèle explique environ ${fr(100 * t.r2, 0)} % de la variation de <b>${esc(res.cible)}</b> sur ces lignes de test` : 'le modèle ne fait pas mieux que de prédire toujours la moyenne'}.</p>
+      ${ignorees ? `<p class="small muted">${fr(ignorees)} ligne(s) ignorée(s) car une valeur manque${n.cible_vides ? ` (dont ${fr(n.cible_vides)} sans « ${esc(res.cible)} »)` : ''}. Tu peux les combler dans la <a href="verification.html">Vérification</a>.</p>` : ''}
+      ${res.avis.map(a => `<div class="tip" style="margin-top:8px">${esc(a)}</div>`).join('')}</div>
+      ${res.kind === 'mlp' ? reseauCarte() : `<div class="card" style="margin-top:16px"><h3>La formule</h3><p class="small" style="font-family:ui-monospace,Consolas,monospace;line-height:1.6">${esc(res.equation)}</p>
+        <p class="muted small">Un terme entre crochets, comme [groupe = B], vaut 1 si c'est vrai et 0 sinon.${Object.keys(res.references).length ? ' Catégorie de référence (celle qui sert de point de comparaison) : ' + Object.entries(res.references).map(([v, c]) => `${esc(v)} = ${esc(c)}`).join(', ') + '.' : ''}</p></div>`}
+      <div class="card" style="margin-top:16px"><h3>Entraînement et test</h3><div class="scroll"><table class="tbl"><tr><th>Jeu</th><th>Lignes</th><th>R²</th><th>RMSE</th><th>MAE</th></tr>${lignes}</table></div>
+        <p class="muted small">Le test n'a servi qu'à cette mesure. ${res.alpha != null ? `Force de la régularisation retenue : <b>${nb(res.alpha)}</b> ${res.alpha_manuel ? '(choisie par toi)' : '(choisie automatiquement par validation croisée sur l\'entraînement)'}.` : ''}</p></div>`;
+  }
+
+  function reseauCarte() {
+    const r = res.reseau, g = r.reglages;
+    return `<div class="card" style="margin-top:16px"><h3>Le réseau</h3><p class="small">Couches cachées : <b>${g.couches.join(' → ')}</b> neurones (activation ReLU), 1 neurone de sortie. Vitesse d'apprentissage ${nb(g.lr)}, paquets de ${g.batch} lignes, pénalité L2 ${nb(g.l2)}.
+      ${r.manuel ? 'Réglages choisis par toi.' : r.optuna ? `Réglages trouvés par Optuna parmi ${r.optuna.length} essais.` : 'Réglages choisis par DST d\'après le nombre de lignes.'}</p>
+      ${r.optuna ? `<div class="adv"><div class="scroll"><table class="tbl"><tr><th>Essai</th><th>Couches</th><th>Vitesse</th><th>L2</th><th>Erreur de validation</th></tr>${r.optuna.map((e, i) => `<tr><td>${i + 1}</td><td>${e.couches.join(' → ')}</td><td>${nb(e.lr)}</td><td>${nb(e.l2)}</td><td>${nb(e.erreur)}</td></tr>`).join('')}</table></div></div>` : ''}
+      <p class="small">${fr(r.n_apprentissage)} lignes d'entraînement servent à apprendre, ${fr(r.n_validation)} à décider quand s'arrêter. Le réseau retenu est celui du passage ${r.meilleure} (sur ${r.epochs_faits}${r.arret_precoce ? ', arrêt anticipé' : ''}).</p>
+      <p class="muted small">Un réseau n'a pas de formule lisible : l'onglet « Importance » mesure ce que chaque variable lui apporte.</p></div>`;
+  }
+
+  function importance() {
+    const l = res.importance.slice(0, 15), pas = 26, gauche = 150, h = l.length * pas + 40, max = Math.max(...l.map(x => x.importance), 1e-9);
+    const u = (W - gauche - 60) / max;
+    const s = l.map((x, i) => `<text x="${gauche - 8}" y="${i * pas + 19}" text-anchor="end">${esc(String(x.nom).slice(0, 22))}</text><rect x="${gauche}" y="${i * pas + 5}" width="${Math.max(1, Math.max(x.importance, 0) * u)}" height="${pas - 9}" fill="#f2c08b" stroke="${POS}" stroke-width=".8"/><text data-etiq="1" x="${gauche + Math.max(x.importance, 0) * u + 5}" y="${i * pas + 19}">${nb(x.importance)}</text>`).join('')
+      + `<text x="${(gauche + W) / 2}" y="${l.length * pas + 26}" text-anchor="middle">hausse de l'erreur (RMSE) quand la variable est brouillée</text>`;
+    return `<div class="card"><h3>Importance de chaque variable</h3><p class="small">DST brouille au hasard les valeurs d'une variable dans le jeu de test (5 fois) et mesure de combien l'erreur du réseau augmente. Une barre longue : le réseau s'appuie beaucoup sur cette variable. Proche de zéro : elle ne lui sert pas.</p>${GRAPHES.svg(s, 'Importance des variables', h)}
+      <p class="muted small">Attention : deux variables très liées se partagent l'importance, chacune paraît moins utile qu'elle ne l'est.</p></div>`;
+  }
+
+  function apprentissage() {
+    const c = res.courbes, h = 260, ep = c.epoch, tout = [...c.train, ...c.val];
+    const sx = echelle(1, Math.max(ep[ep.length - 1], 2), G, W - D), sy = echelle(Math.min(...tout), Math.max(...tout), h - B, Hh);
+    let s = axes(sx, sy, ticks(1, ep[ep.length - 1]), ticks(Math.min(...tout), Math.max(...tout), 4), 'passages', 'erreur (RMSE)', h);
+    const ligne = (v, coul) => `<polyline fill="none" stroke="${coul}" stroke-width="2" points="${v.map((y, i) => sx(ep[i]).toFixed(1) + ',' + sy(y).toFixed(1)).join(' ')}"/>`;
+    const x = sx(res.reseau.meilleure);
+    s += ligne(c.train, POS) + ligne(c.val, NEG) + `<line x1="${x}" y1="${Hh}" x2="${x}" y2="${h - B}" stroke="#242424" stroke-dasharray="5 4"/>`;
+    return `<div class="card"><h3>Comment le réseau a appris</h3><p class="small">L'erreur sur les données d'apprentissage (<b style="color:${POS}">orange</b>) baisse presque toujours ; celle sur les données mises de côté (<b style="color:${NEG}">gris-bleu</b>) dit si le réseau généralise. Quand elle remonte, il apprend le bruit par cœur (surapprentissage) : DST garde le passage marqué en pointillés.</p>${cadre(s, 'Courbes d\'apprentissage', h)}</div>`;
+  }
+
+  function coefficients() {
+    const ridgeTxt = KIND === 'ridge' ? ' Ridge rapproche les coefficients de zéro sans jamais les annuler.' : KIND === 'lasso' ? ' Les barres grises sont des coefficients que Lasso a mis à zéro : la variable ne sert pas.' : '';
+    const lignes = res.coefs.slice().sort((x, y) => Math.abs(y.coef_std) - Math.abs(x.coef_std));
+    return `<div class="card"><h3>Poids de chaque variable</h3><p class="small">Chaque barre dit de combien la prédiction change quand la variable augmente d'un « écart-type » (ou, pour une catégorie, quand elle passe de 0 à 1). Orange : fait monter ${esc(res.cible)} ; gris-bleu : le fait baisser.${ridgeTxt}</p>${barresCoefs(res.coefs)}
+      <div class="scroll" style="margin-top:14px"><table class="tbl"><tr><th>Variable</th><th>Effet (écart-type)</th><th>Coefficient (unités d'origine)</th>${KIND === 'lineaire' ? '<th>p-value</th>' : ''}<th class="adv">VIF</th></tr>
+      ${lignes.map(c => `<tr><td><b>${esc(c.nom)}</b>${c.nul ? ' <span class="pill warn">mis à zéro</span>' : ''}</td><td>${sg(c.coef_std)}</td><td>${sg(c.coef)}</td>${KIND === 'lineaire' ? `<td>${pv(c.p)}${c.p != null && c.p < 0.05 ? ' <span class="pill ok">significatif</span>' : ''}</td>` : ''}<td class="adv">${c.vif == null ? '—' : nb(c.vif)}</td></tr>`).join('')}</table></div>
+      ${KIND === 'lineaire' ? '<p class="muted small">La p-value teste si le coefficient peut être nul : sous 0,05, la variable a un effet que le hasard explique mal, toutes les autres variables étant gardées.</p>' : ''}</div>`;
+  }
+
+  function predictions() {
+    const pts = res.points, paires = pts.obs.map((o, i) => [pts.pred[i], o]);
+    return `<div class="card"><h3>Prédit contre observé</h3><p class="small">Chaque point est une ligne du jeu de test. Plus les points sont proches de la droite orange, meilleures sont les prédictions.</p>${nuage(pts.obs.map((o, i) => [o, pts.pred[i]]), { lx: 'valeur observée', ly: 'valeur prédite', diag: true, carre: true, titre: 'Prédit contre observé' })}
+      ${pts.echantillon ? `<p class="muted small">Pour rester lisible, ${fr(pts.obs.length)} points tirés au hasard sont dessinés.</p>` : ''}</div>
+      <div class="card" style="margin-top:16px"><h3>Erreurs de prédiction</h3><p class="small">Une erreur = observé − prédit. Les points doivent former un nuage sans forme autour de la ligne 0. Un « entonnoir » ou une courbe signalent un modèle trop simple ou des erreurs qui grandissent avec la valeur.</p>${nuage(paires.map(p => [p[0], p[1] - p[0]]), { lx: 'valeur prédite', ly: 'erreur', zero: true, titre: 'Erreurs de prédiction' })}</div>`;
+  }
+
+  function regularisation() {
+    const txt = KIND === 'ridge'
+      ? 'Plus la régularisation est forte, plus les coefficients sont freinés vers zéro. DST essaie de nombreuses forces et garde celle qui prédit le mieux sur des données mises de côté dans l\'entraînement (validation croisée à 5 plis).'
+      : 'Plus la régularisation est forte, plus Lasso met de coefficients exactement à zéro. DST essaie de nombreuses forces et garde celle qui prédit le mieux sur des données mises de côté dans l\'entraînement (validation croisée à 5 plis).';
+    return `<div class="card"><h3>Comment les coefficients évoluent</h3><p class="small">${txt}</p>${chemin()}
+      <p class="muted small">Seuls les ${res.chemin.series.length} coefficients les plus forts sont tracés. À gauche, presque pas de freinage (comme la régression linéaire) ; à droite, tout est écrasé vers zéro.</p></div>
+      <div class="card" style="margin-top:16px"><h3>Quelle force choisir ?</h3><p class="small">L'erreur sur les données de validation selon la force. Le point le plus bas est le meilleur compromis.</p>${courbeCv()}</div>`;
+  }
+
+  function hypotheses() {
+    const t = res.tests, f = t.fisher, sh = t.shapiro, fortes = res.coefs.filter(c => c.vif != null && c.vif > 10);
+    return `<div class="card"><h3>Le modèle est-il utile dans son ensemble ?</h3>${f ? `<p class="small">Test de Fisher : F = ${nb(f.F)}, ddl = ${f.ddl1} et ${f.ddl2}, p-value ${pvt(f.p)}. ${f.p < 0.05 ? 'Les variables choisies expliquent la cible mieux que le hasard.' : 'Rien n\'indique que ces variables expliquent la cible mieux que le hasard.'}</p>` : '<p class="small muted">Non calculable ici.</p>'}</div>
+      <div class="card" style="margin-top:16px"><h3>Les erreurs sont-elles normales ?</h3>${sh ? `<p class="small">Test de Shapiro-Wilk sur les erreurs de l'entraînement (${fr(sh.n)} lignes) : W = ${nb(sh.W)}, p-value ${pvt(sh.p)}. ${sh.normaux ? 'Rien n\'indique que les erreurs s\'écartent d\'une loi normale : les p-values des coefficients sont fiables.' : 'Les erreurs s\'écartent d\'une loi normale : lis les p-values des coefficients avec prudence, surtout avec peu de lignes.'}</p>` : '<p class="small muted">Non calculable ici.</p>'}</div>
+      <div class="card" style="margin-top:16px"><h3>Des variables trop proches ?</h3><p class="small">Le VIF mesure à quel point une variable est déjà expliquée par les autres. Au-dessus de 5 elle devient redondante, au-dessus de 10 le coefficient n'est plus fiable.</p>
+        <div class="scroll"><table class="tbl"><tr><th>Variable</th><th>VIF</th></tr>${res.coefs.map(c => `<tr><td>${esc(c.nom)}</td><td>${c.vif == null ? '—' : nb(c.vif)} ${c.vif > 10 ? '<span class="pill bad">trop élevé</span>' : c.vif > 5 ? '<span class="pill warn">élevé</span>' : ''}</td></tr>`).join('')}</table></div>
+        ${res.paires.length ? `<p class="small" style="margin-top:10px">Paires très corrélées (|r| ≥ 0,9) : ${res.paires.map(p => `${esc(p.a)} et ${esc(p.b)} (r = ${fr(p.r, 2)})`).join(' ; ')}.</p>` : ''}
+        ${fortes.length ? '<p class="small">Essaie Ridge ou Lasso, ou retire une des variables.</p>' : ''}</div>`;
+  }
+
+  async function historiqueVue() {
+    const z = document.createElement('div');
+    HISTO.dessiner(z, await api('/api/regression/' + ID + '/historique'), 'reg');
+    return z.innerHTML;
+  }
+
+  /* le panneau « Mes modèles » : les modèles de cette méthode, avec leur état */
+  const METHODES = { lineaire: 'linéaire', ridge: 'Ridge', lasso: 'Lasso', mlp: 'MLP' };
+  const BASES = { lineaire: 'Régression linéaire', ridge: 'Ridge', lasso: 'Lasso', mlp: 'MLP' };
+  const pastille = l => !l.metriques ? '<span class="pill">pas encore calculé</span>' : l.a_jour ? '<span class="pill ok">à jour</span>' : '<span class="pill warn">à relancer</span>';
+  async function mesModeles() {
+    liste = await api('/api/regression/resumes');
+    const miens = liste.filter(l => l.kind === KIND);
+    $('listeVide').hidden = miens.length > 0;
+    $('mesModeles').innerHTML = miens.map(l => `<a class="item ${l.id === ID ? 'on' : ''}" href="regression.html?kind=${l.kind}&id=${l.id}" style="text-decoration:none;color:inherit"><span style="flex:1"><b>${esc(l.nom)}</b>
+      <small>${l.metriques ? `cible : ${esc(l.cible)} · R² test ${nb(l.metriques.test.r2)}` : 'cible à choisir'}</small></span>${l.metriques ? (l.a_jour ? '' : '<span class="pill warn">à relancer</span>') : '<span class="pill">pas encore calculé</span>'}</a>`).join('');
+    const cur = liste.find(l => l.id === ID);
+    if (cur) $('statut').outerHTML = `<span class="pill ${cur.metriques ? (cur.a_jour ? 'ok' : 'warn') : ''}" id="statut">${cur.metriques ? (cur.a_jour ? 'à jour' : 'à relancer') : 'Pas encore calculé'}</span>`;
+  }
+  async function comparer() {
+    const lignes = await api('/api/regression/resumes');
+    const faites = lignes.filter(l => l.metriques);
+    const memeCible = new Set(faites.map(l => l.cible)).size <= 1;
+    const memesVars = new Set(faites.map(l => JSON.stringify(l.variables.slice().sort()))).size <= 1;
+    return `<div class="card"><h3>Les modèles côte à côte</h3>
+      ${!faites.length ? '<p class="small muted">Aucun modèle n\'a encore été calculé.</p>' : `<div class="scroll"><table class="tbl"><tr><th>Modèle</th><th>Méthode</th><th>Cible</th><th>R² test</th><th>RMSE test</th><th>MAE test</th><th>Coefficients à zéro</th><th></th></tr>
+      ${lignes.map(l => l.metriques ? `<tr data-go="${l.kind}&id=${l.id}" style="cursor:pointer"><td><b>${esc(l.nom)}</b></td><td>${METHODES[l.kind]}</td><td>${esc(l.cible)}</td><td>${nb(l.metriques.test.r2)}</td><td>${nb(l.metriques.test.rmse)}</td><td>${nb(l.metriques.test.mae)}</td><td>${l.kind === 'lasso' ? l.nuls : '—'}</td><td>${l.a_jour ? '' : '<span class="pill warn">périmé</span>'}</td></tr>`
+        : `<tr><td><b>${esc(l.nom)}</b></td><td colspan="7" class="muted small"><a href="regression.html?kind=${l.kind}&id=${l.id}">pas encore calculé</a></td></tr>`).join('')}</table></div>`}
+      ${faites.length > 1 && (!memeCible || !memesVars) ? '<div class="tip" style="margin-top:10px">Les modèles n\'ont pas été calculés avec la même cible ou les mêmes variables : la comparaison n\'est pas équitable. Relance-les avec les mêmes choix.</div>' : ''}
+      ${faites.some(l => !l.a_jour) ? '<div class="tip" style="margin-top:10px">Le jeu de données a changé depuis certains calculs : relance-les pour comparer à données égales.</div>' : ''}
+      <p class="muted small" style="margin-top:10px">Une différence de quelques centièmes entre méthodes n'est pas forcément significative : le test ne contient qu'un nombre limité de lignes. Clique une ligne pour ouvrir le modèle.</p></div>`;
+  }
+
+  /* --------------------------------------------------------------------- affichage */
+  const VUES = () => [['resume', 'Résumé'], ...(KIND === 'mlp' ? [['imp', 'Importance']] : [['coefs', 'Coefficients']]), ['pred', 'Prédictions'], ...(KIND === 'lineaire' ? [['hyp', 'Hypothèses']] : KIND === 'mlp' ? [['appr', 'Apprentissage']] : [['reg', 'Régularisation']]), ['hist', 'Historique'], ['comp', 'Comparer']];
+  async function afficher() {
+    window.DST.exploitation.bouton($('exploit'), { type: 'regression', params: { id: ID }, raison: res.a_jour ? '' : 'Relance le calcul : les résultats sont périmés.' });
+    if (!VUES().some(v => v[0] === vue)) vue = 'resume';
+    const f = { resume, coefs: coefficients, imp: importance, appr: apprentissage, pred: predictions, reg: regularisation, hyp: hypotheses, hist: historiqueVue, comp: comparer }[vue];
+    const perime = res.a_jour ? '' : '<div class="alert" style="margin-bottom:12px">Le jeu de données ou le découpage a changé depuis ce calcul : relance-le pour mettre les résultats à jour.</div>';
+    $('resultat').innerHTML = `<div class="tabs" id="tabs">${VUES().map(([k, l]) => `<button data-t="${k}" class="${k === vue ? 'on' : ''}">${l}</button>`).join('')}</div>${perime}<div id="corps">${await f()}</div>`;
+    $('tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { vue = b.dataset.t; window.DST.memo(CLE, { vue }); afficher(); } };
+    const lignes = $('corps').querySelectorAll('[data-go]');
+    lignes.forEach(tr => { tr.onclick = () => { location.href = 'regression.html?kind=' + tr.dataset.go; }; });
+  }
+
+  $('cible').onchange = () => { dessinerVars(); };
+  $('tout').onclick = () => { document.querySelectorAll('#vars > label:not([hidden]) input:not(:disabled)').forEach(i => { i.checked = true; }); majBouton(); };
+  $('rien').onclick = () => { document.querySelectorAll('#vars input').forEach(i => { i.checked = false; }); majBouton(); };
+  $('vars').onchange = majBouton;
+  $('lancer').onclick = async () => {
+    note('');
+    let alpha = null;
+    if (KIND !== 'lineaire' && $('alpha').value.trim()) {
+      alpha = parseFloat($('alpha').value.replace(',', '.'));
+      if (!isFinite(alpha) || alpha <= 0) { note('Écris un nombre positif pour la force de la régularisation, ou laisse vide.'); return; }
+    }
+    let reglages = null;
+    if (KIND === 'mlp' && ($('couches').value.trim() || $('epochs').value.trim() || $('lr').value.trim())) {
+      reglages = {};
+      if ($('couches').value.trim()) reglages.couches = $('couches').value.split(',').map(v => parseInt(v, 10));
+      if ($('epochs').value.trim()) reglages.epochs = parseInt($('epochs').value, 10);
+      if ($('lr').value.trim()) reglages.lr = parseFloat($('lr').value.replace(',', '.'));
+      if (Object.values(reglages).flat().some(v => !isFinite(v))) { note('Les réglages du réseau doivent être des nombres (ex. 16,8).'); return; }
+    }
+    $('lancer').disabled = true; $('raison').textContent = KIND === 'mlp' ? ($('optuna').checked ? 'Recherche des réglages puis entraînement… (jusqu\'à 2 minutes)' : 'Entraînement du réseau en cours… (quelques secondes à une minute)') : 'Calcul en cours…';
+    try {
+      res = await post('/api/regression/' + ID, { cible: $('cible').value, variables: choisies(), alpha, reglages, optuna: KIND === 'mlp' && $('optuna').checked });
+      vue = 'resume'; window.DST.memo(CLE, { vue }); await afficher(); mesModeles();
+    } catch (e) { note(e.message); }
+    majBouton();
+  };
+
+  /* ouvre le modèle choisi : son nom, puis son dernier calcul s'il existe */
+  async function restaurer() {
+    const l = liste.find(x => x.id === ID);
+    $('nomModele').value = l ? l.nom : '';
+    const r = await api('/api/regression/' + ID);
+    const copie = sessionStorage.getItem('dst.copie.' + ID);
+    if (r.vide && copie) {
+      sessionStorage.removeItem('dst.copie.' + ID);
+      const c = JSON.parse(copie);
+      if ([...$('cible').options].some(o => o.value === c.cible)) {
+        $('cible').value = c.cible; dessinerVars(c.variables);
+        ['alpha', 'couches', 'epochs', 'lr'].forEach(k => { if ($(k) && c[k]) $(k).value = c[k]; });
+      }
+      return;
+    }
+    if (r.vide || ![...$('cible').options].some(o => o.value === r.cible)) return;
+    $('cible').value = r.cible; dessinerVars(r.variables);
+    if (r.alpha_manuel) $('alpha').value = String(r.alpha).replace('.', ',');
+    if (r.reseau && r.reseau.manuel) { $('couches').value = r.reseau.reglages.couches.join(','); $('epochs').value = r.reseau.reglages.epochs; $('lr').value = String(r.reseau.reglages.lr).replace('.', ','); }
+    res = r; await afficher();
+  }
+
+  $('nouveau').onclick = async () => {
+    try {
+      const n = liste.filter(l => l.kind === KIND).length;
+      let k = n + 1; while (liste.some(l => l.nom === `${BASES[KIND]} ${k}`)) k++;
+      const m = await post('/api/regression/modeles', { kind: KIND, nom: `${BASES[KIND]} ${k}` });
+      location.href = 'regression.html?kind=' + KIND + '&id=' + m.id;
+    } catch (e) { note(e.message); }
+  };
+  let minuteur;
+  $('nomModele').oninput = () => {
+    clearTimeout(minuteur);
+    minuteur = setTimeout(async () => {
+      const nom = $('nomModele').value.trim(); if (!nom || !ID) return;
+      try { await api('/api/regression/modeles/' + ID, { method: 'PUT', body: JSON.stringify({ nom }), headers: { 'Content-Type': 'application/json' } }); note(''); await mesModeles(); }
+      catch (e) { note(e.message); }
+    }, 450);
+  };
+  $('dupli').onclick = async () => {
+    try {
+      const m = await post('/api/regression/modeles', { kind: KIND, nom: `${$('nomModele').value.trim().slice(0, 32)} (copie)` });
+      const val = id => ($(id) ? $(id).value : '');
+      sessionStorage.setItem('dst.copie.' + m.id, JSON.stringify({ cible: $('cible').value, variables: choisies(), alpha: val('alpha'), couches: val('couches'), epochs: val('epochs'), lr: val('lr') }));
+      location.href = 'regression.html?kind=' + KIND + '&id=' + m.id;
+    } catch (e) { note(e.message); }
+  };
+  $('suppr').onclick = async () => {
+    if ($('suppr').dataset.sur !== '1') { $('suppr').dataset.sur = '1'; $('suppr').textContent = 'Confirmer la suppression'; return; }
+    try { await api('/api/regression/' + ID, { method: 'DELETE' }); } catch (e) { return note(e.message); }
+    location.href = 'regression.html?kind=' + KIND;
+  };
+
+  (async () => {
+    try {
+      const etat = await api('/api/projet');
+      if (etat.vide) { $('vide').hidden = false; return; }
+      cand = await api('/api/regression/candidats');
+      if (!cand.colonnes.some(c => c.cible_ok) || cand.colonnes.filter(c => c.var_ok).length < 2) {
+        $('vide').hidden = false;
+        $('videTitre').textContent = 'Il manque une variable à prédire ou des variables pour la prédire';
+        $('videTexte').innerHTML = 'Il faut une variable quantitative (au moins 10 valeurs différentes) à prédire, et au moins une autre variable. Vérifie les types dans l\'<a href="importer.html">Import</a>.';
+        return;
+      }
+      VIZ.decoupage($('zoneDecoupage'));
+      $('plein').hidden = false; await mesModeles();
+      const miens = liste.filter(l => l.kind === KIND);
+      if (!miens.some(l => l.id === ID)) ID = null;
+      if (!ID) { aucunModele(); return; }
+      $('editeur').hidden = false;
+      dessinerChoix(); await restaurer(); await mesModeles();
+    } catch (e) { note(e.message); }
+  })();
+})();
+</script>
+</body>
+</html>

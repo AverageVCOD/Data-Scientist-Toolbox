@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Découpage · DST</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="decoupage" data-title="Découpage des données" data-sub="Une seule règle de partage, utilisée par tous les modèles du projet.">
+<main>
+  <div id="note"></div>
+  <div class="card">
+    <h2 data-aide="decoupage">Comment partager les lignes ?</h2>
+    <p class="muted small">Le jeu d'<b>entraînement</b> sert à apprendre, le jeu de <b>test</b> à mesurer honnêtement le résultat. Le jeu de <b>validation</b> (facultatif) sert à comparer des réglages sans toucher au test.<br>Ce découpage est commun à la classification, à la régression et aux architectures : les résultats restent comparables.</p>
+    <div class="form">
+      <label>Type de découpage<select class="sel" id="mode">
+        <option value="tt">Entraînement + test (recommandé pour débuter)</option>
+        <option value="tvt">Entraînement + validation + test</option></select></label>
+      <label>Part de test (%)<input class="in" type="number" id="test" min="5" max="50" step="1"></label>
+      <label id="blocVal">Part de validation (%)<input class="in" type="number" id="val" min="5" max="40" step="1"></label>
+      <label class="adv">Graine aléatoire<input class="in" type="number" id="graine" min="0" max="999999"></label>
+    </div>
+    <p class="muted small adv">Avec la même graine, les mêmes données et le même découpage, tu retrouves exactement les mêmes lignes dans chaque jeu. La régression n'utilise pas de jeu de validation : sa part rejoint l'entraînement.</p>
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="appliquer">Appliquer</button>
+      <button class="btn" id="defaut">Revenir au réglage par défaut</button>
+      <span class="small muted" id="enreg" aria-live="polite"></span></div>
+    <p class="muted small" style="margin-bottom:0">Changer le découpage oblige à réentraîner les modèles : ils seront signalés « à refaire ».</p>
+  </div>
+  <div class="card">
+    <h2>Aperçu</h2>
+    <div id="apercu"></div>
+  </div>
+</main>
+<script src="layout.js"></script>
+<script>
+(() => {
+  const { api, post, esc } = window.DST, $ = id => document.getElementById(id);
+  let d = null;
+  const note = m => { $('note').innerHTML = m ? `<div class="alert">${esc(m)}</div>` : ''; };
+
+  function remplir(x) {
+    $('mode').value = x.mode; $('test').value = Math.round(x.test * 100);
+    $('val').value = Math.round((x.mode === 'tvt' ? x.val : 0.15) * 100); $('graine').value = x.graine;
+    $('blocVal').hidden = x.mode !== 'tvt';
+  }
+
+  function apercu(lignes) {
+    const lu = { test: +$('test').value / 100, val: $('mode').value === 'tvt' ? +$('val').value / 100 : 0 };
+    const train = 1 - lu.test - lu.val;
+    const parts = [['Entraînement', train, 'var(--orange)'], ['Validation', lu.val, '#9aa0a6'], ['Test', lu.test, '#3a3f45']].filter(p => p[1] > 0);
+    const n = p => lignes == null ? '' : ` · ${Math.round(lignes * p).toLocaleString('fr-FR')} lignes`;
+    $('apercu').innerHTML = `<div style="display:flex;height:26px;border-radius:6px;overflow:hidden">${parts.map(p => `<div style="width:${p[1] * 100}%;background:${p[2]}" title="${p[0]}"></div>`).join('')}</div>`
+      + `<div class="kvs" style="margin-top:10px">${parts.map(p => `<div class="kv"><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${p[2]};margin-right:6px"></i>${p[0]}</span><b>${Math.round(p[1] * 100)} %${n(p[1])}</b></div>`).join('')}</div>`
+      + (lignes == null ? '<p class="muted small">Importe un jeu de données pour voir le nombre de lignes de chaque partie.</p>' : '');
+  }
+
+  async function envoyer(corps) {
+    try { note(''); const r = await post('/api/decoupage', corps); remplir(r); apercu(d.lignes);
+      $('enreg').textContent = '✓ Enregistré'; } catch (e) { note(e.message); }
+  }
+  ['mode', 'test', 'val', 'graine'].forEach(i => { $(i).oninput = () => { $('blocVal').hidden = $('mode').value !== 'tvt'; apercu(d.lignes); $('enreg').textContent = ''; }; });
+  $('appliquer').onclick = () => envoyer({ mode: $('mode').value, test: +$('test').value, val: +$('val').value, graine: +$('graine').value });
+  $('defaut').onclick = () => envoyer({ mode: 'tt', test: 20, val: 15, graine: 123 });
+  (async () => { try { d = await api('/api/decoupage'); remplir(d.decoupage); apercu(d.lignes); } catch (e) { note(e.message); } })();
+})();
+</script>
+</body>
+</html>

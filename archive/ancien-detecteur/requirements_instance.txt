@@ -1,0 +1,10 @@
+datasets>=3.0
+pandas>=2.2
+pyarrow
+numpy
+datasketch
+py3langid
+spacy>=3.7
+scikit-learn>=1.4
+joblib
+optuna>=3.5

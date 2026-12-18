@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multivariée · DST</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="acp" data-title="" data-sub="">
+<script>
+/* Le titre et l'entrée active du menu dépendent de la méthode choisie dans l'adresse */
+(function () {
+  const T = {
+    acp: ['ACP (analyse en composantes principales)', 'Résume plusieurs variables quantitatives par quelques axes, pour voir comment elles se ressemblent et comment les lignes se répartissent.'],
+    afcm: ['AFCM (analyse factorielle des correspondances multiples)', 'L\'équivalent de l\'ACP pour des variables qualitatives : elle montre quelles modalités vont ensemble.']
+  };
+  const m = new URLSearchParams(location.search).get('m') === 'afcm' ? 'afcm' : 'acp';
+  document.body.dataset.page = m; document.body.dataset.m = m;
+  document.body.dataset.title = T[m][0]; document.body.dataset.sub = T[m][1];
+})();
+</script>
+<main>
+  <div id="note"></div>
+  <section id="vide" hidden><div class="card"><h2 id="videTitre">Aucun jeu de données</h2><p class="muted" id="videTexte">Commence par l'<a href="importer.html">Import</a>.</p></div></section>
+
+  <section id="plein" hidden>
+    <div class="split">
+      <div class="card">
+        <h2 id="titreVars">Variables</h2>
+        <p class="muted small" id="aideVars"></p>
+        <div class="row" style="margin:8px 0"><button class="btn sm" id="tout">Tout cocher</button><button class="btn sm" id="rien">Tout décocher</button></div>
+        <div class="vlist" id="vars"></div>
+        <div style="margin-top:14px"><label class="small muted" for="colorer">Colorer les lignes selon (facultatif)</label><br>
+          <select class="sel" id="colorer" style="width:100%"></select></div>
+        <div style="margin-top:14px"><label class="small muted" for="nbAxes">Axes à calculer</label><br>
+          <select class="sel" id="nbAxes" style="width:100%"><option value="">Réglage par défaut (Paramètres)</option>
+            <option>3</option><option>5</option><option>8</option><option>10</option><option value="tous">Tous les axes (l'ACP en compte autant que de variables)</option></select></div>
+        <button class="btn primary" id="lancer" style="margin-top:14px;width:100%">Lancer l'analyse</button>
+        <p class="small muted" id="raison" style="margin:8px 0 0"></p>
+      </div>
+      <div id="exploit" style="margin:0 0 10px"></div>
+      <div id="resultat"><div class="tip" id="intro"></div></div>
+    </div>
+  </section>
+</main>
+<script src="layout.js"></script>
+<script src="exploitation.js"></script>
+<script src="graphes.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const { api, post, esc, fr } = window.DST;
+  const { nb, W, G, D, Hh, B, ticks, echelle, axes, cadre } = GRAPHES;
+  const M = document.body.dataset.m, ACP = M === 'acp';
+  const PAL = ['#e9872c', '#586880', '#3d9b5a', '#9b6bd6', '#c0392b', '#2c9ab5', '#b58a2c', '#7a7a7a', '#d65b9b', '#6b8e23', '#4a4a9b', '#a0522d'];
+  let cand = null, res = null, ax = 0, ay = 1, masques = new Set(), corps = null;
+  const CLE = 'multi.' + M;
+  const choisies = () => [...document.querySelectorAll('#vars input:checked')].map(i => i.dataset.v);
+  const sauver = () => window.DST.memo(CLE, { variables: choisies(), colorer: $('colorer').value, ax, ay, vue, masques: [...masques], lance: !!res });
+
+  const note = (t, cls) => { $('note').innerHTML = t ? `<div class="${cls || 'alert'}">${esc(t)}</div>` : ''; };
+  const pct = x => x == null ? '—' : fr(x, 1) + ' %';
+
+  /* ------------------------------------------------------------ choix des variables */
+  const liste = () => ACP ? cand.quanti : cand.quali;
+  function majBouton() {
+    const n = document.querySelectorAll('#vars input:checked').length;
+    $('lancer').disabled = n < 2;
+    $('raison').textContent = n < 2 ? 'Coche au moins 2 variables.' : `${n} variable(s) choisie(s).`;
+  }
+  function dessinerChoix() {
+    $('titreVars').textContent = ACP ? 'Variables quantitatives' : 'Variables qualitatives';
+    $('aideVars').textContent = ACP ? 'Les variables sont centrées et réduites : aucune ne domine les autres à cause de son unité. Les lignes avec une valeur manquante sont ignorées.' : 'Chaque variable est découpée en modalités (une colonne 0/1 par valeur). Les lignes avec une valeur manquante sont ignorées.';
+    $('vars').innerHTML = liste().map(v => `<label class="item ${v.ok ? '' : 'off'}" style="cursor:${v.ok ? 'pointer' : 'not-allowed'}"><input type="checkbox" data-v="${esc(v.nom)}" ${v.ok ? 'checked' : 'disabled'}><span style="flex:1"><b>${esc(v.nom)}</b><small>${v.ok ? (ACP ? '' : v.uniques + ' modalités') : esc(v.raison)}</small></span>${v.na_pct > DST.seuilNa ? `<span class="pill warn" title="Plus de ${DST.seuilNa} % de valeurs manquantes : ces lignes seront ignorées">⚠ ${fr(v.na_pct, 0)} %</span>` : ''}</label>`).join('');
+    $('colorer').innerHTML = '<option value="">Aucune</option>' + cand.quali.filter(v => v.ok && v.uniques <= 12).map(v => `<option>${esc(v.nom)}</option>`).join('');
+    $('intro').textContent = ACP ? 'Choisis les variables puis lance l\'analyse. Tu obtiendras l\'éboulis (combien d\'axes comptent), le cercle des corrélations et la projection des individus.' : 'Choisis les variables puis lance l\'analyse. Tu obtiendras l\'éboulis, la carte des modalités (celles qui se ressemblent sont proches) et la projection des individus.';
+    majBouton();
+  }
+
+  /* ------------------------------------------------------------------ graphiques */
+  const HP = 360;
+  function plan(points, o) {
+    const base = o.tous || points, xs = base.map(p => p.x), ys = base.map(p => p.y);
+    const a = o.bornes ? o.bornes[0] : Math.min(...xs), b = o.bornes ? o.bornes[1] : Math.max(...xs);
+    const c = o.bornes ? o.bornes[0] : Math.min(...ys), d = o.bornes ? o.bornes[1] : Math.max(...ys);
+    const mx = (b - a) * 0.06 || 1, my = (d - c) * 0.06 || 1;
+    let sx = echelle(a - mx, b + mx, G, W - D), sy = echelle(c - my, d + my, HP - B, Hh);
+    if (o.cercle) {   /* le cercle doit rester rond : même nombre de pixels par unité des deux côtés */
+      const u = Math.min((W - D - G) / (b - a + 2 * mx), (HP - B - Hh) / (d - c + 2 * my)), cx = (G + W - D) / 2, cy = (Hh + HP - B) / 2;
+      sx = v => cx + v * u; sy = v => cy - v * u;
+    }
+    let s = axes(sx, sy, ticks(a - mx, b + mx), ticks(c - my, d + my), o.lx, o.ly, HP);
+    s += `<line x1="${sx(0)}" y1="${Hh}" x2="${sx(0)}" y2="${HP - B}" stroke="#d8d6d0" stroke-dasharray="4 4"/><line x1="${G}" y1="${sy(0)}" x2="${W - D}" y2="${sy(0)}" stroke="#d8d6d0" stroke-dasharray="4 4"/>`;
+    if (o.cercle) s += `<circle cx="${sx(0)}" cy="${sy(0)}" r="${sx(1) - sx(0)}" fill="none" stroke="#586880"/>`;
+    points.forEach(p => {
+      if (p.fleche) s += `<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(p.x)}" y2="${sy(p.y)}" stroke="${p.coul}" stroke-width="2"/>`;
+      else if (p.gros) s += `<path d="M${sx(p.x)},${sy(p.y) - 7} l7,7 l-7,7 l-7,-7z" fill="${p.coul}" stroke="#242424" stroke-width="1"/>`;
+      else s += `<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="${p.r || 2.6}" fill="${p.coul}" fill-opacity="${p.op || .75}"/>`;
+      if (p.label) s += `<text x="${sx(p.x) + (sx(p.x) < W * 0.62 ? 6 : -6)}" y="${sy(p.y) + (p.fleche ? (p.y >= 0 ? -4 : 12) : 4)}" text-anchor="${sx(p.x) < W * 0.62 ? 'start' : 'end'}" style="fill:${p.coul === '#cfcfcf' ? '#6b6e72' : p.coul};font-weight:600">${esc(p.label)}</text>`;
+    });
+    return cadre(s, o.titre, HP);
+  }
+  const axeNom = i => `Axe ${i + 1} (${pct(res.valeurs_propres[i].pct)})`;
+
+  function ebouli() {
+    const vp = res.valeurs_propres, n = vp.length, h = 230, gauche = 52, bas = 34;
+    const max = Math.max(...vp.map(v => v.pct), 100 / (ACP ? res.p : res.q)) * 1.1;
+    const sx = i => gauche + (i + .5) * (W - gauche - D) / n, sy = echelle(0, max, h - bas, Hh), l = (W - gauche - D) / n * .6;
+    let s = axes(v => v, sy, [], ticks(0, max, 4), '', '% de l\'information', h);
+    vp.forEach((v, i) => { s += `<rect data-lbl="${fr(v.pct, 1)} %" x="${sx(i) - l / 2}" y="${sy(v.pct)}" width="${l}" height="${h - bas - sy(v.pct)}" fill="${i < (ACP ? res.kaiser : res.retenus) ? '#f2c08b' : '#e6e4de'}" stroke="#e9872c" stroke-width=".8"/><text x="${sx(i)}" y="${h - bas + 16}" text-anchor="middle">${i + 1}</text>`; });
+    const seuil = ACP ? 100 / res.p : 100 * res.moyenne / vp.reduce((t, v) => t + v.val, 0);
+    s += `<line x1="${gauche}" y1="${sy(seuil)}" x2="${W - D}" y2="${sy(seuil)}" stroke="#586880" stroke-width="2" stroke-dasharray="5 4"/><text x="${W - D}" y="${sy(seuil) - 5}" text-anchor="end">${ACP ? 'valeur propre = 1' : 'inertie moyenne'}</text><text x="${(gauche + W - D) / 2}" y="${h - 4}" text-anchor="middle">Axes</text>`;
+    return cadre(s, 'Éboulis des valeurs propres', h);
+  }
+
+  /* --------------------------------------------------------------------- résultats */
+  function legende(noms) { return `<div class="chips" style="margin-top:6px">${noms.map((g, i) => `<span class="chip"><i style="width:10px;height:10px;border-radius:50%;background:${PAL[i % PAL.length]};display:inline-block"></i>${esc(g)}</span>`).join('')}</div>`; }
+  function selecteurs() {
+    const k = res.axes, opt = i => Array.from({ length: k }, (_, j) => `<option value="${j}" ${j === i ? 'selected' : ''}>Axe ${j + 1}</option>`).join('');
+    return `<div class="row"><label class="small">Horizontal <select class="sel" data-ax="x">${opt(ax)}</select></label><label class="small">Vertical <select class="sel" data-ax="y">${opt(ay)}</select></label></div>`;
+  }
+
+  function synthese() {
+    const vp = res.valeurs_propres, part = vp[1] ? vp[1].cumul : vp[0].cumul;
+    const crit = ACP ? `${res.kaiser} axe(s) ont une valeur propre supérieure à 1 (critère de Kaiser : un axe plus informatif qu'une variable seule).` : `${res.retenus} axe(s) dépassent l'inertie moyenne.`;
+    const rares = !ACP && res.n_rares ? `<div class="tip">${res.n_rares} modalité(s) rare(s) (moins de 5 % des lignes) peuvent à elles seules tirer un axe : ${res.rares.map(esc).join(', ')}${res.n_rares > res.rares.length ? '…' : ''}. Pense à les regrouper dans la Vérification (« Remplacer des valeurs »).</div>` : '';
+    return `<div class="card"><div class="stats" style="margin-top:0">
+        <div class="stat"><b>${fr(res.n)}</b><span>lignes utilisées</span></div>
+        <div class="stat ${res.ecartees ? 'warn' : ''}"><b>${fr(res.ecartees)}</b><span>lignes ignorées (valeur manquante)</span></div>
+        <div class="stat"><b>${ACP ? res.p : res.q}</b><span>variables</span></div>${ACP ? '' : `<div class="stat"><b>${res.j}</b><span>modalités</span></div>`}</div>
+      <h3 style="margin-top:18px" data-aide="axes-acp">Combien d'axes retenir ?</h3>
+      <p class="small">Les <b>2 premiers axes</b> résument <b>${pct(part)}</b> ${ACP ? 'de l\'information contenue dans les variables' : 'de l\'inertie (la dispersion des modalités)'}. ${crit}${ACP ? '' : ' En AFCM, les pourcentages sont presque toujours faibles à cause du découpage en modalités : compare plutôt les axes entre eux.'}</p>
+      ${ebouli()}${rares}</div>
+      <div class="card" style="margin-top:16px"><h3>Ce que disent les premiers axes</h3>${res.phrases.map(t => `<p class="small">${esc(t)}</p>`).join('')}
+        <p class="muted small">Lecture automatique : ${ACP ? 'une variable compte si sa corrélation avec l\'axe dépasse 0,5 en valeur absolue' : 'on cite les modalités qui contribuent plus que la moyenne'}. Vérifie-la sur les graphiques avant de conclure.</p></div>`;
+  }
+
+  /* liste à cocher : permet de masquer des éléments pour voir ceux qu'ils recouvrent */
+  function panneauMasques(groupes, titre) {
+    const ligne = k => `<label class="item" style="padding:6px 8px;cursor:pointer"><input type="checkbox" data-masque="${esc(k.cle)}" ${masques.has(k.cle) ? '' : 'checked'}><span style="flex:1"><b style="font-weight:500">${esc(k.texte)}</b></span></label>`;
+    return `<div class="card" style="flex:0 0 180px;min-width:160px;align-self:flex-start"><h3>${titre}</h3><p class="muted small">Décoche pour masquer : utile quand des éléments se superposent.</p>
+      <div class="row" style="margin:6px 0"><button class="btn sm" data-masque-tous="1">Tout afficher</button><button class="btn sm" data-masque-tous="0">Tout masquer</button></div>
+      <div class="vlist" style="max-height:380px;overflow:auto">${groupes.map(g => (g.titre ? `<div class="small muted" style="margin:8px 0 2px"><label><input type="checkbox" data-groupe="${esc(g.titre)}" ${g.items.every(k => !masques.has(k.cle)) ? 'checked' : ''}> ${esc(g.titre)}</label></div>` : '') + g.items.map(ligne).join('')).join('')}</div></div>`;
+  }
+
+  function variables() {
+    if (ACP) {
+      const tous = res.vars.map((v, i) => ({ x: v.coord[ax], y: v.coord[ay], fleche: true, label: v.nom, coul: v.cos2[ax] + v.cos2[ay] >= .5 ? PAL[i % PAL.length] : '#cfcfcf' }));
+      const pts = tous.filter(p => !masques.has(p.label));
+      const panneau = panneauMasques([{ items: res.vars.map(v => ({ cle: v.nom, texte: v.nom })) }], 'Variables affichées');
+      return `<div class="card">${selecteurs()}<h3 style="margin-top:14px">Cercle des corrélations</h3><div class="row" style="align-items:flex-start;gap:16px"><div style="flex:1 1 200px;min-width:0">${plan(pts, { lx: axeNom(ax), ly: axeNom(ay), bornes: [-1, 1], cercle: true, titre: 'Cercle des corrélations' })}</div>${panneau}</div>
+        <p class="small">Plus une flèche est longue (proche du cercle), mieux la variable est représentée sur ce plan ; les flèches grisées sont mal représentées. Deux flèches proches : variables corrélées positivement ; opposées : corrélées négativement ; perpendiculaires : sans lien.</p></div>`;
+    }
+    const noms = res.variables, tout = res.modalites, cle = m => m.variable + '=' + m.valeur;
+    const visibles = tout.filter(m => !masques.has(cle(m)));
+    const score = m => m.contrib[ax] + m.contrib[ay];
+    const gardees = new Set((visibles.length > 25 ? [...visibles].sort((a, b) => score(b) - score(a)).slice(0, 25) : visibles).map(cle));
+    const mk = m => ({ x: m.coord[ax], y: m.coord[ay], r: 4.5, op: .9, coul: PAL[noms.indexOf(m.variable) % PAL.length], label: gardees.has(cle(m)) ? `${m.variable} = ${m.valeur}` : '' });
+    const panneau = panneauMasques(noms.map(n => ({ titre: n, items: tout.filter(m => m.variable === n).map(m => ({ cle: cle(m), texte: String(m.valeur) })) })), 'Modalités affichées');
+    return `<div class="card">${selecteurs()}<h3 style="margin-top:14px">Carte des modalités</h3><div class="row" style="align-items:flex-start;gap:16px"><div style="flex:1 1 200px;min-width:0">${plan(visibles.map(mk), { lx: axeNom(ax), ly: axeNom(ay), titre: 'Carte des modalités', tous: tout.map(mk) })}${legende(noms)}</div>${panneau}</div>
+      <p class="small">Deux modalités proches sont souvent présentes chez les mêmes lignes ; plus une modalité est loin du centre, plus elle est « rare ou caractéristique ».${visibles.length > 25 ? ' Seules les 25 modalités visibles qui contribuent le plus à ces deux axes sont étiquetées : masque-en pour faire apparaître les autres.' : ''}</p></div>`;
+  }
+
+  function individus() {
+    const ind = res.individus, g = ind.groupes;
+    const pts = ind.coord.map((c, i) => ({ x: c[ax], y: c[ay], coul: g ? PAL[ind.groupe[i] % PAL.length] : '#586880', op: .55, r: 2.4 }))
+      .concat(res.barycentres.map((b, i) => ({ x: b.coord[ax], y: b.coord[ay], gros: true, coul: PAL[g.indexOf(b.valeur) % PAL.length], label: b.valeur })));
+    return `<div class="card">${selecteurs()}<h3 style="margin-top:14px">Projection des individus</h3>${plan(pts, { lx: axeNom(ax), ly: axeNom(ay), titre: 'Projection des individus' })}${g ? legende(g) : ''}
+      <p class="small">${res.echantillon ? `Pour rester lisible, ${fr(ind.coord.length)} individus tirés au hasard sont dessinés (sur ${fr(res.n)}). ` : ''}${g ? (ACP ? 'Les losanges sont les centres de chaque groupe : s\'ils sont éloignés, le groupe se distingue sur ces axes.' : '') : 'Colore les lignes selon une variable qualitative (menu de gauche) pour voir si elle sépare les individus (chaque point est une ligne du jeu de données, projetée sur le plan des deux axes choisis).'}</p></div>`;
+  }
+
+  function detail() {
+    const k = res.axes, entete = Array.from({ length: k }, (_, i) => `<th>Axe ${i + 1}</th>`).join('');
+    const vp = `<div class="card"><h3>Valeurs propres</h3><div class="scroll"><table class="tbl"><tr><th>Axe</th><th>Valeur propre</th><th>% expliqué</th><th>% cumulé</th>${ACP ? '' : '<th>% corrigé (Benzécri)</th>'}</tr>`
+      + res.valeurs_propres.map((v, i) => `<tr><td>${i + 1}</td><td>${nb(v.val)}</td><td>${pct(v.pct)}</td><td>${pct(v.cumul)}</td>${ACP ? '' : `<td>${pct(v.pct_benzecri)}</td>`}</tr>`).join('') + '</table></div></div>';
+    const cell = (a, i) => `${nb(a[i])}`;
+    const lignes = ACP ? res.vars.map(v => `<tr><td><b>${esc(v.nom)}</b></td>${v.coord.map((_, i) => `<td>${cell(v.coord, i)}<div class="muted small">${nb(v.contrib[i])} % · cos² ${nb(v.cos2[i])}</div></td>`).join('')}</tr>`)
+      : res.modalites.map(m => `<tr><td><b>${esc(m.variable)} = ${esc(m.valeur)}</b><div class="muted small">${fr(m.n)} lignes</div></td>${m.coord.map((_, i) => `<td>${cell(m.coord, i)}<div class="muted small">${nb(m.contrib[i])} % · cos² ${nb(m.cos2[i])}</div></td>`).join('')}</tr>`);
+    return vp + `<div class="card" style="margin-top:16px"><h3>${ACP ? 'Variables' : 'Modalités'} : coordonnées, contributions et cos²</h3><p class="muted small">Sous chaque coordonnée : la contribution de ${ACP ? 'la variable' : 'la modalité'} à l'axe (la part de l'axe qu'elle construit) et le cos² (la qualité de sa représentation sur cet axe).</p><div class="scroll"><table class="tbl"><tr><th>${ACP ? 'Variable' : 'Modalité'}</th>${entete}</tr>${lignes.join('')}</table></div></div>`;
+  }
+
+  let vue = 'synth';
+  const VUES = { synth: ['Synthèse', synthese], vars: [ACP ? 'Cercle des corrélations' : 'Carte des modalités', variables], ind: ['Projection des individus', individus], det: ['Détail', detail] };
+  function afficher() {
+    window.DST.exploitation.bouton($('exploit'), corps ? { type: M, params: corps } : null);
+    $('resultat').innerHTML = `<div class="tabs" id="tabs">${Object.entries(VUES).map(([k, v]) => `<button data-t="${k}" class="${k === vue ? 'on' : ''} ${k === 'det' ? 'adv' : ''}">${v[0]}</button>`).join('')}</div>`
+      + `<div id="corps">${VUES[vue][1]()}</div>`;
+    $('tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { vue = b.dataset.t; sauver(); afficher(); } };
+  }
+  $('resultat').onchange = e => {
+    const c = e.target.closest('[data-masque]'), g = e.target.closest('[data-groupe]'), s = e.target.closest('[data-ax]');
+    if (c) { if (c.checked) masques.delete(c.dataset.masque); else masques.add(c.dataset.masque); }
+    else if (g) {
+      const nom = g.dataset.groupe;
+      res.modalites.filter(m => m.variable === nom).forEach(m => { if (g.checked) masques.delete(m.variable + '=' + m.valeur); else masques.add(m.variable + '=' + m.valeur); });
+    } else if (s) { if (s.dataset.ax === 'x') ax = +s.value; else ay = +s.value; } else return;
+    sauver(); afficher();
+  };
+  $('resultat').onclick = e => {
+    const b = e.target.closest('[data-masque-tous]'); if (!b) return;
+    masques = new Set();
+    if (b.dataset.masqueTous === '0') (ACP ? res.vars.map(v => v.nom) : res.modalites.map(m => m.variable + '=' + m.valeur)).forEach(k => masques.add(k));
+    sauver(); afficher();
+  };
+
+  $('tout').onclick = () => { document.querySelectorAll('#vars > label:not([hidden]) input:not(:disabled)').forEach(i => { i.checked = true; }); majBouton(); };
+  $('rien').onclick = () => { document.querySelectorAll('#vars input').forEach(i => { i.checked = false; }); majBouton(); };
+  $('vars').onchange = () => { majBouton(); sauver(); };
+  /* la couleur et le nombre d'axes se changent sans repasser par « Lancer » */
+  $('colorer').onchange = () => { sauver(); if (res) lancer(true); };
+  $('nbAxes').onchange = () => { if (res) lancer(true); };
+  async function lancer(restaure) {
+    note(''); $('lancer').disabled = true; $('raison').textContent = 'Calcul en cours…';
+    try {
+      corps = { variables: choisies(), colorer: $('colorer').value || null, axes: $('nbAxes').value || null };
+      res = await post('/api/multivarie/' + M, corps);
+      if (!restaure) { ax = 0; ay = Math.min(1, res.axes - 1); vue = 'synth'; masques = new Set(); }
+      ax = Math.min(ax, res.axes - 1); ay = Math.min(ay, res.axes - 1);
+      sauver(); afficher();
+    } catch (e) { note(e.message); }
+    majBouton();
+  }
+  $('lancer').onclick = () => lancer(false);
+
+  /* retrouve l'écran tel qu'on l'a quitté (autre page, rechargement) */
+  async function restaurer() {
+    const m = window.DST.memo(CLE); if (!m) return;
+    const dispo = new Set([...document.querySelectorAll('#vars input:not(:disabled)')].map(i => i.dataset.v));
+    const gardees = (m.variables || []).filter(v => dispo.has(v));
+    if (gardees.length < 2) return;
+    document.querySelectorAll('#vars input').forEach(i => { i.checked = gardees.includes(i.dataset.v); });
+    if ([...$('colorer').options].some(o => o.value === m.colorer)) $('colorer').value = m.colorer;
+    majBouton();
+    if (!m.lance) return;
+    ax = m.ax || 0; ay = m.ay || 1; vue = VUES[m.vue] ? m.vue : 'synth'; masques = new Set(m.masques || []);
+    await lancer(true);
+  }
+
+  (async () => {
+    try {
+      const etat = await api('/api/projet');
+      if (etat.vide) { $('vide').hidden = false; return; }
+      cand = await api('/api/multivarie/candidats');
+      if (liste().filter(v => v.ok).length < 2) {
+        $('vide').hidden = false;
+        $('videTitre').textContent = ACP ? 'Pas assez de variables quantitatives' : 'Pas assez de variables qualitatives';
+        $('videTexte').innerHTML = (ACP ? 'Il faut au moins 2 variables quantitatives (avec des valeurs différentes).' : 'Il faut au moins 2 variables qualitatives (de 2 à 30 modalités).') + ' Vérifie les types dans l\'<a href="importer.html">Import</a>.';
+        return;
+      }
+      $('plein').hidden = false; dessinerChoix(); await restaurer();
+    } catch (e) { note(e.message); }
+  })();
+})();
+</script>
+</body>
+</html>

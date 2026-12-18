@@ -1,0 +1,692 @@
+{
+ "categories": [
+  {
+   "id": "technos",
+   "nom": "Technologies"
+  },
+  {
+   "id": "tests",
+   "nom": "Tests statistiques"
+  },
+  {
+   "id": "methodes",
+   "nom": "Méthodes"
+  },
+  {
+   "id": "concepts",
+   "nom": "Concepts"
+  },
+  {
+   "id": "donnees",
+   "nom": "Types et mesures"
+  }
+ ],
+ "termes": [
+  {
+   "id": "serveur-local",
+   "terme": "serveur local",
+   "categorie": "technos",
+   "def": "Un programme qui tourne sur ton ordinateur et répond aux demandes de ton navigateur. « Local » : rien ne passe par internet."
+  },
+  {
+   "id": "api",
+   "terme": "API",
+   "categorie": "technos",
+   "def": "La liste des « portes » du serveur. Une route comme /api/modeles est l'adresse d'une porte ; la page y frappe pour demander ou envoyer quelque chose."
+  },
+  {
+   "id": "http",
+   "terme": "HTTP",
+   "categorie": "technos",
+   "def": "La langue des échanges entre navigateur et serveur. GET = « donne-moi », POST = « prends ça et fais-le », DELETE = « supprime »."
+  },
+  {
+   "id": "json",
+   "terme": "JSON",
+   "categorie": "technos",
+   "def": "Un format de texte pour échanger des données : des paires « nom : valeur », comprises par JavaScript comme par Python."
+  },
+  {
+   "id": "sous-processus",
+   "terme": "sous-processus",
+   "categorie": "technos",
+   "def": "Un programme lancé par un autre, qui tourne à côté. Ici : l'entraînement, pour ne pas figer le serveur."
+  },
+  {
+   "id": "svg",
+   "terme": "SVG",
+   "categorie": "technos",
+   "def": "Un format de dessin fait de formes décrites en texte (cercles, traits). C'est ce qui trace les graphiques et le réseau de neurones."
+  },
+  {
+   "id": "python",
+   "terme": "Python",
+   "categorie": "technos",
+   "def": "Le langage dans lequel sont écrits les calculs de DST (la « cuisine » de l'application)."
+  },
+  {
+   "id": "javascript",
+   "terme": "JavaScript",
+   "categorie": "technos",
+   "def": "Le langage qui fait vivre les pages dans ton navigateur : affichage, clics, graphiques."
+  },
+  {
+   "id": "fastapi",
+   "terme": "FastAPI",
+   "categorie": "technos",
+   "def": "La bibliothèque Python qui construit le serveur local de DST."
+  },
+  {
+   "id": "pandas",
+   "terme": "pandas",
+   "categorie": "technos",
+   "def": "La bibliothèque Python qui lit et manipule les tableaux de données."
+  },
+  {
+   "id": "numpy",
+   "terme": "NumPy",
+   "categorie": "technos",
+   "def": "La bibliothèque Python des calculs sur de grandes listes de nombres."
+  },
+  {
+   "id": "scipy",
+   "terme": "SciPy",
+   "categorie": "technos",
+   "def": "La bibliothèque Python qui fournit la plupart des tests statistiques et des outils d'optimisation."
+  },
+  {
+   "id": "scikit-learn",
+   "terme": "scikit-learn",
+   "categorie": "technos",
+   "def": "La bibliothèque Python des modèles classiques d'apprentissage : régressions, arbres, forêts, K-means…"
+  },
+  {
+   "id": "pytorch",
+   "terme": "PyTorch",
+   "categorie": "technos",
+   "def": "La bibliothèque Python qui fait fonctionner les réseaux de neurones (le MLP)."
+  },
+  {
+   "id": "optuna",
+   "terme": "Optuna",
+   "categorie": "technos",
+   "def": "Un outil qui cherche automatiquement les meilleurs réglages d'un modèle en essayant des combinaisons et en gardant la meilleure."
+  },
+  {
+   "id": "signature",
+   "terme": "signature",
+   "categorie": "concepts",
+   "def": "Une empreinte courte calculée à partir de tout ce qui influence un résultat (données, variables, réglages). Elle sert à savoir s'il est encore valable."
+  },
+  {
+   "id": "graine-aleatoire",
+   "terme": "graine aléatoire",
+   "categorie": "concepts",
+   "def": "Un nombre qui fixe le « hasard » de l'ordinateur : avec la même graine, on retrouve exactement le même résultat."
+  },
+  {
+   "id": "hors-plis",
+   "terme": "hors-plis",
+   "categorie": "concepts",
+   "def": "Une prédiction faite par un modèle qui n'a jamais vu la ligne concernée. Indispensable pour empiler des modèles sans tricher. On écrit aussi OOF (out-of-fold)."
+  },
+  {
+   "id": "gigo",
+   "terme": "GIGO",
+   "categorie": "concepts",
+   "def": "Garbage In, Garbage Out : des données douteuses donnent des résultats douteux. Le mode GIGO de DST refuse de lancer une analyse tant que les données ne sont pas vérifiées."
+  },
+  {
+   "id": "decoupage",
+   "terme": "découpage",
+   "categorie": "concepts",
+   "def": "La répartition des lignes en trois parts : entraînement (le modèle apprend), validation (on compare des réglages) et test (on juge le résultat final, une seule fois)."
+  },
+  {
+   "id": "surapprentissage",
+   "terme": "surapprentissage",
+   "categorie": "concepts",
+   "def": "Quand un modèle retient les données d'entraînement par cœur au lieu de comprendre ce qui se répète : il a de très bons scores sur elles et de mauvais sur de nouvelles données."
+  },
+  {
+   "id": "variable-cible",
+   "terme": "variable cible",
+   "categorie": "concepts",
+   "def": "La colonne que l'on veut deviner. Les autres colonnes utilisées pour la deviner s'appellent les variables explicatives."
+  },
+  {
+   "id": "valeur-manquante",
+   "terme": "valeur manquante",
+   "categorie": "concepts",
+   "def": "Une case vide ou notée NA. DST l'ignore par défaut et en affiche toujours le nombre."
+  },
+  {
+   "id": "valeur-atypique",
+   "terme": "valeur atypique",
+   "categorie": "concepts",
+   "def": "Une valeur très éloignée des autres (au-delà de 1,5 fois l'écart interquartile). Ce n'est pas forcément une erreur : il faut la regarder avant de décider."
+  },
+  {
+   "id": "validation-croisee",
+   "terme": "validation croisée",
+   "categorie": "concepts",
+   "def": "Une façon de juger un modèle : on le réentraîne plusieurs fois en changeant à chaque fois la part des données gardée de côté, puis on fait la moyenne des scores."
+  },
+  {
+   "id": "empilement",
+   "terme": "empilement",
+   "categorie": "concepts",
+   "def": "Assembler des modèles en étages : les prédictions des modèles du premier étage deviennent des informations pour le modèle suivant."
+  },
+  {
+   "id": "p-value",
+   "terme": "p-value",
+   "categorie": "concepts",
+   "def": "La probabilité d'obtenir un résultat au moins aussi marqué que le tien si « il ne se passe rien » était vrai. Si elle est petite (sous 0,05 dans DST), le hasard seul l'explique mal. Ce n'est pas la probabilité que l'hypothèse soit vraie."
+  },
+  {
+   "id": "hypothese-nulle",
+   "terme": "hypothèse nulle",
+   "categorie": "concepts",
+   "def": "L'idée de départ « il ne se passe rien » (pas de différence, pas de lien) que le test cherche à contredire."
+  },
+  {
+   "id": "quantitative-continue",
+   "terme": "quantitative continue",
+   "categorie": "donnees",
+   "def": "Une mesure qui peut prendre n'importe quelle valeur dans un intervalle : taille, prix, température."
+  },
+  {
+   "id": "quantitative-discrete",
+   "terme": "quantitative discrète",
+   "categorie": "donnees",
+   "def": "Un comptage, avec des valeurs entières : nombre d'enfants, de visites, de pièces. Elle se représente par un diagramme en barres."
+  },
+  {
+   "id": "qualitative-nominale",
+   "terme": "qualitative nominale",
+   "categorie": "donnees",
+   "def": "Des catégories sans ordre : couleur, ville, oui/non."
+  },
+  {
+   "id": "qualitative-ordinale",
+   "terme": "qualitative ordinale",
+   "categorie": "donnees",
+   "def": "Des catégories qui ont un ordre : faible / moyen / élevé, ou une note de 1 à 5."
+  },
+  {
+   "id": "identifiant",
+   "terme": "identifiant",
+   "categorie": "donnees",
+   "def": "Un code propre à chaque ligne (numéro de client). Il a une valeur différente et renseignée sur chaque ligne ; les modèles l'ignorent."
+  },
+  {
+   "id": "modalite",
+   "terme": "modalité",
+   "categorie": "donnees",
+   "def": "Une valeur possible d'une variable qualitative : « rouge », « bleu » et « vert » sont les trois modalités de la couleur."
+  },
+  {
+   "id": "effectif",
+   "terme": "effectif",
+   "categorie": "donnees",
+   "def": "Le nombre de lignes qui ont une certaine valeur. L'effectif cumulé additionne les effectifs jusqu'à cette valeur."
+  },
+  {
+   "id": "frequence",
+   "terme": "fréquence",
+   "categorie": "donnees",
+   "def": "La part des lignes qui ont une certaine valeur (effectif divisé par le total), en pourcentage."
+  },
+  {
+   "id": "quartile",
+   "terme": "quartile",
+   "categorie": "donnees",
+   "def": "Les trois valeurs qui coupent les données triées en quatre parts égales : Q1 (25 %), Q2 (la médiane, 50 %) et Q3 (75 %)."
+  },
+  {
+   "id": "centile",
+   "terme": "centile",
+   "categorie": "donnees",
+   "def": "La valeur en dessous de laquelle se trouve un pourcentage donné des observations : le 5e centile a 5 % des observations sous lui."
+  },
+  {
+   "id": "ecart-interquartile",
+   "terme": "écart interquartile",
+   "categorie": "donnees",
+   "def": "La distance entre le 3e et le 1er quartile (Q3 − Q1) : l'étendue des 50 % de valeurs du milieu."
+  },
+  {
+   "id": "mediane",
+   "terme": "médiane",
+   "categorie": "donnees",
+   "def": "La valeur du milieu : la moitié des observations est en dessous, l'autre moitié au-dessus."
+  },
+  {
+   "id": "moyenne",
+   "terme": "moyenne",
+   "categorie": "donnees",
+   "def": "La somme des valeurs divisée par leur nombre. Elle est tirée par les valeurs extrêmes, contrairement à la médiane."
+  },
+  {
+   "id": "variance",
+   "terme": "variance",
+   "categorie": "donnees",
+   "def": "La moyenne des carrés des écarts à la moyenne : elle mesure l'étalement des valeurs."
+  },
+  {
+   "id": "ecart-type",
+   "terme": "écart-type",
+   "categorie": "donnees",
+   "def": "La racine carrée de la variance : l'étalement des valeurs, dans la même unité que la variable."
+  },
+  {
+   "id": "loi-normale",
+   "terme": "loi normale",
+   "categorie": "donnees",
+   "def": "La « courbe en cloche » : une distribution symétrique, où les valeurs proches de la moyenne sont les plus fréquentes."
+  },
+  {
+   "id": "shapiro-wilk",
+   "terme": "Shapiro-Wilk",
+   "categorie": "tests",
+   "def": "Un test qui vérifie si une variable continue ressemble à une loi normale. Sur beaucoup de lignes, il rejette pour le moindre écart : regarde aussi le graphique."
+  },
+  {
+   "id": "student",
+   "terme": "Student",
+   "categorie": "tests",
+   "def": "Un test qui compare la moyenne d'un échantillon à une valeur (ou les moyennes de deux groupes), quand les données sont compatibles avec une loi normale."
+  },
+  {
+   "id": "welch",
+   "terme": "Welch",
+   "categorie": "tests",
+   "def": "La variante du test de Student qui reste valable quand les deux groupes n'ont pas la même variance."
+  },
+  {
+   "id": "anova",
+   "terme": "ANOVA",
+   "categorie": "tests",
+   "def": "Un test qui compare les moyennes de trois groupes ou plus en une seule fois."
+  },
+  {
+   "id": "kruskal-wallis",
+   "terme": "Kruskal-Wallis",
+   "categorie": "tests",
+   "def": "L'équivalent de l'ANOVA sur les rangs, sans supposer de loi normale."
+  },
+  {
+   "id": "mann-whitney",
+   "terme": "Mann-Whitney",
+   "categorie": "tests",
+   "def": "L'équivalent du test de Student sur les rangs pour deux groupes, sans supposer de loi normale."
+  },
+  {
+   "id": "wilcoxon",
+   "terme": "Wilcoxon",
+   "categorie": "tests",
+   "def": "Un test sur les rangs qui compare la médiane d'un échantillon à une valeur, sans supposer de loi normale."
+  },
+  {
+   "id": "khi-deux",
+   "terme": "khi-deux",
+   "categorie": "tests",
+   "def": "Un test qui compare des effectifs observés à des effectifs attendus : soit une répartition égale (adéquation), soit l'indépendance de deux variables qualitatives."
+  },
+  {
+   "id": "levene",
+   "terme": "Levene",
+   "categorie": "tests",
+   "def": "Un test qui vérifie si plusieurs groupes ont la même variance."
+  },
+  {
+   "id": "fisher",
+   "terme": "Fisher",
+   "categorie": "tests",
+   "def": "Un test qui compare les variances de deux groupes."
+  },
+  {
+   "id": "tukey",
+   "terme": "Tukey",
+   "categorie": "tests",
+   "def": "Un test qui, après une ANOVA, dit quels groupes diffèrent deux à deux."
+  },
+  {
+   "id": "pearson",
+   "terme": "Pearson",
+   "categorie": "tests",
+   "def": "La corrélation de Pearson mesure une relation en ligne droite entre deux variables quantitatives, de −1 à 1."
+  },
+  {
+   "id": "spearman",
+   "terme": "Spearman",
+   "categorie": "tests",
+   "def": "La corrélation de Spearman est celle de Pearson calculée sur les rangs : elle repère une relation qui monte ou descend, même courbe."
+  },
+  {
+   "id": "kendall",
+   "terme": "Kendall",
+   "categorie": "tests",
+   "def": "Une corrélation de rangs. DST s'en sert pour savoir si une série temporelle a une tendance."
+  },
+  {
+   "id": "bartlett",
+   "terme": "Bartlett",
+   "categorie": "tests",
+   "def": "Un test qui vérifie si les variables sont assez corrélées pour qu'une ACP ait un sens."
+  },
+  {
+   "id": "kmo",
+   "terme": "KMO",
+   "categorie": "tests",
+   "def": "L'indice de Kaiser-Meyer-Olkin : entre 0 et 1, il dit si les corrélations entre variables sont assez solides pour une ACP (au-dessus de 0,6, c'est correct)."
+  },
+  {
+   "id": "vif",
+   "terme": "VIF",
+   "categorie": "tests",
+   "def": "Le facteur d'inflation de la variance : il mesure à quel point une variable est redondante avec les autres. Au-dessus de 5 à 10, elle dit la même chose qu'elles."
+  },
+  {
+   "id": "regression-lineaire",
+   "terme": "régression linéaire",
+   "categorie": "methodes",
+   "def": "Prédire un nombre avec une formule simple : la droite (ou le plan) qui passe au plus près des données."
+  },
+  {
+   "id": "ridge",
+   "terme": "Ridge",
+   "categorie": "methodes",
+   "def": "Une régression linéaire dont les coefficients sont freinés pour rester raisonnables quand des variables se ressemblent."
+  },
+  {
+   "id": "lasso",
+   "terme": "Lasso",
+   "categorie": "methodes",
+   "def": "Une régression linéaire qui pousse à zéro les coefficients des variables inutiles : elle choisit les variables à ta place."
+  },
+  {
+   "id": "regression-logistique",
+   "terme": "régression logistique",
+   "categorie": "methodes",
+   "def": "Prédire une catégorie en estimant une probabilité avec une courbe en S. Malgré son nom, c'est un modèle de classification."
+  },
+  {
+   "id": "cart",
+   "terme": "CART",
+   "categorie": "methodes",
+   "def": "Un arbre de décision : une suite de questions oui/non sur les variables qui mène à une prédiction."
+  },
+  {
+   "id": "foret-aleatoire",
+   "terme": "forêt aléatoire",
+   "categorie": "methodes",
+   "def": "Beaucoup d'arbres de décision entraînés sur des variantes des données, qui votent ensemble."
+  },
+  {
+   "id": "boosting",
+   "terme": "boosting",
+   "categorie": "methodes",
+   "def": "Des arbres construits les uns après les autres, chacun corrigeant les erreurs des précédents."
+  },
+  {
+   "id": "naive-bayes",
+   "terme": "Naive Bayes",
+   "categorie": "methodes",
+   "def": "Un modèle de classification simple et rapide, qui suppose que les variables sont indépendantes entre elles."
+  },
+  {
+   "id": "knn",
+   "terme": "KNN",
+   "categorie": "methodes",
+   "def": "Les k plus proches voisins : une ligne reçoit la catégorie majoritaire parmi les k lignes qui lui ressemblent le plus."
+  },
+  {
+   "id": "mlp",
+   "terme": "MLP",
+   "categorie": "methodes",
+   "def": "Perceptron multicouche : un réseau de neurones fait de couches de neurones reliées entre elles. Il capte des relations courbes, mais sa formule n'est plus lisible."
+  },
+  {
+   "id": "k-means",
+   "terme": "K-means",
+   "categorie": "methodes",
+   "def": "Un algorithme de regroupement : il range les lignes en k groupes dont les membres se ressemblent, sans qu'on lui dise lesquels."
+  },
+  {
+   "id": "acp",
+   "terme": "ACP",
+   "categorie": "methodes",
+   "def": "Analyse en composantes principales : elle résume plusieurs variables quantitatives en quelques axes qui gardent le plus d'information."
+  },
+  {
+   "id": "afcm",
+   "terme": "AFCM",
+   "categorie": "methodes",
+   "def": "Analyse factorielle des correspondances multiples : l'équivalent de l'ACP pour des variables qualitatives."
+  },
+  {
+   "id": "lissage-exponentiel",
+   "terme": "lissage exponentiel",
+   "categorie": "methodes",
+   "def": "Une famille de modèles de série temporelle où le passé récent pèse plus que le passé lointain (simple, de Holt avec tendance, Holt-Winters avec saison)."
+  },
+  {
+   "id": "serie-temporelle",
+   "terme": "série temporelle",
+   "categorie": "methodes",
+   "def": "Une variable mesurée au fil du temps, dont l'ordre compte : on la regarde, on la décompose en tendance et saison, on essaie de la prévoir."
+  },
+  {
+   "id": "spacy",
+   "terme": "spaCy",
+   "categorie": "technos",
+   "def": "Bibliothèque Python qui lit un texte : elle le découpe en mots et phrases, donne la nature de chaque mot et repère les noms propres. Elle a besoin d'un modèle de langue."
+  },
+  {
+   "id": "modele-de-langue",
+   "terme": "modèle de langue",
+   "categorie": "technos",
+   "def": "Fichier de connaissances linguistiques (une langue précise) que spaCy utilise pour lire un texte. À installer une fois, par langue."
+  },
+  {
+   "id": "udpipe",
+   "terme": "udpipe",
+   "categorie": "technos",
+   "def": "Équivalent de spaCy pour R ; utilisé dans le code R exporté pour l'analyse de texte."
+  },
+  {
+   "id": "r-markdown",
+   "terme": "R Markdown",
+   "categorie": "technos",
+   "def": "Document qui mêle texte, blocs de code R et résultats ; c'est le format du code R exporté par DST."
+  },
+  {
+   "id": "corpus",
+   "terme": "corpus",
+   "categorie": "concepts",
+   "def": "Ensemble de textes étudiés ensemble : dans DST, la colonne de texte choisie (une ligne = un texte)."
+  },
+  {
+   "id": "token",
+   "terme": "token",
+   "categorie": "concepts",
+   "def": "Unité issue du découpage d'un texte : un mot, un nombre ou un signe de ponctuation."
+  },
+  {
+   "id": "lemme",
+   "terme": "lemme",
+   "categorie": "concepts",
+   "def": "Forme « du dictionnaire » d'un mot : « mangeaient » → « manger », « belles » → « beau ». Regrouper par lemme évite de compter séparément chaque forme."
+  },
+  {
+   "id": "nature-mots",
+   "terme": "nature grammaticale",
+   "categorie": "concepts",
+   "def": "Rôle d'un mot dans la phrase : nom, verbe, adjectif, adverbe… (en anglais « POS »)."
+  },
+  {
+   "id": "entites-nommees",
+   "terme": "entités nommées",
+   "categorie": "concepts",
+   "def": "Noms propres reconnus automatiquement : personnes, lieux, organisations, dates…"
+  },
+  {
+   "id": "mots-vides",
+   "terme": "mots vides",
+   "categorie": "concepts",
+   "def": "Mots très fréquents et peu informatifs (« le », « de », « et »). On peut les écarter pour voir les mots qui portent le sens."
+  },
+  {
+   "id": "hapax",
+   "terme": "hapax",
+   "categorie": "concepts",
+   "def": "Mot qui n'apparaît qu'une seule fois dans le corpus."
+  },
+  {
+   "id": "zipf",
+   "terme": "loi de Zipf",
+   "categorie": "concepts",
+   "def": "Régularité des langues : le mot le plus fréquent apparaît environ deux fois plus que le deuxième, trois fois plus que le troisième, etc."
+  },
+  {
+   "id": "log-odds",
+   "terme": "log-odds (mots typiques)",
+   "categorie": "methodes",
+   "def": "Mesure qui compare la fréquence d'un mot dans un groupe à celle des autres groupes, pour repérer les mots typiques de ce groupe."
+  },
+  {
+   "id": "taille-effet-epsilon",
+   "terme": "ε² (taille d'effet)",
+   "categorie": "tests",
+   "def": "Part de la variation (des rangs) expliquée par l'appartenance au groupe, associée au test de Kruskal-Wallis. Proche de 0 : groupes semblables ; vers 1 : groupes très différents."
+  },
+  {
+   "id": "benjamini-hochberg",
+   "terme": "Benjamini-Hochberg",
+   "categorie": "tests",
+   "def": "Correction des p-values quand on fait beaucoup de tests : elle limite la part de faux positifs parmi les résultats déclarés significatifs."
+  },
+  {
+   "id": "taux-diviseur",
+   "terme": "taux pour N mots",
+   "categorie": "donnees",
+   "def": "Une mesure rapportée à un nombre de mots (pour 100, pour 1 000…) pour comparer des textes de longueurs différentes. Le diviseur se règle par la pastille de la page Analyse de texte."
+  },
+  {
+   "id": "richesse-vocabulaire",
+   "terme": "richesse du vocabulaire",
+   "categorie": "donnees",
+   "def": "Variété des mots employés : un texte répétitif en a peu, un texte varié en a beaucoup."
+  },
+  {
+   "id": "densite-lexicale",
+   "terme": "densité lexicale",
+   "categorie": "donnees",
+   "def": "Part de mots « pleins » (noms, verbes, adjectifs, adverbes) parmi tous les mots."
+  },
+  {
+   "id": "lisibilite",
+   "terme": "lisibilité",
+   "categorie": "donnees",
+   "def": "Facilité de lecture d'un texte, estimée à partir de la longueur des phrases et des mots."
+  },
+  {
+   "id": "irregularite-phrases",
+   "terme": "irrégularité des phrases",
+   "categorie": "donnees",
+   "def": "Écart entre longueurs de phrases d'un même texte : un rythme monotone donne une valeur faible."
+  },
+  {
+   "id": "svm",
+   "terme": "SVM",
+   "categorie": "methodes",
+   "def": "Modèle qui trace la frontière à la marge la plus large entre les classes. Se règle par le noyau et le paramètre C."
+  },
+  {
+   "id": "noyau",
+   "terme": "noyau (SVM)",
+   "categorie": "methodes",
+   "def": "Façon dont un SVM mesure la ressemblance entre deux lignes : linéaire (frontière droite), RBF ou polynomial (frontières courbes)."
+  },
+  {
+   "id": "cah",
+   "terme": "CAH",
+   "categorie": "methodes",
+   "def": "Classification ascendante hiérarchique : on fusionne pas à pas les lignes les plus proches jusqu'à n'avoir plus qu'un seul groupe, puis on « coupe » l'arbre."
+  },
+  {
+   "id": "dendrogramme",
+   "terme": "dendrogramme",
+   "categorie": "methodes",
+   "def": "Arbre des fusions d'une CAH ; on le coupe à un grand saut pour choisir le nombre de groupes."
+  },
+  {
+   "id": "lien-ward",
+   "terme": "lien de Ward",
+   "categorie": "methodes",
+   "def": "Règle de fusion de la CAH : on réunit les deux groupes qui augmentent le moins la dispersion interne."
+  },
+  {
+   "id": "architecture",
+   "terme": "architecture",
+   "categorie": "methodes",
+   "def": "Assemblage de plusieurs modèles de base dont un modèle final combine les prédictions."
+  },
+  {
+   "id": "silhouette",
+   "terme": "silhouette",
+   "categorie": "methodes",
+   "def": "Indice de 1 à −1 : proche de 1, la ligne est bien rangée dans son groupe ; négatif, elle serait mieux ailleurs."
+  },
+  {
+   "id": "coude",
+   "terme": "méthode du coude",
+   "categorie": "methodes",
+   "def": "On trace la dispersion interne selon le nombre de groupes ; on choisit là où la courbe cesse de baisser nettement."
+  },
+  {
+   "id": "eta2",
+   "terme": "η² (eta carré)",
+   "categorie": "donnees",
+   "def": "Part de la variation d'une variable expliquée par l'appartenance au groupe (0 à 1)."
+  },
+  {
+   "id": "matrice-confusion",
+   "terme": "matrice de confusion",
+   "categorie": "methodes",
+   "def": "Tableau croisant la classe réelle et la classe prédite : la diagonale compte les bonnes prédictions."
+  },
+  {
+   "id": "precision-rappel",
+   "terme": "précision et rappel",
+   "categorie": "methodes",
+   "def": "Précision : parmi les prédits « positifs », part de vrais positifs. Rappel : parmi les vrais positifs, part retrouvée."
+  },
+  {
+   "id": "roc",
+   "terme": "courbe ROC / AUC",
+   "categorie": "methodes",
+   "def": "Courbe qui montre le compromis entre vrais et faux positifs selon le seuil ; l'aire (AUC) résume la qualité : 0,5 = hasard, 1 = parfait."
+  },
+  {
+   "id": "reseau-neurones",
+   "terme": "réseau de neurones",
+   "categorie": "methodes",
+   "def": "Modèle fait de couches de petites unités de calcul ; il apprend ses poids par essais successifs. Le MLP en est la forme la plus simple."
+  },
+  {
+   "id": "correlation",
+   "terme": "corrélation",
+   "categorie": "tests",
+   "def": "Force et sens de la liaison entre deux variables quantitatives (−1 à 1). Corrélation n'est pas causalité."
+  },
+  {
+   "id": "tests-multiples",
+   "terme": "tests multiples",
+   "categorie": "tests",
+   "def": "Plus on fait de tests, plus on risque un faux positif : il faut corriger les p-values."
+  }
+ ]
+}

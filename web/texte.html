@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analyse de texte · DST</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .mots span.tk{border-radius:4px;padding:1px 0;line-height:2.1}
+  .mots span.ent{border-bottom:3px solid #3d9b5a}
+  .mots sup{font-size:10px;color:#3d9b5a;font-weight:700;margin-left:1px}
+  .barre{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto;gap:8px;align-items:center;font-size:13px;padding:2px 0}
+  .barre i{display:block;height:12px;border-radius:3px;background:var(--orange)}
+  .barre.gris i{background:#bfc3c8}
+  .barre button{background:none;border:0;text-align:left;padding:0;font:inherit;cursor:pointer}
+  .barre button:hover{color:var(--orange-dark);text-decoration:underline}
+  .cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+  .tbl td.num,.tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .tbl .max{font-weight:800;color:var(--orange-dark)}
+  .colchoix{display:block;padding:7px 9px;border:1px solid var(--line);border-radius:9px;margin-top:6px;cursor:pointer}
+  .colchoix.on{border-color:var(--orange);background:var(--orange-pale)}
+  .colchoix small{display:block;color:var(--mut);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sticky1{position:sticky;left:0;background:#fff}
+</style>
+</head>
+<body data-page="texte" data-title="Analyse de texte" data-sub="Mesurer le style de tes textes (longueur, vocabulaire, grammaire, ponctuation), comparer des groupes, repérer les mots qui les distinguent.">
+<main>
+  <div id="note"></div>
+  <section id="vide" hidden><div class="card"><h2 id="videTitre">Aucun jeu de données</h2><p class="muted" id="videTexte">Commence par l'<a href="importer.html">Import</a>.</p></div></section>
+  <section id="plein" hidden>
+    <div class="split">
+      <div class="card">
+        <h2>Tes textes</h2>
+        <p class="small muted" style="margin:0 0 4px">Colonne(s) à analyser</p>
+        <div id="colonnes"></div>
+        <p class="small muted" style="margin:14px 0 4px">Langue des textes</p>
+        <div class="seg" id="langue" role="group" aria-label="Langue"></div>
+        <p class="small muted" id="langueNote" style="margin:6px 0 0"></p>
+        <label class="small muted" for="groupe" style="display:block;margin-top:14px">Comparer selon <span class="muted">(facultatif)</span></label>
+        <select class="sel" id="groupe" style="width:100%"></select>
+        <label class="small adv" style="display:block;margin-top:12px"><input type="checkbox" id="entites"> Reconnaître personnes, lieux et organisations <span class="muted">(plus lent)</span></label>
+        <button class="btn primary" id="lancer" style="margin-top:16px;width:100%">Analyser les textes</button>
+        <p class="small muted" id="raison" style="margin:8px 0 0"></p>
+      </div>
+      <div id="exploit" style="margin:0 0 10px"></div>
+      <div id="resultat"></div>
+    </div>
+  </section>
+</main>
+<script src="layout.js"></script>
+<script src="exploitation.js"></script>
+<script src="graphes.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const { api, post, esc, fr } = window.DST;
+  const CLE = 'texte', ORANGE = '#e9872c', GRIS = '#bfc3c8';
+  const note = (t, cls) => { $('note').innerHTML = t ? `<div class="${cls || 'alert'}">${esc(t)}</div>` : ''; };
+  let lectureEnCours = false, cand = null, res = null, lex = null, perso = [];
+  let vue = 'ensemble', diviseur = 1000, classe = 'tous', vides = false, metrique = null, ligne = 1;
+  let choisies = [], active = null, reperes = null;
+  const NOMS_POS = { NOUN: 'nom', PROPN: 'nom propre', VERB: 'verbe', AUX: 'auxiliaire', ADJ: 'adjectif', ADV: 'adverbe', PRON: 'pronom', DET: 'déterminant', ADP: 'préposition', CCONJ: 'conjonction', SCONJ: 'conjonction', NUM: 'nombre', INTJ: 'interjection', PART: 'particule', PUNCT: 'ponctuation', SYM: 'symbole', X: 'autre' };
+  const NOMS_CLASSES = { tous: 'Tous les mots pleins', noms: 'Noms', verbes: 'Verbes', adjectifs: 'Adjectifs', adverbes: 'Adverbes', propres: 'Noms propres' };
+  const COULEURS = [
+    { id: 'noms', nom: 'Noms', pos: ['NOUN'], c: '#f6d3b0', on: true },
+    { id: 'propres', nom: 'Noms propres', pos: ['PROPN'], c: '#e8b98c', on: true },
+    { id: 'verbes', nom: 'Verbes', pos: ['VERB', 'AUX'], c: '#bcd4ee', on: true },
+    { id: 'adjectifs', nom: 'Adjectifs', pos: ['ADJ'], c: '#c5e6c9', on: true },
+    { id: 'adverbes', nom: 'Adverbes', pos: ['ADV'], c: '#dcc8ee', on: true },
+    { id: 'petits', nom: 'Pronoms et déterminants', pos: ['PRON', 'DET'], c: '#e4e4e4', on: false },
+    { id: 'liens', nom: 'Prépositions et conjonctions', pos: ['ADP', 'CCONJ', 'SCONJ'], c: '#f3e6a8', on: false },
+    { id: 'nombres', nom: 'Nombres', pos: ['NUM'], c: '#f4b6b6', on: false }];
+
+  /* ------------------------------------------------------------ nombres */
+  const echelle = (m, x) => m.nature === 'taux' ? x * diviseur : x;
+  const chiffres = x => Math.abs(x) >= 100 ? 0 : Math.abs(x) >= 10 ? 1 : Math.abs(x) >= 1 ? 2 : 3;
+  const fmt = (m, x) => {
+    if (x === null || x === undefined) return '—';
+    if (m.nature === 'part') return fr(100 * x, 1) + ' %';
+    const v = echelle(m, x);
+    return fr(v, chiffres(v));
+  };
+  const unite = m => m.nature === 'taux' ? ` pour ${fr(diviseur)} mots` : m.nature === 'part' ? ' (part des mots ou des phrases)' : '';
+  const meta = id => res.meta.find(m => m.id === id);
+
+  /* ------------------------------------------------------------ petits dessins */
+  const mini = h => {
+    const mx = Math.max(...h.comptes, 1), n = h.comptes.length, l = 64 / n;
+    return `<svg width="64" height="22" viewBox="0 0 64 22" aria-hidden="true">${h.comptes.map((c, i) => `<rect x="${(i * l).toFixed(1)}" y="${(22 - 22 * c / mx).toFixed(1)}" width="${(l - .6).toFixed(1)}" height="${(22 * c / mx).toFixed(1)}" fill="${ORANGE}" opacity=".75"/>`).join('')}</svg>`;
+  };
+  function boites(m, groupes) {
+    const l = 560, h = 36 * groupes.length + 34, g = 120;
+    const vals = groupes.flatMap(([, s]) => [s.q1, s.q3, s.moyenne]).map(v => echelle(m, v));
+    let a = Math.min(...vals), b = Math.max(...vals); const marge = (b - a) * .15 || 1; a -= marge; b += marge;
+    if (vals.every(v => v >= 0)) a = Math.max(0, a);
+    const sx = v => g + (echelle(m, v) - a) / (b - a) * (l - g - 14);
+    let s = '';
+    groupes.forEach(([nom, st], i) => {
+      const y = 12 + i * 36;
+      s += `<text x="${g - 8}" y="${y + 15}" text-anchor="end" style="font:12px system-ui;fill:#444">${esc(nom.length > 16 ? nom.slice(0, 15) + '…' : nom)}</text>
+        <rect x="${sx(st.q1)}" y="${y}" width="${Math.max(2, sx(st.q3) - sx(st.q1))}" height="20" rx="3" fill="${ORANGE}" opacity=".3" stroke="${ORANGE}"/>
+        <line x1="${sx(st.mediane)}" y1="${y}" x2="${sx(st.mediane)}" y2="${y + 20}" stroke="#a85a10" stroke-width="2.4"/>
+        <circle cx="${sx(st.moyenne)}" cy="${y + 10}" r="4.2" fill="#fff" stroke="#242424" stroke-width="1.6"/>`;
+    });
+    const pas = (b - a) / 4;
+    for (let k = 0; k <= 4; k++) { const v = a + k * pas, x = g + k * (l - g - 14) / 4; s += `<line x1="${x}" y1="${h - 22}" x2="${x}" y2="${h - 18}" stroke="#aaa"/><text x="${x}" y="${h - 6}" text-anchor="middle" style="font:11px system-ui;fill:#6b6e72">${fr(v, chiffres(v))}</text>`; }
+    return `<svg viewBox="0 0 ${l} ${h}" style="width:100%;max-width:${l}px" role="img" aria-label="Boîtes par groupe">${s}</svg>`;
+  }
+  function zipf(z) {
+    const w = 440, h = 240, g = 46, pts = z.points.map(([r, f]) => [Math.log10(r), Math.log10(f)]);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const sx = v => g + v / x1 * (w - g - 12), sy = v => h - 34 - (v - y0) / ((y1 - y0) || 1) * (h - 52);
+    const droite = `<line x1="${sx(0)}" y1="${sy(y1)}" x2="${sx(x1)}" y2="${sy(y1 + z.pente * x1)}" stroke="#586880" stroke-dasharray="5 4"/>`;
+    return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:${w}px" role="img" aria-label="Loi de Zipf">
+      <line x1="${g}" y1="${h - 34}" x2="${w - 12}" y2="${h - 34}" stroke="#aaa"/><line x1="${g}" y1="12" x2="${g}" y2="${h - 34}" stroke="#aaa"/>
+      ${pts.map(([x, y]) => `<circle cx="${sx(x)}" cy="${sy(y)}" r="3" fill="${ORANGE}"/>`).join('')}${droite}
+      <text x="${w / 2}" y="${h - 8}" text-anchor="middle" style="font:12px system-ui;fill:#6b6e72">rang du mot (échelle logarithmique)</text>
+      <text x="12" y="${h / 2}" transform="rotate(-90 12 ${h / 2})" text-anchor="middle" style="font:12px system-ui;fill:#6b6e72">fréquence (log)</text></svg>`;
+  }
+  const barres = (liste, cle, gris) => {
+    const mx = Math.max(...liste.map(x => x[cle]), 1);
+    return liste.map(x => `<div class="barre ${gris ? 'gris' : ''}"><span title="${esc(NOMS_POS[x.pos] || '')}">${esc(x.mot)}</span><span><i style="width:${(100 * x[cle] / mx).toFixed(1)}%"></i></span><span class="small muted">${fr(x[cle])}${x.textes !== undefined ? ` · dans ${fr(x.textes)} texte${x.textes > 1 ? 's' : ''}` : ''}</span></div>`).join('') || '<p class="small muted">Rien à afficher.</p>';
+  };
+
+  /* ------------------------------------------------------------ vues */
+  const pillsDiviseur = () => `<div class="row" style="gap:10px;margin:0 0 12px"><span class="small" data-aide="taux-diviseur">Les comptages sont donnés</span>
+    <div class="seg" id="segDiv">${cand.diviseurs.map(d => `<button data-d="${d}" class="${d === diviseur ? 'on' : ''}">pour ${fr(d)} mots</button>`).join('')}</div>
+    <label class="small muted">ou <input class="in" id="divAutre" type="number" min="1" style="width:90px" placeholder="autre"></label></div>`;
+
+  function vueEnsemble() {
+    const g = res.groupe, comp = g ? Object.fromEntries(g.comparaison.map(c => [c.id, c])) : {};
+    const mots = res.resume.mots;
+    const familles = cand.familles.map(f => {
+      const ms = f.metriques.map(m => res.meta.find(x => x.id === m.id)).filter(Boolean);
+      const lignes = ms.filter(m => res.resume[m.id].max !== 0), nuls = ms.filter(m => res.resume[m.id].max === 0);
+      if (!ms.length) return '';
+      return `<details class="card" ${['taille', 'vocabulaire'].includes(f.id) ? 'open' : ''} style="margin-top:12px"><summary><b>${esc(f.nom)}</b> <span class="muted small">· ${esc(f.aide)}</span></summary>
+        <div class="scroll"><table class="tbl"><tr><th>Mesure</th><th class="num">Moyenne</th><th class="num">Médiane</th><th class="num">Min – max</th><th>Répartition</th>
+        ${g ? g.groupes.map(x => `<th class="num">${esc(x)}</th>`).join('') + '<th>Écart entre groupes</th>' : ''}</tr>
+        ${lignes.map(m => ligneMesure(m, comp[m.id], g)).join('')}</table></div>
+        ${nuls.length ? `<p class="small muted" style="margin:8px 0 0">Absent de tous tes textes : ${nuls.map(m => esc(m.nom.toLowerCase())).join(', ')}.</p>` : ''}</details>`;
+    }).join('');
+    const persos = res.meta.filter(m => m.famille === 'perso');
+    const cartePerso = persos.length ? `<details class="card" open style="margin-top:12px"><summary><b>Mes listes de mots</b></summary><div class="scroll"><table class="tbl"><tr><th>Mesure</th><th class="num">Moyenne</th><th class="num">Médiane</th><th class="num">Min – max</th><th>Répartition</th>${g ? g.groupes.map(x => `<th class="num">${esc(x)}</th>`).join('') + '<th>Écart entre groupes</th>' : ''}</tr>${persos.map(m => ligneMesure(m, comp[m.id], g)).join('')}</table></div></details>` : '';
+    return `<div class="stats"><div class="stat"><b>${fr(res.n)}</b><span>textes analysés${res.vides ? ` (${fr(res.vides)} vides ignorés)` : ''}</span></div>
+      <div class="stat"><b>${fr(mots.moyenne * mots.n)}</b><span>mots au total</span></div>
+      <div class="stat"><b>${fr(mots.mediane, 0)}</b><span>mots par texte (médiane)</span></div></div>
+      ${res.tronques ? `<div class="tip">${fr(res.tronques)} texte(s) dépassent la longueur maximale et ont été coupés (réglable dans les Paramètres).</div>` : ''}
+      <div class="card" style="margin-top:12px">${pillsDiviseur()}<p class="small muted" style="margin:0">Chaque ligne résume une mesure sur tous tes textes. Survole un nom de mesure pour savoir ce qu'elle mesure${g ? '. Le groupe où la moyenne est la plus haute est en gras.' : '.'}</p></div>${familles}${cartePerso}`;
+  }
+  function ligneMesure(m, c, g) {
+    const r = res.resume[m.id];
+    if (!r) return '';
+    const hauts = c ? Math.max(...Object.values(c.groupes).map(x => x.moyenne)) : null;
+    const force = c && c.effet !== null ? `<span class="pill ${c.net ? 'run' : ''}" title="ε² = ${fr(c.effet, 3)} ; p ajustée = ${c.p_ajuste < .001 ? '< 0,001' : fr(c.p_ajuste, 3)}">${c.net ? esc(c.force) : 'pas net'}</span>` : '';
+    return `<tr><td title="${esc(m.aide)}"><button class="lien" data-m="${esc(m.id)}" style="background:none;border:0;padding:0;font:inherit;text-align:left;cursor:${g ? 'pointer' : 'help'}">${esc(m.nom)}</button></td>
+      <td class="num">${fmt(m, r.moyenne)}</td><td class="num">${fmt(m, r.mediane)}</td><td class="num muted">${fmt(m, r.min)} – ${fmt(m, r.max)}</td><td>${mini(r.hist)}</td>
+      ${g ? g.groupes.map(x => { const s = c && c.groupes[x]; return `<td class="num ${s && s.moyenne === hauts && Object.keys(c.groupes).length > 1 ? 'max' : ''}">${s ? fmt(m, s.moyenne) : '—'}</td>`; }).join('') + `<td>${force}</td>` : ''}</tr>`;
+  }
+
+  const phrase = (m, c, g) => {
+    const lst = Object.entries(c.groupes).sort((a, b) => b[1].moyenne - a[1].moyenne);
+    const [haut, bas] = [lst[0], lst[lst.length - 1]];
+    const dit = (n, s) => `« ${esc(n)} » (moyenne ${fmt(m, s.moyenne)}, médiane ${fmt(m, s.mediane)}${m.nature === 'taux' ? ` ${unite(m).trim()}` : ''})`;
+    const verdict = c.p === null ? 'Les valeurs sont toutes identiques : rien à comparer.' : c.net
+      ? `La différence est <b>${esc(c.force)}</b> (ε² = ${fr(c.effet, 2)}) et résiste à la correction des tests multiples (p ajustée ${c.p_ajuste < .001 ? '< 0,001' : '= ' + fr(c.p_ajuste, 3)}).`
+      : `La différence est trop petite ou trop incertaine pour être distinguée du hasard (p ajustée = ${fr(c.p_ajuste, 3)}, ε² = ${fr(c.effet, 3)}).`;
+    return `<p>C'est dans le groupe ${dit(haut[0], haut[1])} que cette mesure est la plus haute ; dans le groupe ${dit(bas[0], bas[1])} qu'elle est la plus basse. ${verdict}</p>`;
+  };
+  function vueComparer() {
+    const g = res.groupe;
+    if (!g) return '<div class="card"><p class="small">Pour comparer, choisis une variable dans « Comparer selon » (par exemple le profil de l\'auteur, un genre, une catégorie) puis relance l\'analyse. DST classera alors les mesures de la plus à la moins <b>discriminante</b>.</p></div>';
+    const tri = g.comparaison.filter(c => c.effet !== null), nets = tri.filter(c => c.net);
+    metrique = metrique && tri.some(c => c.id === metrique) ? metrique : (tri[0] || {}).id;
+    const c = tri.find(x => x.id === metrique), m = c && meta(c.id);
+    const max = Math.max(...tri.slice(0, 15).map(x => x.effet), .01);
+    return `<div class="card"><h3 data-aide="taille-effet-epsilon">Ce qui distingue le plus tes groupes</h3>
+      <p class="small"><b>${fr(nets.length)}</b> mesure${nets.length > 1 ? 's' : ''} sur ${fr(tri.length)} sépare${nets.length > 1 ? 'nt' : ''} nettement les groupes « ${g.groupes.map(esc).join(' », « ')} » (test de Kruskal-Wallis, p ajustée par la méthode de Benjamini-Hochberg &lt; ${fr(cand.alpha, 2)}, effet au moins faible). Les barres mesurent la taille de l'effet ; une barre grise n'est pas distinguable du hasard. Clique une mesure pour la détailler.</p>
+      ${g.ignores ? `<p class="small muted">${fr(g.ignores)} texte(s) appartiennent à un groupe trop petit et sont ignorés.</p>` : ''}
+      ${tri.slice(0, 15).map(x => `<div class="barre ${x.net ? '' : 'gris'}"><button data-m="${esc(x.id)}" ${x.id === metrique ? 'style="font-weight:800"' : ''}>${esc(meta(x.id).nom)}</button><span><i style="width:${(100 * x.effet / max).toFixed(1)}%"></i></span><span class="small muted">${x.net ? esc(x.force) : 'pas net'}</span></div>`).join('')}</div>
+      ${c ? `<div class="card" style="margin-top:12px"><h3>${esc(m.nom)}</h3><p class="small muted">${esc(m.aide)}</p>${pillsDiviseur()}
+        ${boites(m, Object.entries(c.groupes))}
+        <p class="small muted" style="margin:2px 0 8px">Boîte : les 50 % de textes du milieu · trait : médiane · rond : moyenne.</p>${phrase(m, c, g)}</div>` : ''}`;
+  }
+
+  let mots = null;
+  async function chargerMots() {
+    mots = await post('/api/texte/mots', { colonne: active, langue: langue(), entites: $('entites').checked, groupe: $('groupe').value || null, classe, vides });
+  }
+  function vueMots() {
+    if (!mots) return '<div class="card"><p class="small muted">Chargement…</p></div>';
+    const typ = mots.typiques;
+    return `<div class="card"><div class="row" style="gap:10px"><span class="small">Mots affichés :</span><div class="seg" id="segClasse">${Object.entries(NOMS_CLASSES).map(([k, n]) => `<button data-c="${k}" class="${k === classe ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+      <p class="small muted" style="margin:8px 0 0">Les mots sont regroupés par <span data-aide="lemme">lemme</span> et les mots-outils (le, de, que…) sont écartés. ${fr(mots.total_mots)} mots lus, ${fr(mots.types)} formes différentes.</p></div>
+      <div class="cols2" style="margin-top:12px"><div class="card"><h3>Mots les plus fréquents</h3>${barres(mots.mots, 'n')}</div>
+      <div class="card"><h3>Expressions les plus fréquentes</h3><p class="small muted">Deux mots qui se suivent dans une même phrase.</p>${barres(mots.expressions, 'n', true)}
+      <label class="small adv" style="display:block;margin-top:8px"><input type="checkbox" id="vides" ${vides ? 'checked' : ''}> Garder les petits mots (le, de, que…) dans les expressions</label></div></div>
+      ${typ ? `<div class="card" style="margin-top:12px"><h3 data-aide="log-odds">Les mots typiques de chaque groupe</h3><p class="small muted">Les mots employés bien plus souvent dans un groupe que dans les autres (au moins ${fr(cand.freq_min)} occurrences).</p>
+        <div class="cols2">${Object.entries(typ).map(([gp, l]) => `<div><b>${esc(gp)}</b>${barres(l.map(x => ({ ...x, n: x.dans, textes: undefined })), 'n')}</div>`).join('')}</div></div>` : ''}
+      ${mots.zipf ? `<div class="card" style="margin-top:12px"><h3 data-aide="zipf">Loi de Zipf</h3><p class="small">Chaque point est un mot ; il est d'autant plus haut qu'il est fréquent. Les mots s'alignent presque sur une droite : pente mesurée <b>${fr(mots.zipf.pente, 2)}</b> (autour de −1 pour un texte « ordinaire »).</p>${zipf(mots.zipf)}</div>` : ''}`;
+  }
+
+  let lecture = null;
+  const classeDe = pos => COULEURS.find(c => c.pos.includes(pos));
+  function vueLire() {
+    const opts = res.lignes.map(l => `<option value="${l.ligne}" ${l.ligne === ligne ? 'selected' : ''}>n° ${l.ligne} — ${esc(l.extrait.slice(0, 70))}</option>`).join('');
+    const mots_ = lecture ? lecture.mots.map((t, i) => {
+      const c = classeDe(t.pos), on = c && COULEURS.find(x => x.id === c.id).on;
+      const ent = lecture.entites.find(e => i >= e.debut && i < e.fin);
+      const fin = ent && i === ent.fin - 1 ? `<sup>${esc(ent.type)}</sup>` : '';
+      return `<span class="tk ${ent && $('souligne').checked ? 'ent' : ''}" style="${on ? `background:${c.c}` : ''}" title="${esc(NOMS_POS[t.pos] || t.pos)} · lemme : ${esc(t.lemme)}${t.morph ? ' · ' + esc(t.morph) : ''}">${esc(t.t)}</span>${ent && $('souligne').checked ? fin : ''}${esc(t.e)}`;
+    }).join('') : `<span class="muted">${lectureEnCours ? 'Lecture du texte… (la première fois, le modèle de langue se charge)' : 'Choisis un texte.'}</span>`;
+    return `<div class="card"><div class="row" style="gap:10px"><label class="small" for="choixLigne">Texte</label><select class="sel" id="choixLigne" style="max-width:520px">${opts}</select>
+      <label class="small muted">ou n° <input class="in" id="numLigne" type="number" min="1" style="width:80px" value="${ligne}"></label></div>
+      <div class="chips" id="legende" style="margin:12px 0 4px">${COULEURS.map(c => `<label class="chip" style="background:${c.c}"><input type="checkbox" data-co="${c.id}" ${c.on ? 'checked' : ''}> ${esc(c.nom)}</label>`).join('')}
+        <label class="chip"><input type="checkbox" id="souligne" ${lecture && $('souligne') ? ($('souligne').checked ? 'checked' : '') : 'checked'}> Souligner les personnes, lieux, organisations</label></div>
+      <div class="mots" style="font-size:15px;margin-top:10px">${mots_}</div>
+      <p class="muted small" style="margin:10px 0 0">Survole un mot : nature, <span data-aide="lemme">lemme</span> et traits. Le modèle de langue léger se trompe parfois : c'est un indice, pas un jugement (<span data-aide="nature-mots">en savoir plus</span>).</p></div>`;
+  }
+
+  function vueTableau() {
+    const ids = res.meta;
+    return `<div class="card"><div class="row"><h3 style="margin:0">Les ${fr(res.lignes.length)} premiers textes</h3><span class="sp"></span><button class="btn sm" id="csv">Télécharger tous les textes (CSV)</button></div>
+      <p class="small muted">Une ligne par texte. Clique un texte pour le lire en couleurs. Le fichier CSV contient tous les textes et toutes les mesures (séparateur « ; », virgule décimale).</p>${pillsDiviseur()}
+      <div class="scroll" style="max-height:520px"><table class="tbl"><tr><th class="sticky1">N°</th>${res.groupe ? '<th>Groupe</th>' : ''}${ids.map(m => `<th class="num" title="${esc(m.aide)}">${esc(m.nom)}</th>`).join('')}</tr>
+      ${res.lignes.map(l => `<tr data-l="${l.ligne}" style="cursor:pointer" title="${esc(l.extrait)}"><td class="sticky1">${l.ligne}</td>${res.groupe ? `<td>${esc(l.groupe || '')}</td>` : ''}${l.v.map((x, i) => `<td class="num">${fmt(ids[i], x)}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
+  }
+
+  function vueListes() {
+    const lignesDst = lex.map(l => `<details class="card adv" style="margin-top:8px"><summary><b>${esc(l.nom)}</b> <span class="muted small">· ${esc(l.aide)} ${l.modifiee ? '<span class="pill run">modifiée</span>' : ''}</span></summary>
+      <textarea class="in" data-liste="${esc(l.id)}" rows="5" style="width:100%;margin-top:8px">${esc(l.mots.join('\n'))}</textarea>
+      <div class="row" style="margin-top:6px"><button class="btn sm primary" data-save="${esc(l.id)}">Enregistrer</button><button class="btn sm" data-reset="${esc(l.id)}">Remettre la liste d'origine</button></div></details>`).join('');
+    const miennes = perso.map((p, k) => `<div class="card" style="margin-top:8px"><div class="row"><input class="in" data-pnom="${k}" value="${esc(p.nom)}" style="width:240px"><span class="sp"></span><button class="btn sm" data-psup="${k}">Supprimer</button></div>
+      <textarea class="in" data-pmots="${k}" rows="4" style="width:100%;margin-top:8px" placeholder="Un mot ou une expression par ligne">${esc(p.mots.join('\n'))}</textarea></div>`).join('');
+    return `<div class="card"><h3>Mes listes de mots</h3><p class="small">Écris les mots ou expressions qui t'intéressent (un par ligne) : DST les compte dans chaque texte, comme les autres mesures, et les compare entre groupes. Majuscules et accents typographiques n'ont pas d'importance ; une expression de plusieurs mots est comptée telle quelle.</p>
+      ${miennes}<div class="row" style="margin-top:10px"><button class="btn sm" id="ajoutListe" ${perso.length >= 5 ? 'disabled' : ''}>+ Ajouter une liste</button><button class="btn sm primary" id="appliquerPerso">Appliquer à l'analyse</button></div></div>
+      <div class="card adv" style="margin-top:12px"><h3>Les listes de DST</h3><p class="small">Connecteurs, nuances, intensité… DST en propose neuf pour le français : ce sont des <b>points de départ</b>, modifie-les à ta façon. Chaque modification est gardée dans le projet.</p>${lignesDst}</div>`;
+  }
+
+  const VUES = { ensemble: ['Vue d\'ensemble', vueEnsemble], comparer: ['Comparer des groupes', vueComparer], mots: ['Mots', vueMots], lire: ['Lire un texte', vueLire], tableau: ['Tableau', vueTableau], listes: ['Mes listes de mots', vueListes] };
+  const langue = () => (document.querySelector('#langue .on') || {}).dataset.v || 'fr';
+  function afficher() {
+    if (!res) return;
+    if (!VUES[vue]) vue = 'ensemble';
+    const entetes = choisies.length > 1 ? `<div class="seg" id="segCol" style="margin-bottom:12px">${choisies.map(c => `<button data-col="${esc(c)}" class="${c === active ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>` : '';
+    $('resultat').innerHTML = `${entetes}<div class="tabs" id="tabs">${Object.keys(VUES).map(k => `<button data-t="${k}" class="${k === vue ? 'on' : ''}">${VUES[k][0]}</button>`).join('')}</div><div id="vue">${VUES[vue][1]()}</div>`;
+    window.DST.exploitation.bouton($('exploit'), { type: 'texte', params: corps() });
+  }
+  const corps = () => ({ colonne: active, langue: langue(), entites: $('entites').checked, groupe: $('groupe').value || null, perso: perso.filter(p => p.mots.length), diviseur });
+  const sauver = () => window.DST.memo(CLE, { lance: !!res, choisies, active, langue: langue(), groupe: $('groupe').value, entites: $('entites').checked, diviseur, vue, perso, classe });
+
+  /* ------------------------------------------------------------ actions */
+  async function analyser() {
+    res = await post('/api/texte/analyse', corps());
+    mots = null; lecture = null; ligne = (res.lignes[0] || {}).ligne || 1;
+    afficher();
+    if (vue === 'mots') { await chargerMots(); afficher(); }
+    if (vue === 'lire') await annoter();
+  }
+  async function annoter() {
+    lectureEnCours = true; lecture = null; afficher();
+    try { lecture = await post('/api/texte/annoter', { colonne: active, langue: langue(), ligne }); note(''); } catch (e) { lecture = null; note(e.message); }
+    lectureEnCours = false; afficher();
+  }
+  async function lire(colonnes) {
+    $('lancer').disabled = true;
+    const barre = '<div class="card" style="text-align:center"><p id="avance" class="small">Lecture des textes…</p><div class="progress"><i id="barre"></i></div></div>';
+    $('resultat').innerHTML = barre;
+    const e0 = await post('/api/texte/lancer', { colonnes, langue: langue(), entites: $('entites').checked });
+    let e = e0;
+    while (!e.termine && !e.erreur) {
+      if (e.fait !== undefined) {
+        $('barre').style.width = (100 * e.fait / e.total) + '%';
+        $('avance').textContent = `Lecture de « ${e.colonne} » (${e.rang}/${e.sur}) : ${fr(e.fait)} textes sur ${fr(e.total)}${e.reste_s ? ` — environ ${e.reste_s} s restantes` : ''}`;
+      }
+      await new Promise(r => setTimeout(r, 600));
+      e = await api('/api/texte/etat');
+    }
+    if (e.erreur) throw new Error(e.erreur);
+  }
+  async function lancer() {
+    note(''); choisies = [...document.querySelectorAll('#colonnes input:checked')].map(i => i.value);
+    if (!choisies.length) { note('Choisis au moins une colonne de texte.'); return; }
+    const l = cand.langues.find(x => x.id === langue());
+    if (!l.pret) { manqueOutil(l); return; }
+    active = choisies.includes(active) ? active : choisies[0];
+    $('raison').textContent = 'Lecture en cours…';
+    try { await lire(choisies); await analyser(); sauver(); }
+    catch (e) { note(e.message); $('resultat').innerHTML = ''; }
+    $('lancer').disabled = false; $('raison').textContent = '';
+  }
+  $('lancer').onclick = lancer;
+
+  $('resultat').onclick = async e => {
+    const t = e.target.closest('[data-t]'); if (t) { vue = t.dataset.t; sauver(); if (vue === 'mots' && !mots) { afficher(); await chargerMots(); } if (vue === 'lire' && !lecture) { afficher(); await annoter(); } afficher(); return; }
+    const d = e.target.closest('[data-d]'); if (d) { diviseur = +d.dataset.d; sauver(); afficher(); return; }
+    const m = e.target.closest('[data-m]'); if (m && res.groupe) { metrique = m.dataset.m; vue = 'comparer'; afficher(); return; }
+    const c = e.target.closest('[data-col]'); if (c) { active = c.dataset.col; try { await analyser(); } catch (er) { note(er.message); } sauver(); return; }
+    const k = e.target.closest('[data-c]'); if (k) { classe = k.dataset.c; await chargerMots(); afficher(); return; }
+    const l = e.target.closest('tr[data-l]'); if (l) { ligne = +l.dataset.l; vue = 'lire'; await annoter(); return; }
+    if (e.target.id === 'csv') {
+      const r = await fetch('/api/texte/csv', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps()) });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = `mesures_${active}.csv`; a.click(); return;
+    }
+    const sv = e.target.closest('[data-save]'), rz = e.target.closest('[data-reset]');
+    if (sv || rz) {
+      const id = (sv || rz).dataset.save || rz.dataset.reset;
+      const mots_ = sv ? document.querySelector(`[data-liste="${CSS.escape(id)}"]`).value.split('\n') : [];
+      try { lex = await api('/api/texte/lexiques/' + encodeURIComponent(id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mots: mots_ }) }); await analyser(); vue = 'listes'; afficher(); } catch (er) { note(er.message); }
+      return;
+    }
+    if (e.target.id === 'ajoutListe') { perso.push({ nom: `Ma liste ${perso.length + 1}`, mots: [] }); afficher(); return; }
+    const ps = e.target.closest('[data-psup]'); if (ps) { perso.splice(+ps.dataset.psup, 1); afficher(); return; }
+    if (e.target.id === 'appliquerPerso') {
+      document.querySelectorAll('[data-pnom]').forEach(i => { perso[+i.dataset.pnom].nom = i.value; });
+      document.querySelectorAll('[data-pmots]').forEach(i => { perso[+i.dataset.pmots].mots = i.value.split('\n').map(x => x.trim()).filter(Boolean); });
+      sauver(); try { await analyser(); vue = 'ensemble'; afficher(); } catch (er) { note(er.message); }
+    }
+  };
+  $('resultat').onchange = async e => {
+    if (e.target.id === 'divAutre' && +e.target.value > 0) { diviseur = +e.target.value; afficher(); }
+    if (e.target.id === 'vides') { vides = e.target.checked; await chargerMots(); afficher(); }
+    if (e.target.id === 'choixLigne') { ligne = +e.target.value; await annoter(); }
+    if (e.target.id === 'numLigne' && +e.target.value > 0) { ligne = +e.target.value; await annoter(); }
+    if (e.target.dataset && e.target.dataset.co) { COULEURS.find(c => c.id === e.target.dataset.co).on = e.target.checked; afficher(); }
+    if (e.target.id === 'souligne') afficher();
+  };
+  $('groupe').onchange = async () => { if (res) { try { await analyser(); sauver(); } catch (er) { note(er.message); } } };
+
+  /* ------------------------------------------------------------ démarrage */
+  /* un outil manque : le bouton reste cliquable et dit quoi installer, avec un lien direct */
+  function manqueOutil(l) {
+    const spacy = l.manque === 'spacy';
+    $('note').innerHTML = `<div class="alert">Pour lire des textes en <b>${esc(l.nom.toLowerCase())}</b>, DST a besoin ${spacy ? 'de la bibliothèque <b>spaCy</b>' : `du modèle de langue <b>${esc(l.modele)}</b>`} (téléchargement unique, quelques dizaines de Mo). <a href="index.html#ordi:${esc(l.manque)}">Voir et installer ${spacy ? 'spaCy' : 'ce modèle'} dans Accueil › Mon ordinateur</a>.</div>`;
+  }
+  function dessinerLateral() {
+    $('colonnes').innerHTML = cand.textes.map((c, i) => `<label class="colchoix" data-lc><input type="checkbox" value="${esc(c.nom)}" ${i === 0 ? 'checked' : ''}> <b>${esc(c.nom)}</b><small>${fr(c.n)} textes · ${fr(c.mots, 0)} mots en moyenne — « ${esc(c.exemple)} »</small></label>`).join('');
+    $('langue').innerHTML = cand.langues.map(l => `<button data-v="${l.id}" ${l.pret ? '' : 'title="Modèle de langue absent : clique pour savoir comment l\'installer"'} class="${l.id === 'fr' ? 'on' : ''}">${esc(l.nom)}</button>`).join('');
+    $('groupe').innerHTML = '<option value="">Aucune comparaison</option>' + cand.groupes.map(g => `<option value="${esc(g.nom)}">${esc(g.nom)} (${g.modalites} groupes)</option>`).join('');
+    $('langue').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const l = cand.langues.find(x => x.id === b.dataset.v);
+      if (!l.pret) { manqueOutil(l); return; }
+      note(''); document.querySelectorAll('#langue button').forEach(x => x.classList.toggle('on', x === b));
+    };
+    $('colonnes').onchange = e => e.target.closest('label').classList.toggle('on', e.target.checked);
+    document.querySelectorAll('#colonnes label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+  }
+  (async () => {
+    try {
+      const etat = await api('/api/projet');
+      if (etat.vide) { $('vide').hidden = false; return; }
+      cand = await api('/api/texte/candidats');
+      cand.alpha = (await window.DST.reglages).seuil_alpha; cand.freq_min = (await window.DST.reglages).texte_freq_min;
+      if (!cand.textes.length) {
+        $('vide').hidden = false; $('videTitre').textContent = 'Aucune colonne de texte';
+        $('videTexte').innerHTML = 'Cette page analyse des colonnes de type <b>texte</b> (des phrases, des avis, des descriptions…). Vérifie les types dans l\'<a href="importer.html">Import</a>, ou essaie le jeu d\'exemple « avis de lecteurs ».'
+          + (cand.courtes.length ? ` ${cand.courtes.length} colonne(s) de texte très court (moins de ${fr(cand.mots_min, 0)} mots en moyenne : ${cand.courtes.slice(0, 4).map(esc).join(', ')}…) ne sont pas proposées ; le seuil se règle dans <a href="parametres.html">Paramètres</a>.` : '');
+        return;
+      }
+      lex = cand.listes;
+      dessinerLateral();
+      const manque = cand.langues.every(l => !l.pret);
+      if (cand.courtes.length) $('colonnes').insertAdjacentHTML('afterend', `<p class="small muted" style="margin:6px 0 0">${cand.courtes.length} colonne(s) de texte très court (moins de ${fr(cand.mots_min, 0)} mots en moyenne) ne sont pas proposées : ${cand.courtes.map(esc).join(', ')}.</p>`);
+      $('langueNote').innerHTML = manque ? 'Il manque <b>spaCy</b> et un modèle de langue : installe-les dans l\'<a href="index.html">Accueil</a>, onglet « Mon ordinateur » (téléchargement d\'environ 50 Mo, une seule fois).' : '';
+      $('plein').hidden = false;
+      $('resultat').innerHTML = `<div class="tip">Choisis la ou les colonnes de texte, la langue, et si tu veux une variable pour comparer des groupes (par exemple le profil de l'auteur). DST lit chaque texte avec <b>spaCy</b>, puis mesure sa longueur, son vocabulaire, sa grammaire, sa ponctuation et sa lisibilité. Tout reste sur ton ordinateur.</div>`;
+      const m = window.DST.memo(CLE);
+      if (m) {
+        perso = m.perso || []; diviseur = m.diviseur || 1000; vue = m.vue || 'ensemble'; classe = m.classe || 'tous';
+        if (m.groupe && cand.groupes.some(g => g.nom === m.groupe)) $('groupe').value = m.groupe;
+        $('entites').checked = !!m.entites;
+        if (m.choisies && m.choisies.every(c => cand.textes.some(t => t.nom === c))) {
+          document.querySelectorAll('#colonnes input').forEach(i => { i.checked = m.choisies.includes(i.value); i.closest('label').classList.toggle('on', i.checked); });
+          active = m.active;
+          if (m.lance) await lancer();
+        }
+      }
+    } catch (e) { note(e.message); }
+  })();
+})();
+</script>
+</body>
+</html>

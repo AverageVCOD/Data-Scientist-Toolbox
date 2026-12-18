@@ -1,0 +1,231 @@
+{
+ "titre": "Le jeu de données dinosaures",
+ "resume": "Un jeu fictif de 2 409 lignes et 45 colonnes : des fossiles de dinosaures, avec leur espèce, leur taille, leur poids, le lieu et la date de la découverte, les conditions de la fouille. Tout est inventé, mais cohérent : un dinosaure plus long est en général plus lourd, un carnivore plus rapide qu'un herbivore. Il contient volontairement des erreurs, pour s'entraîner à les repérer.",
+ "colonnes": [
+  {
+   "nom": "id_fossile",
+   "desc": "Identifiant du fossile (FOS-0001…)."
+  },
+  {
+   "nom": "code_musee",
+   "desc": "Code de rangement au musée : il se répète d'une ligne à l'autre, ce n'est pas un identifiant."
+  },
+  {
+   "nom": "description",
+   "desc": "Phrase libre décrivant le spécimen."
+  },
+  {
+   "nom": "espece",
+   "desc": "Espèce de dinosaure (26 espèces)."
+  },
+  {
+   "nom": "alimentation",
+   "desc": "Régime alimentaire : carnivore, herbivore ou omnivore."
+  },
+  {
+   "nom": "periode",
+   "desc": "Période géologique : Trias, Jurassique ou Crétacé."
+  },
+  {
+   "nom": "etat_conservation",
+   "desc": "État du fossile : mauvais, moyen, bon, excellent."
+  },
+  {
+   "nom": "statut_fossile",
+   "desc": "Le spécimen est complet, partiel ou réduit à un fragment."
+  },
+  {
+   "nom": "solidite_os",
+   "desc": "Solidité des os, notée de 1 à 5."
+  },
+  {
+   "nom": "taille_categorie",
+   "desc": "Taille : petit, moyen, grand, géant."
+  },
+  {
+   "nom": "continent",
+   "desc": "Continent de la découverte."
+  },
+  {
+   "nom": "habitat",
+   "desc": "Milieu de vie : forêt, plaine, désert, marais, côte."
+  },
+  {
+   "nom": "mode_de_vie",
+   "desc": "Vivait en troupeau ou en solitaire."
+  },
+  {
+   "nom": "site",
+   "desc": "Site de fouille."
+  },
+  {
+   "nom": "latitude",
+   "desc": "Latitude du site (degrés)."
+  },
+  {
+   "nom": "longitude",
+   "desc": "Longitude du site (degrés)."
+  },
+  {
+   "nom": "decouvreur",
+   "desc": "Paléontologue à l'origine de la découverte."
+  },
+  {
+   "nom": "musee",
+   "desc": "Musée qui conserve le spécimen."
+  },
+  {
+   "nom": "pays_publication",
+   "desc": "Pays de publication."
+  },
+  {
+   "nom": "bipede",
+   "desc": "Marchait sur deux pattes (oui) ou quatre (non)."
+  },
+  {
+   "nom": "nb_doigts",
+   "desc": "Nombre de doigts."
+  },
+  {
+   "nom": "nb_dents",
+   "desc": "Nombre de dents."
+  },
+  {
+   "nom": "nb_vertebres",
+   "desc": "Nombre de vertèbres."
+  },
+  {
+   "nom": "longueur_m",
+   "desc": "Longueur du dinosaure, en mètres."
+  },
+  {
+   "nom": "longueur_m_copie",
+   "desc": "Copie de longueur_m."
+  },
+  {
+   "nom": "longueur_pouces",
+   "desc": "Longueur en pouces."
+  },
+  {
+   "nom": "hauteur_hanche_m",
+   "desc": "Hauteur à la hanche, en mètres."
+  },
+  {
+   "nom": "circonference_femur_cm",
+   "desc": "Circonférence du fémur, en centimètres."
+  },
+  {
+   "nom": "poids_kg",
+   "desc": "Masse estimée, en kilogrammes."
+  },
+  {
+   "nom": "poids_kg_copie",
+   "desc": "Copie de poids_kg."
+  },
+  {
+   "nom": "vitesse_kmh",
+   "desc": "Vitesse estimée, en km/h."
+  },
+  {
+   "nom": "temperature_corporelle_c",
+   "desc": "Température corporelle estimée, en °C."
+  },
+  {
+   "nom": "indice_cerebral",
+   "desc": "Indice de taille du cerveau (sans unité)."
+  },
+  {
+   "nom": "densite_osseuse",
+   "desc": "Densité osseuse mesurée (sans unité)."
+  },
+  {
+   "nom": "taux_collagene_pct",
+   "desc": "Taux de collagène retrouvé, en pourcentage."
+  },
+  {
+   "nom": "age_millions_annees",
+   "desc": "Âge estimé, en millions d'années."
+  },
+  {
+   "nom": "profondeur_fouille",
+   "desc": "Profondeur de la fouille."
+  },
+  {
+   "nom": "duree_fouille_jours",
+   "desc": "Durée de la fouille, en jours."
+  },
+  {
+   "nom": "cout_fouille",
+   "desc": "Coût de la fouille."
+  },
+  {
+   "nom": "temperature_site_c",
+   "desc": "Température du site le jour de la découverte, en °C."
+  },
+  {
+   "nom": "nb_os_recuperes",
+   "desc": "Nombre d'os récupérés."
+  },
+  {
+   "nom": "date_decouverte",
+   "desc": "Date de la découverte."
+  },
+  {
+   "nom": "annee_publication",
+   "desc": "Année de publication de la découverte."
+  },
+  {
+   "nom": "remarques",
+   "desc": "Remarques libres du chantier."
+  },
+  {
+   "nom": "commentaire_interne",
+   "desc": "Commentaire interne."
+  }
+ ],
+ "nettoyage": [
+  {
+   "titre": "Colonnes en double ou redondantes",
+   "texte": "longueur_m_copie et poids_kg_copie sont des copies exactes ; longueur_pouces est la même mesure que longueur_m dans une autre unité. Garder deux fois la même information fausse certaines analyses (une corrélation de 1, par exemple). Onglet « Supprimer des colonnes »."
+  },
+  {
+   "titre": "Colonnes sans intérêt",
+   "texte": "pays_publication n'a qu'une valeur (« France »), commentaire_interne est vide. id_fossile (identifiant), code_musee (code qui se répète) et description (texte libre) ne servent pas aux modèles : à toi de décider de les garder ou non."
+  },
+  {
+   "titre": "Nombres écrits en texte",
+   "texte": "profondeur_fouille (« 12,5m ») et cout_fouille (« 12 500 € ») contiennent une unité ; cout_fouille a aussi un séparateur de milliers. Onglet « Convertir en nombre »."
+  },
+  {
+   "titre": "Colonne mixte",
+   "texte": "age_millions_annees mélange des nombres et le mot « inconnu ». Remplace « inconnu » par une valeur vide (onglet « Remplacer des valeurs »), puis corrige le type. vitesse_kmh contient des « ? » : DST les lit déjà comme des valeurs manquantes."
+  },
+  {
+   "titre": "Libellés incohérents",
+   "texte": "alimentation (« Carnivore », « HERBIVORE␣ »), continent (minuscules), periode (« Cretace » sans accent) et quelques lignes d'espece en MAJUSCULES désignent les mêmes catégories écrites différemment : Onglet « Remplacer des valeurs ». Les fautes de frappe (« Tyrannnosaurus rex », « Triceratop », « Velociraptr », « Stegosaure ») sont d'un autre genre : un outil ne les devine pas, il faut les repérer dans la liste des valeurs et les corriger à la main, une par une, avec ce même onglet."
+  },
+  {
+   "titre": "Types et ordres",
+   "texte": "Déclare periode (Trias < Jurassique < Crétacé), etat_conservation (mauvais < moyen < bon < excellent), taille_categorie (petit < moyen < grand < géant) comme ordinales, avec leur ordre, dans l'Import. statut_fossile (fragment < partiel < complet) peut l'être aussi : c'est un choix."
+  },
+  {
+   "titre": "Dates",
+   "texte": "date_decouverte mélange « 05/01/2015 » et « 2015-01-05 » : DST sait lire les deux, vérifie simplement que la colonne est bien en type date."
+  },
+  {
+   "titre": "Valeurs impossibles ou aberrantes",
+   "texte": "longueur_m (120, 85, 64 et 0,05 m), vitesse_kmh (280 à 310 km/h), poids_kg (−450 et près de 10 millions de kg), hauteur_hanche_m (31 m), solidite_os = 9 (échelle de 1 à 5), age_millions_annees (3 et 400 : incohérent avec la période). Onglet « Valeurs atypiques » : corrige, valide ou retire chaque cas. Un Argentinosaurus de 30 m est normal, un Compsognathus de 64 m ne l'est pas : c'est ton jugement."
+  },
+  {
+   "titre": "Doublons",
+   "texte": "9 lignes sont en double : 7 exactes, et 2 dont l'espèce est écrite en majuscules (elles ne se voient qu'après avoir harmonisé les libellés). Onglet « Doublons »."
+  },
+  {
+   "titre": "Valeurs manquantes",
+   "texte": "Plusieurs colonnes en ont (remarques en a beaucoup : c'est normal, le chantier n'a rien noté). DST ignore les lignes incomplètes dans chaque analyse ; tu peux aussi les supprimer ou les combler (médiane, valeur fixe…) en connaissance de cause. Onglet « Valeurs manquantes »."
+  }
+ ],
+ "avertissement": "Ces étapes sont une proposition. Certaines dépendent du regard du data scientist (garder ou non une colonne, que faire d'une valeur étrange, quels ordres donner) : c'est voulu, décider fait partie de l'exercice. Il existe donc plusieurs façons valables de nettoyer ce jeu.",
+ "nettoye": "Remplacer par une version déjà nettoyée (environ 2 386 lignes, 40 colonnes, plus aucune valeur manquante). C'est UNE version parmi d'autres possibles : copies, colonne vide et colonne à valeur unique retirées ; libellés et fautes de frappe corrigés ; nombres convertis ; lignes aux valeurs impossibles et doublons retirées ; valeurs manquantes comblées par la médiane de l'espèce (nombres) ou la valeur la plus fréquente (catégories) ; colonnes ordinales déclarées. Attention : cela remplace le jeu de données de ce projet et efface les corrections que tu y avais faites.",
+ "brut": "Revenir au jeu brut, avec tous ses pièges (même remplacement : les corrections faites seront effacées)."
+}

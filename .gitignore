@@ -1,0 +1,11 @@
+# Données et résultats de ton espace de travail (jamais publiés)
+espace/
+
+# Fichiers générés par Python
+__pycache__/
+*.pyc
+.venv/
+
+# Fichiers de ton système
+Thumbs.db
+.DS_Store

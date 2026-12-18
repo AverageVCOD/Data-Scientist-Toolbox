@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Architectures · DST</title><script>try{document.documentElement.dataset.theme=localStorage.getItem('dst.theme')||'night'}catch(e){}</script><link rel="stylesheet" href="style.css">
+<style>
+.canvas{position:relative;overflow-x:auto;padding:6px 4px 14px;min-height:240px}
+.canvas .row2{display:flex;gap:64px;align-items:flex-start;position:relative;z-index:1}
+.stage{width:250px;flex:none;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px}
+.stageH{margin-bottom:8px}
+.nd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-bottom:8px;cursor:pointer;transition:.15s}
+.nd:hover{border-color:var(--line2)}
+.nd.sel{border-color:var(--acc);box-shadow:var(--glow)}
+#links{position:absolute;left:0;top:0;pointer-events:none;z-index:0}
+.lib{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.lib:last-child{border-bottom:0}
+#libScroll{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:0 10px}
+#libScroll .lh{position:sticky;top:0;z-index:2;background:var(--card);padding:8px 0;border-bottom:1px solid var(--line2);font-size:12px;color:var(--mute)}
+.upr{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.upr:last-child{border-bottom:0}
+details.tip>summary{cursor:pointer;font-weight:700}
+details.tip[open]>summary{margin-bottom:8px}
+ol{margin:6px 0 0;padding-left:20px}
+</style></head>
+<body data-page="arch" data-title="6 · Architectures & tests" data-sub="Organise tes modèles en étages, puis teste la fiabilité de l'ensemble">
+<main>
+  <div class="tip"><b>Le principe :</b> un modèle est une <b>définition réutilisable</b> (ses variables, ses couches, ses sorties). Ici, tu le ranges en <b>étages</b> et tu choisis, <b>pour cette architecture</b>, de quels modèles il reçoit les sorties (softmax). Les traits du schéma montrent qui alimente qui, et les vérifications te disent si ça tient debout. Ensuite, <b>teste l'architecture</b> tout en bas.<br><span class="small">Un modèle peut servir dans plusieurs architectures ; ce qui change, ce sont ses entrées. Seuls les modèles dont les entrées changent sont à ré-entraîner ; les autres sont réutilisés.</span></div>
+  <details class="tip" open style="margin-top:-6px"><summary>À discuter avec l'équipe : les prédictions « hors-plis » (empilement)</summary>
+    <div class="small">Dans une architecture empilée, le modèle final apprend à partir des probabilités (softmax) des modèles précédents. Si ces probabilités sont calculées sur les <b>mêmes textes que ceux qui ont servi à entraîner</b> les modèles amont, elles sont trop optimistes (ils ont « appris ces textes par cœur ») et le modèle final leur fait trop confiance.<br>
+    La bonne pratique : n'entraîner le modèle final que sur des prédictions faites sur des textes <b>jamais vus</b> par le modèle qui les produit, soit avec un découpage dédié (un jeu réservé à l'étage final), soit avec la validation croisée « hors-plis » : on coupe les données en K parts, et chaque texte est prédit par un modèle qui ne l'a pas vu.<br>
+    <span class="muted">Ce sera géré par les scripts ; le mode se choisit sur la page Modèles (champ « Empilement »).</span></div></details>
+
+  <div class="row" style="margin-bottom:12px">
+    <div class="tabs" id="atabs" style="margin:0"></div><span class="sp"></span>
+    <span class="muted small">Nouvelle :</span>
+    <button class="btn sm" data-new="C">+ Nouvelle architecture</button>
+  </div>
+
+  <section class="card" style="margin-bottom:16px">
+    <div class="row" style="margin-bottom:8px">
+      <h2 style="margin:0" id="aTitle"></h2><span class="sp"></span>
+      <label class="muted small">Langue&nbsp;<select id="aLang" style="width:auto;display:inline-block"></select></label>
+      <button class="btn sm" id="addStage">+ Ajouter un étage</button><button class="btn sm" id="renArch">Renommer</button><button class="btn sm" id="dup">Dupliquer</button><button class="btn sm danger" id="delArch">Supprimer</button>
+    </div>
+    <p class="muted small" id="aDesc" style="margin-top:0"></p>
+    <div class="row" style="margin-bottom:8px"><button class="btn sm" id="linkAll" title="Pour chaque modèle (à partir de l'étage 2), cocher toutes les sorties de l'étage précédent">⇢ Relier chaque modèle à tous les modèles de l'étage précédent</button><button class="btn sm" id="unlinkAll">Supprimer tous les liens</button></div>
+    <div class="canvas" id="canvas"><svg id="links"></svg><div class="row2" id="stages"></div></div>
+  </section>
+
+  <div class="grid g3">
+    <section class="card">
+      <h2>Bibliothèque de modèles</h2>
+      <p class="muted small" style="margin-top:-4px">Ajouter un modèle ne le copie pas : l'architecture utilise la <b>même définition</b> (et son entraînement si ses entrées sont identiques).</p>
+      <div class="field"><label>Ajouter dans</label><select id="addTo"></select></div>
+      <div id="libScroll"><div class="lh" id="libHead"></div><div id="libList"></div></div>
+      <div class="row" style="margin-top:10px"><a class="btn sm" href="modeles.html#new">+ Créer un nouveau modèle</a></div>
+    </section>
+    <section class="card"><h2>Modèle sélectionné</h2><div id="detail"></div></section>
+    <section class="card">
+      <h2>Vérification</h2><div id="checks"></div>
+      <h3>Ordre d'entraînement conseillé</h3><ol id="order" class="small"></ol>
+      <div class="row" style="margin-top:10px"><button class="btn primary" id="trainArch" data-gate="gpu" data-need="env">▶ Entraîner l'architecture</button></div>
+      <div class="hint">Entraîne dans l'ordre des étages uniquement les modèles qui ne le sont pas encore. Les modèles réutilisés sont sautés.</div>
+      <div class="bar" id="trpb" style="margin-top:8px;display:none"><i></i></div>
+      <div class="log" id="trlog" style="height:120px;margin-top:8px;display:none"></div>
+    </section>
+  </div>
+
+  <!-- ================= TEST DE FIABILITÉ ================= -->
+  <section class="card" id="testCard" style="margin-bottom:16px">
+    <div class="row"><h2 style="margin:0">Tester la fiabilité de l'architecture</h2><span class="sp"></span></div>
+    <p class="muted small">Le test fait passer des textes <b>jamais vus pendant l'entraînement</b> dans toute l'architecture (détecteurs puis décision finale) et compare la réponse à la vérité. Plusieurs situations sont testées, car un détecteur fiable sur des textes « faciles » peut s'effondrer sur des textes courts ou sur une autre IA.</p>
+    <div class="grid cols2" style="margin-bottom:0">
+      <div>
+        <h3 style="margin-top:0">Situations à tester</h3>
+        <div id="scnList"></div>
+        <div id="testBlock"></div>
+        <div class="row" style="margin-top:10px"><button class="btn primary" id="runTest" data-gate="gpu" data-need="env">▶ Lancer le test</button><span class="pill warn" id="staleNote" style="display:none">architecture modifiée depuis le dernier test</span></div>
+      </div>
+      <div>
+        <div class="bar" id="tpb" style="margin-bottom:10px;display:none"><i></i></div>
+        <div class="log" id="tlog" style="height:150px">Le journal du test s'affichera ici.
+</div>
+      </div>
+    </div>
+
+    <div id="testRes" style="display:none;margin-top:18px">
+      <div id="verdict"></div>
+      <div class="grid g5" id="tStats"></div>
+      <div class="grid g2">
+        <div class="sub" style="margin:0"><h3 style="margin-top:0">Matrice de confusion (test standard)</h3><div class="matrix" id="matrix"></div>
+          <div class="field" style="margin:14px 0 0"><label>Seuil de décision : <b id="thV">50</b> %</label><input type="range" id="th" min="5" max="95" step="1" value="50">
+          <div class="hint">À partir de quelle probabilité on déclare « IA ». Plus le seuil est haut, moins tu accuses d'humains à tort, mais plus d'IA passent entre les mailles.</div></div></div>
+        <div class="sub" style="margin:0"><h3 style="margin-top:0">Courbe ROC</h3><div id="roc"></div><div class="hint" id="rocNote"></div></div>
+      </div>
+      <div class="sub"><h3 style="margin-top:0">Fiabilité selon la situation</h3><div id="scnBars"></div><div class="hint">Les barres commencent à 50 % (le hasard). Vert ≥ 95 %, orange ≥ 88 %, rouge en dessous.</div></div>
+      <div class="sub"><h3 style="margin-top:0">Chaque modèle seul, comparé à l'architecture</h3><div id="modBars"></div></div>
+      <div class="sub"><h3 style="margin-top:0">Comparaison des architectures testées</h3><div id="cmp"></div></div>
+      <div class="row"><button class="btn" id="dlReport">Télécharger le rapport (JSON)</button></div>
+    </div>
+  </section>
+
+  <section class="card adv">
+    <div class="row"><h2 style="margin:0">Plan exporté (JSON)</h2><span class="sp"></span><button class="btn sm" id="copy">Copier</button><button class="btn sm" id="dl">Télécharger</button></div>
+    <p class="muted small">Les scripts liront ce fichier : étages, modèles et liens (qui alimente qui).</p>
+    <pre id="json"></pre>
+  </section>
+</main>
+<script src="store.js"></script><script src="layout.js"></script><script src="api.js"></script>
+<script>
+const V=DST,$=id=>document.getElementById(id),esc=UI.esc,fr=UI.fr;
+let cur=0,selId=null,R=null;
+if(!V.archs.length){V.archs.push({id:V.uid('a_'),name:'Nouvelle architecture',type:'A',lang:'fr',desc:'Architecture vide : ajoute des modèles à ses étages, ou charge un modèle de départ.',stages:[{name:'Étage 1',models:[]}],ins:{},tr:{}});V.save()}
+const A=()=>V.archs[cur];
+const stageOf=(a,id)=>a.stages.findIndex(s=>s.models.includes(id));
+const mods=a=>V.archModels(a);
+let training=false;
+/* ménage : retire des liens les modèles qui n'existent plus */
+V.archs.forEach(a=>{a.ins=a.ins||{};a.tr=a.tr||{};Object.keys(a.ins).forEach(id=>{if(!V.model(id)){delete a.ins[id];return}a.ins[id]=a.ins[id].filter(u=>V.model(u));if(!a.ins[id].length)delete a.ins[id]})});
+const commit=()=>{V.save();render()};
+
+/* ---------- Modèles de départ ---------- */
+const has=id=>!!V.model(id);
+const finalId=()=>{const f=V.models.find(m=>m.role==='final');return f?f.id:null};
+/* Les architectures de départ RÉUTILISENT les modèles existants (jamais de copie) ; seuls les liens sont propres à chaque architecture. */
+const TPL={
+ C:()=>({name:'Architecture',type:'custom',desc:'Ajoute des étages et des modèles, puis relie-les.',stages:[{name:'Étage 1',models:[]},{name:'Décision finale',models:[]}],ins:{}})};
+function newArch(t){const x=TPL[t]();x.id=V.uid('a_');x.lang='fr';x.tr={};
+  const base=x.name;let k=2;while(V.archs.some(y=>y.name===x.name))x.name=`${base} (${k++})`;V.archs.push(x);cur=V.archs.length-1;selId=null;commit()}
+
+/* ---------- Liens propres à l'architecture ---------- */
+/* retire les liens devenus impossibles (modèle absent ou amont pas strictement avant) */
+function cleanLinks(a){Object.keys(a.ins).forEach(id=>{const k=stageOf(a,id);if(k<0){delete a.ins[id];return}
+  a.ins[id]=a.ins[id].filter(u=>{const ku=stageOf(a,u);return ku>=0&&ku<k});if(!a.ins[id].length)delete a.ins[id]})}
+const prevIds=(a,id)=>{const k=stageOf(a,id);return k>0?a.stages[k-1].models.filter(has):[]};
+const linkPrev=(a,id)=>V.setUps(a,id,prevIds(a,id));
+function linkAll(a){mods(a).forEach(m=>{if(V.varBased(m))linkPrev(a,m.id)})}
+
+/* ---------- Vérifications (avec corrections en un clic) ---------- */
+const removeFrom=(a,id)=>a.stages.forEach(s=>s.models=s.models.filter(x=>x!==id));
+const putBefore=(a,id,k)=>{removeFrom(a,id);if(k===0)a.stages.unshift({name:'Détecteurs',models:[id]});else a.stages[k-1].models.push(id)};
+function checks(a){
+  const it=[],add=(lvl,text,fix,fl)=>it.push({lvl,text,fix,fl});
+  const all=mods(a),finals=all.filter(m=>m.role==='final'),last=a.stages[a.stages.length-1];
+  a.stages.forEach((s,k)=>{if(!s.models.length)add('bad',`L'étage ${k+1} est vide.`,()=>a.stages.splice(k,1),"Supprimer l'étage")});
+  if(finals.length===0)add('bad','Il manque un modèle de classification finale.');
+  else if(finals.length>1)add('bad','Plusieurs modèles finaux : garde-en un seul.');
+  else if(!last||!last.models.includes(finals[0].id))add('bad','Le modèle final doit être dans le dernier étage.',()=>{removeFrom(a,finals[0].id);a.stages.push({name:'Décision finale',models:[finals[0].id]})},'Corriger');
+  else add('ok','Un seul modèle final, dans le dernier étage.');
+  let depBad=false;
+  all.forEach(m=>{const k=stageOf(a,m.id);V.ups(a,m.id).forEach(d=>{const dm=V.model(d);if(!dm)return;const ds=stageOf(a,d);
+    if(ds<0){depBad=true;add('bad',`« ${m.name} » reçoit les sorties de « ${dm.name} », absent de l'architecture.`,()=>V.setUps(a,m.id,V.ups(a,m.id).filter(x=>x!==d)),'Retirer le lien')}
+    else if(ds>=k){depBad=true;add('bad',`« ${dm.name} » doit être dans un étage avant « ${m.name} ».`,()=>putBefore(a,d,k),'Corriger')}})});
+  if(!depBad&&all.some(m=>V.ups(a,m.id).length))add('ok','Chaque lien part d\'un modèle situé dans un étage antérieur.');
+  all.filter(m=>m.role!=='final'&&!V.usedBy(a,m.id).length).forEach(m=>add('warn',`« ${m.name} » n'alimente aucun modèle : sa sortie ne sert à rien ici.`,()=>removeFrom(a,m.id),'Retirer'));
+  finals.forEach(m=>{if(!V.ups(a,m.id).some(d=>stageOf(a,d)>=0))add('warn',`« ${m.name} » ne reçoit les sorties d'aucun autre modèle de l'architecture.`,prevIds(a,m.id).length?()=>linkPrev(a,m.id):null,"Relier à l'étage précédent")});
+  all.filter(m=>m.lang!==a.lang).forEach(m=>add('warn',`« ${m.name} » est en ${V.langName(m.lang)} (architecture en ${V.langName(a.lang)}).`));
+  const todo=all.filter(m=>V.stat(m,a).state!=='trained'),reu=all.filter(m=>V.stat(m,a).reused);
+  if(todo.length)add('info',`${todo.length} modèle${todo.length>1?'s':''} à entraîner sur ${all.length} dans cette architecture.`);else if(all.length)add('ok','Tous les modèles sont entraînés.');
+  if(reu.length)add('info',`${reu.length} modèle${reu.length>1?'s':''} réutilisé${reu.length>1?'s':''} depuis une autre architecture (mêmes entrées) : rien à refaire.`);
+  return it;
+}
+let curChecks=[];
+
+/* ---------- Pictogrammes des méthodes (petits schémas toujours affichables) ---------- */
+const GLY={
+ mlp:'<svg viewBox="0 0 40 24" width="36" height="22"><g style="stroke:var(--mut)" stroke-width=".8"><path d="M6 5L20 4M6 5L20 12M6 5L20 20M6 12L20 4M6 12L20 12M6 12L20 20M6 19L20 4M6 19L20 12M6 19L20 20M20 4L34 8M20 12L34 8M20 20L34 8M20 4L34 16M20 12L34 16M20 20L34 16"/></g><g style="fill:var(--acc)"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="20" cy="4" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="20" cy="20" r="2"/><circle cx="34" cy="8" r="2"/><circle cx="34" cy="16" r="2"/></g></svg>',
+ cart:'<svg viewBox="0 0 40 24" width="36" height="22"><g style="stroke:var(--mut)" stroke-width="1"><path d="M20 4L10 12M20 4L30 12M10 12L5 20M10 12L15 20M30 12L25 20M30 12L35 20"/></g><g style="fill:var(--acc)"><rect x="16" y="1" width="8" height="5" rx="1.5"/><rect x="6" y="9" width="8" height="5" rx="1.5"/><rect x="26" y="9" width="8" height="5" rx="1.5"/></g><g style="fill:var(--c5)"><circle cx="5" cy="20" r="2.2"/><circle cx="15" cy="20" r="2.2"/></g><g style="fill:var(--c2)"><circle cx="25" cy="20" r="2.2"/><circle cx="35" cy="20" r="2.2"/></g></svg>',
+ forest:'<svg viewBox="0 0 40 24" width="36" height="22"><g style="fill:var(--c5)"><path d="M8 4L2 16h12z"/><path d="M20 2L13 16h14z"/><path d="M32 5L26 16h12z"/></g><g style="stroke:var(--mut)" stroke-width="1.5"><path d="M8 16v6M20 16v6M32 16v6"/></g></svg>',
+ boost:'<svg viewBox="0 0 40 24" width="36" height="22"><g style="fill:var(--c3)"><path d="M6 6L1 20h10z"/><path d="M17 10L13 20h8z"/><path d="M26 13L23 20h6z"/><path d="M34 16L32 20h4z"/></g></svg>',
+ logreg:'<svg viewBox="0 0 40 24" width="36" height="22"><path d="M3 20C14 20 14 4 21 12S30 4 37 4" fill="none" style="stroke:var(--acc)" stroke-width="2"/><path d="M3 12H37" style="stroke:var(--line2)" stroke-dasharray="2 2"/></svg>',
+ finetune:'<svg viewBox="0 0 40 24" width="36" height="22"><rect x="3" y="3" width="34" height="18" rx="4" style="fill:var(--acc-bg);stroke:var(--acc)"/><text x="20" y="16" text-anchor="middle" font-size="9" style="fill:var(--ink)">LLM</text></svg>'};
+/* ---------- Affichage ---------- */
+const nodeHtml=m=>{const a=A(),st=V.status(m,a),x=V.stat(m,a);return `<div class="nd ${m.id===selId?'sel':''}" data-id="${m.id}"><div class="row" style="gap:8px;flex-wrap:nowrap"><span style="flex:none">${GLY[m.kind]||''}</span><b>${esc(m.name)}</b></div>
+  <div class="small muted" style="margin:2px 0 5px">${V.varBased(m)?`${fr(V.inSize(m,a))} entrées → ${m.outputs.length} sorties`:`texte brut → ${m.outputs.length} sorties`}</div>
+  <div class="row" style="gap:6px"><span class="pill ${st.c}">${st.t}</span>${m.role==='final'?'<span class="pill run">final</span>':''}<span class="pill" title="${esc(V.KINDS[m.kind].label)}">${V.KINDS[m.kind].short}</span>${x.shared?'<span class="pill" title="Même définition utilisée dans plusieurs architectures">partagé</span>':''}</div></div>`};
+function render(){
+  const a=A();
+  $('atabs').innerHTML=V.archs.map((x,i)=>`<button class="${i===cur?'on':''}" data-i="${i}">${esc(x.name)}</button>`).join('');
+  $('aTitle').textContent=a.name;$('aDesc').textContent=a.desc;
+  $('aLang').innerHTML=V.LANGS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('');$('aLang').value=a.lang;
+  $('stages').innerHTML=a.stages.map((s,si)=>`<div class="stage"><div class="stageH"><div><b>Étage ${si+1}</b> <span class="muted small">${esc(s.name)}</span></div><div class="row" style="gap:4px;margin-top:6px">
+    <button class="btn sm" data-act="ren" data-si="${si}" title="Renommer">✎</button><button class="btn sm" data-act="l" data-si="${si}" title="Décaler à gauche">‹</button><button class="btn sm" data-act="r" data-si="${si}" title="Décaler à droite">›</button><button class="btn sm danger" data-act="del" data-si="${si}" title="Supprimer l'étage">✕</button></div></div>
+    ${s.models.map(id=>V.model(id)).filter(Boolean).map(nodeHtml).join('')||'<div class="muted small" style="padding:8px">Étage vide</div>'}</div>`).join('');
+  $('addTo').innerHTML=a.stages.map((s,i)=>`<option value="${i}">Étage ${i+1} · ${esc(s.name)}</option>`).join('');
+  const inA=new Set(mods(a).map(m=>m.id));
+  $('libHead').textContent=`${V.models.length} modèle${V.models.length>1?'s':''} disponible${V.models.length>1?'s':''} · défile pour voir la suite`;
+  $('libList').innerHTML=V.models.map(m=>{const ctx=inA.has(m.id)?a:undefined,st=V.status(m,ctx),on=V.archsUsing(m.id).map(x=>x.name);return `<div class="lib"><div><b>${esc(m.name)}</b><div class="small muted">${esc(V.inText(m,ctx))} → ${m.outputs.length} sorties</div><div class="row" style="gap:6px;margin-top:3px"><span class="pill ${st.c}">${st.t}</span>${on.length?`<span class="small muted">dans : ${esc(on.join(', '))}</span>`:'<span class="small muted">dans aucune architecture</span>'}</div></div><span class="sp"></span><button class="btn sm" data-add="${m.id}" ${inA.has(m.id)?'disabled title="Déjà dans l\'architecture"':''}>${inA.has(m.id)?'✓':'+'}</button></div>`}).join('');
+  renderDetail();renderChecks();renderJson();syncTest();
+  requestAnimationFrame(drawLinks);
+}
+function drawLinks(){
+  const cv=$('canvas'),cr=cv.getBoundingClientRect(),a=A(),nodes={};let d='';
+  cv.querySelectorAll('.nd').forEach(n=>nodes[n.dataset.id]=n);
+  a.stages.forEach((s,k)=>s.models.forEach(id=>{const m=V.model(id),to=nodes[id];if(!m||!to)return;
+    V.ups(a,id).forEach(dep=>{const from=nodes[dep];if(!from)return;
+      const r1=from.getBoundingClientRect(),r2=to.getBoundingClientRect();
+      const x1=r1.right-cr.left+cv.scrollLeft,y1=r1.top+r1.height/2-cr.top+cv.scrollTop,x2=r2.left-cr.left+cv.scrollLeft,y2=r2.top+r2.height/2-cr.top+cv.scrollTop,mx=(x1+x2)/2;
+      const bad=stageOf(a,dep)>=k,hi=selId&&(selId===id||selId===dep);
+      d+=`<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none" style="stroke:var(${bad?'--neg':hi?'--acc':'--line2'})" stroke-width="${hi?2.4:1.4}" ${bad?'stroke-dasharray="5 4"':''}/>`})}));
+  $('links').setAttribute('width',cv.scrollWidth);$('links').setAttribute('height',cv.scrollHeight);$('links').innerHTML=d;
+}
+function renderDetail(){
+  const a=A(),m=selId&&V.model(selId),si=m?stageOf(a,selId):-1;
+  if(!m||si<0){$('detail').innerHTML='<div class="tip">Clique sur un modèle dans le schéma pour voir ses entrées, choisir de qui il reçoit les sorties, le déplacer ou l\'entraîner.</div>';return}
+  const st=V.status(m,a),x=V.stat(m,a),ups=V.ups(a,m.id),feeds=V.usedBy(a,m.id),others=V.archsUsing(m.id).filter(y=>y!==a);
+  const cand=a.stages.slice(0,si).flatMap((s,k)=>s.models.map(id=>V.model(id)).filter(Boolean).map(d=>({d,k})));
+  const nv=m.in.vars.length,nu=V.upstreamSize(m,a);
+  const inBlock=!V.varBased(m)?'<div class="muted small">Ce modèle lit le texte brut : il ne reçoit pas de sorties d\'autres modèles.</div>'
+   :`<div style="margin:12px 0 6px"><b>Reçoit les sorties de :</b></div>
+    ${cand.length?`<div style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">${cand.map(c=>`<label class="upr"><input type="checkbox" data-up="${c.d.id}" ${ups.includes(c.d.id)?'checked':''} style="accent-color:var(--acc);width:16px;height:16px;margin-top:2px"><span><b>${esc(c.d.name)}</b><div class="small muted">Étage ${c.k+1} · ${c.d.outputs.length} sorties (${esc(c.d.outputs.slice(0,4).join(', '))}${c.d.outputs.length>4?'…':''})</div></span></label>`).join('')}</div>`
+     :`<div class="muted small">Aucun modèle dans un étage antérieur : ${si===0?'ce modèle est au premier étage, il ne lit que les variables du texte.':'ajoute des modèles aux étages précédents.'}</div>`}
+    <div class="small" style="margin-top:8px"><b>Taille d'entrée :</b> ${fr(nv)} variable${nv>1?'s':''} + ${fr(nu)} sortie${nu>1?'s':''} = <b>${fr(nv+nu)}</b> entrées</div>`;
+  $('detail').innerHTML=`<div style="font:700 15px var(--font-d);margin-bottom:6px">${esc(m.name)}</div>
+   <div class="row" style="margin-bottom:10px"><span class="pill ${st.c}">${st.t}</span>${x.acc?`<span class="pill">${fr(x.acc*100,1)} % de bonnes réponses</span>`:''}${x.shared?'<span class="pill">partagé</span>':''}<span class="muted small">Étage ${si+1} · ${esc(a.stages[si].name)}</span></div>
+   ${x.reused?`<div class="small" style="margin-bottom:8px;color:var(--ok)">↪ Réutilisé depuis « ${esc(x.from)} » : mêmes entrées, rien à ré-entraîner.</div>`:''}
+   ${x.shared?`<div class="small muted" style="margin-bottom:8px">Même définition utilisée aussi dans : ${esc(others.map(y=>y.name).join(', '))}.${x.state!=='trained'&&ups.length?' Ses entrées ici ne sont pas les mêmes : il doit être entraîné pour cette architecture.':''}</div>`:''}
+   <div class="small" style="margin-bottom:6px"><div><b>Sorties :</b> ${esc(m.outputs.join(', '))}</div>
+   <div><b>Alimente :</b> ${feeds.length?esc(feeds.map(y=>y.name).join(', ')):'—'}</div></div>
+   <div class="sample" style="margin:8px 0"><div class="row" style="gap:8px;flex-wrap:nowrap;margin-bottom:4px"><span style="flex:none">${GLY[m.kind]||''}</span><b>${esc(V.KINDS[m.kind].label)}</b></div><span class="small">${esc(V.KINDS[m.kind].desc)}</span></div>
+   ${inBlock}
+   <div class="adv small muted" style="margin-top:8px">Signature d'entraînement : ${V.sigOf(a,m.id)} (définition + amonts)</div>
+   <div class="row" style="margin:12px 0 8px"><button class="btn sm" data-mv="-1" ${si===0?'disabled':''}>← Étage précédent</button><button class="btn sm" data-mv="1" ${si===a.stages.length-1?'disabled':''}>Étage suivant →</button></div>
+   <div class="row"><a class="btn sm" href="modeles.html#edit:${m.id}">Modifier</a><a class="btn sm primary" href="modeles.html#train:${m.id}">Entraîner →</a><button class="btn sm danger" id="rm">Retirer</button></div>`;
+}
+function renderChecks(){
+  const a=A();curChecks=checks(a);const ic={ok:'✅',warn:'⚠️',bad:'❌',info:'ℹ️'};
+  $('checks').innerHTML=curChecks.map((c,i)=>`<div class="chk"><span>${ic[c.lvl]}</span><span>${esc(c.text)}</span>${c.fix?`<button class="btn sm" data-fix="${i}">${esc(c.fl||'Corriger')}</button>`:''}</div>`).join('');
+  const o=a.stages.map((s,i)=>{const t=s.models.map(id=>V.model(id)).filter(m=>m&&V.stat(m,a).state!=='trained');const r=s.models.map(id=>V.model(id)).filter(m=>m&&V.stat(m,a).reused);
+    return (t.length||r.length)?`<li><b>Étage ${i+1}</b> : ${t.map(m=>`<a href="modeles.html#train:${m.id}">${esc(m.name)}</a>`).join(', ')}${r.length?`${t.length?' · ':''}<span class="muted">${r.map(m=>esc(m.name)).join(', ')} (réutilisé${r.length>1?'s':''})</span>`:''}</li>`:''}).join('');
+  $('order').innerHTML=o||'<li>Tout est déjà entraîné 🎉</li>';
+  const todo=mods(a).filter(m=>V.stat(m,a).state!=='trained'),bad=curChecks.some(c=>c.lvl==='bad');
+  $('trainArch').disabled=training||!todo.length||bad;$('trainArch').title=bad?"Corrige d'abord les erreurs de l'architecture":'';
+}
+const plan=a=>({id:a.id,name:a.name,type:a.type,language:a.lang,
+  stages:a.stages.map((s,i)=>({index:i+1,name:s.name,models:s.models.map(id=>V.model(id)).filter(Boolean).map(m=>{const st=V.stat(m,a);return {id:m.id,name:m.name,role:m.role,method:m.kind,input_size:V.inSize(m,a),inputs_from_models:V.ups(a,m.id),outputs:m.outputs,status:st.state==='trained'?'trained':st.state==='stale'?'to_retrain':'to_train',accuracy:st.acc,reused_from:st.reused?st.from:null,shared_between_architectures:st.shared,training_signature:V.sigOf(a,m.id)}})})),
+  links:a.stages.flatMap(s=>s.models.flatMap(id=>V.model(id)?V.ups(a,id).filter(d=>stageOf(a,d)>=0).map(d=>({from:d,to:id,kind:'softmax'})):[]))});
+const renderJson=()=>$('json').textContent=JSON.stringify(plan(A()),null,2);
+
+/* ---------- Événements ---------- */
+$('atabs').onclick=e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.i;selId=null;render()}};
+document.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>newArch(b.dataset.new));
+$('aLang').onchange=()=>{A().lang=$('aLang').value;commit()};
+$('renArch').onclick=()=>{const a=A(),n=(prompt("Nom de l'architecture ?",a.name)||'').trim();if(!n)return;if(V.archs.some(x=>x!==a&&x.name===n)){UI.toast('Ce nom existe déjà');return}a.name=n;commit()};
+$('addStage').onclick=()=>{const n=prompt('Nom du nouvel étage ?','Nouvel étage');if(!n)return;const st=A().stages,hasFinal=st.length&&st[st.length-1].models.some(id=>{const m=V.model(id);return m&&m.role==='final'});st.splice(hasFinal?st.length-1:st.length,0,{name:n,models:[]});commit()};
+$('dup').onclick=()=>{const c=JSON.parse(JSON.stringify(A()));c.id=V.uid('a_');c.name+=' (copie)';/* mêmes définitions de modèles (références), liens et entraînements copiés */V.archs.push(c);cur=V.archs.length-1;selId=null;commit()};
+$('linkAll').onclick=()=>{linkAll(A());commit()};
+$('unlinkAll').onclick=()=>{if(confirm('Supprimer tous les liens entre modèles de cette architecture ?')){A().ins={};commit()}};
+$('delArch').onclick=()=>{if(V.archs.length<2){alert('Garde au moins une architecture.');return}if(confirm('Supprimer cette architecture ?')){delete V.tests[A().id];V.archs.splice(cur,1);cur=0;selId=null;commit()}};
+$('stages').onclick=e=>{
+  const b=e.target.closest('[data-act]');
+  if(b){const si=+b.dataset.si,st=A().stages;
+    if(b.dataset.act==='ren'){const n=prompt("Nom de l'étage ?",st[si].name);if(n)st[si].name=n}
+    if(b.dataset.act==='l'&&si>0)[st[si-1],st[si]]=[st[si],st[si-1]];
+    if(b.dataset.act==='r'&&si<st.length-1)[st[si+1],st[si]]=[st[si],st[si+1]];
+    if(b.dataset.act==='del'&&confirm('Supprimer cet étage et le retirer de ses modèles ?')){st.splice(si,1);cleanLinks(A())}
+    commit();return}
+  const c=e.target.closest('.nd');if(c){selId=c.dataset.id;render()}};
+$('libList').onclick=e=>{const b=e.target.closest('[data-add]');if(!b||b.disabled)return;const m=V.model(b.dataset.add),a=A();
+  const si=m.role==='final'?a.stages.length-1:+$('addTo').value;a.stages[si].models.push(m.id);
+  if(m.role==='final'&&V.varBased(m)&&!V.ups(a,m.id).length)linkPrev(a,m.id);   /* le final reçoit par défaut les sorties de l'étage précédent */
+  selId=m.id;commit()};
+$('detail').onclick=e=>{const a=A();
+  if(e.target.id==='rm'){removeFrom(a,selId);selId=null;cleanLinks(a);commit();return}
+  const b=e.target.closest('[data-mv]');if(!b)return;const si=stageOf(a,selId);removeFrom(a,selId);a.stages[si+(+b.dataset.mv)].models.push(selId);cleanLinks(a);commit()};
+$('detail').onchange=e=>{const c=e.target.closest('[data-up]');if(!c)return;const a=A(),ids=[...$('detail').querySelectorAll('[data-up]:checked')].map(i=>i.dataset.up);V.setUps(a,selId,ids);commit()};
+$('checks').onclick=e=>{const b=e.target.closest('[data-fix]');if(!b)return;curChecks[+b.dataset.fix].fix();cleanLinks(A());commit()};
+/* Entraînement RÉEL de l'architecture : un script sur l'instance enchaîne les modèles (D62) */
+let tpoll=null,lastLog='';
+$('trainArch').onclick=async()=>{
+  const a=A();if(training)return;const ms=a.stages.flatMap(s=>s.models).map(V.model).filter(Boolean);if(!ms.some(m=>V.stat(m,a).state!=='trained'))return;
+  const plan={id:a.id,name:a.name,lang:a.lang,sig:V.archSig(a),models:ms.map(m=>V.buildSpec(m,a))};
+  try{await API.run('archtrain',{langue:a.lang,plan:JSON.stringify(plan)})}catch(e){UI.toast(e.message);return}
+  training=true;lastLog='';$('trlog').style.display='';$('trlog').textContent='';$('trpb').style.display='';UI.bar($('trpb'),0);UI.gpuStart("Entraînement de l'architecture");
+  $('trainArch').disabled=true;followTrain();
+};
+async function followTrain(){
+  clearTimeout(tpoll);let all;try{all=await API.state('archtrain')}catch(e){tpoll=setTimeout(followTrain,4000);return}
+  const a=A();if(!a)return;const st=all[a.id+'_'+a.lang];if(!st){if(training)tpoll=setTimeout(followTrain,2000);return}
+  const run=st.status==='running';
+  if(run&&!training){training=true;UI.gpuStart("Entraînement de l'architecture");$('trlog').style.display='';$('trpb').style.display='';$('trainArch').disabled=true}
+  if(training||run){UI.bar($('trpb'),st.pct||0);const t=(st.models||[]).map(m=>`${m.name} : ${{todo:'à faire',running:'en cours',done:'terminé'+(m.acc!=null?' ('+fr(m.acc*100,1)+' %)':''),reuse:'réutilisé',error:'échec'}[m.status]}`).join('\n');
+    if(t!==lastLog){lastLog=t;$('trlog').textContent=t}}
+  if(run){tpoll=setTimeout(followTrain,2000);return}
+  if(training){training=false;UI.gpuEnd();await API.syncModels(true);
+    UI.toast(st.status==='done'?'Architecture entraînée ✓':st.status==='error'?'Échec : '+(st.error||''):'Entraînement arrêté');
+    if(st.status==='error')$('trlog').textContent+='\n'+(st.error||'');render()}
+}
+$('copy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('json').textContent);$('copy').textContent='Copié ✓';setTimeout(()=>$('copy').textContent='Copier',1200)};
+$('dl').onclick=()=>download('architecture.json',$('json').textContent);
+function download(name,txt){const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download=name;l.click();URL.revokeObjectURL(u)}
+window.addEventListener('resize',drawLinks);
+window.addEventListener('dst:models',()=>{if(!training)render()});
+window.addEventListener('dst:project',e=>{if(training)e.preventDefault()});
+setTimeout(followTrain,1500);
+
+/* ================= TEST DE FIABILITÉ (réel : script testerArchitecture.py sur l'instance) ================= */
+const SCN=[
+ {id:'std',label:'Test standard',desc:'Textes jamais vus, tirés du même corpus (part mise de côté au nettoyage).',mult:1},
+ {id:'short',label:'Textes courts',desc:'Moins de 100 mots : peu d\'indices pour décider.',mult:.72},
+ {id:'long',label:'Textes longs',desc:'Plus de 800 mots.',mult:1.08},
+ {id:'unseen',label:'Générateur jamais vu',desc:'Textes d\'une IA absente de l\'entraînement (à préparer dans Nettoyage : « Mettre un générateur de côté »).',mult:.8},
+ {id:'para',label:'IA reformulée',desc:'Textes d\'IA retravaillés pour ressembler à un humain (jeu « IA humanisée » produit à l\'étape 3 · Textes IA, réservé au test).',mult:.65}];
+const scnOn={std:true,short:false,long:false,unseen:false,para:false};
+$('scnList').innerHTML=SCN.map(s=>`<label class="mrow" style="cursor:pointer"><input type="checkbox" data-s="${s.id}" ${scnOn[s.id]?'checked':''} ${s.id==='std'?'disabled':''} style="accent-color:var(--acc);width:16px;height:16px"><span><b>${s.label}</b><div class="muted small">${s.desc}</div></span></label>`).join('');
+$('scnList').onchange=e=>{if(e.target.dataset.s)scnOn[e.target.dataset.s]=e.target.checked};
+
+const cnt=(arr,t)=>arr.reduce((c,p)=>c+(p>=t?1:0),0);
+function mets(s,t){const fp=cnt(s.h,t),tn=s.h.length-fp,tp=cnt(s.ai,t),fn=s.ai.length-tp,N=s.h.length+s.ai.length;
+  return {tp,fn,fp,tn,acc:(tp+tn)/N,prec:tp+fp?tp/(tp+fp):0,rec:tp/(tp+fn),fpr:fp/s.h.length}}
+const band=acc=>acc>=.95?'goodb':acc>=.88?'warnb':'badb';
+
+function readiness(a){const bad=checks(a).filter(c=>c.lvl==='bad'),todo=mods(a).filter(m=>V.stat(m,a).state!=='trained');return {bad,todo,ok:bad.length===0&&mods(a).length>0&&todo.length===0&&V.conn.on}}
+function syncTest(){
+  const a=A(),rd=readiness(a);let h='';
+  if(rd.bad.length)h+=`<div class="alert">Corrige d'abord l'architecture :<ul>${rd.bad.map(c=>`<li>${esc(c.text)}</li>`).join('')}</ul></div>`;
+  if(rd.todo.length)h+=`<div class="alert">Modèles à entraîner avant le test (dans cette architecture) :<ul>${rd.todo.map(m=>`<li><a href="modeles.html#train:${m.id}">${esc(m.name)}</a></li>`).join('')}</ul>Astuce : le bouton « Entraîner l'architecture » plus haut les entraîne dans l'ordre.</div>`;
+  $('testBlock').innerHTML=h;
+  $('runTest').disabled=!rd.ok||running;
+  const mine=R&&R.archId===a.id;$('testRes').style.display=mine?'':'none';
+  $('staleNote').style.display=mine&&R.sig!==V.archSig(a)?'':'none';
+  if(mine)updateLive();
+}
+let running=false;
+const UNIT={std:1,short:1,long:1,unseen:1,para:1};
+let ppoll=null;
+$('runTest').onclick=async()=>{
+  const a=A();if(!readiness(a).ok)return;const ms=mods(a),fin=ms.find(m=>m.role==='final');
+  if(!fin){UI.toast("L'architecture n'a pas de modèle final");return}
+  const order=a.stages.flatMap(s=>s.models).map(V.model).filter(m=>m&&m.id!==fin.id);order.push(fin);
+  const plan={id:a.id,name:a.name,lang:a.lang,sig:V.archSig(a),models:order.map(m=>V.buildSpec(m,a)),scenarios:SCN.filter(s=>s.id==='std'||scnOn[s.id]).map(s=>s.id)};
+  try{await API.run('archtest',{langue:a.lang,plan:JSON.stringify(plan)})}catch(e){UI.toast(e.message);return}
+  running=true;R=null;$('tlog').textContent='';$('tpb').style.display='';UI.bar($('tpb'),0);$('runTest').disabled=true;followTest();
+};
+async function followTest(){
+  clearTimeout(ppoll);let all;try{all=await API.state('archtest')}catch(e){ppoll=setTimeout(followTest,4000);return}
+  const a=A();if(!a)return;const st=all[a.id+'_'+a.lang];if(!st){if(running)ppoll=setTimeout(followTest,2000);return}
+  if(st.status==='running'){running=true;$('tpb').style.display='';$('runTest').disabled=true;UI.bar($('tpb'),st.pct||0);
+    if($('tlog').dataset.p!==st.phase){$('tlog').dataset.p=st.phase;UI.log($('tlog'),st.phase+'…')}ppoll=setTimeout(followTest,1500);return}
+  if(running){running=false;
+    if(st.status==='done'){await loadResult(a);UI.log($('tlog'),'Terminé ✓')}else UI.log($('tlog'),st.status==='error'?'Échec : '+st.error:'Test arrêté');
+    syncTest()}
+}
+async function loadResult(a){
+  try{const d=await API.testResult(a.id,a.lang);if(!d.scen)return;
+    const ok=d.scen.filter(s=>!s.skipped);R={archId:a.id,sig:d.sig,at:d.at*1000,scen:ok,skipped:d.scen.filter(s=>s.skipped),models:d.models||[]};
+    const s0=mets(ok[0],.5),w=ok.slice(1).reduce((x,s)=>{const m=mets(s,.5);return !x||m.acc<x.acc?{label:s.label,acc:m.acc}:x},null);
+    V.tests[a.id]={at:R.at,sig:R.sig,acc:s0.acc,fpr:s0.fpr,auc:ok[0].auc,worst:w||{label:'—',acc:s0.acc}};V.save();$('th').value=50}catch(e){UI.toast(e.message)}
+}
+$('th').oninput=()=>updateLive();
+
+function updateLive(){
+  const t=+$('th').value/100;$('thV').textContent=$('th').value;
+  const sc=R.scen,s0=sc[0],m0=mets(s0,t);
+  const rows=sc.map(s=>({s,m:mets(s,t)})),others=rows.slice(1),worst=others.length?others.reduce((w,x)=>x.m.acc<w.m.acc?x:w,{m:{acc:2}}):null;
+  const stdOnly=!others.length;
+  let lvl=m0.acc>=.95&&(!worst||worst.m.acc>=.88)&&m0.fpr<=.05?'good':m0.acc>=.9?'ok':'bad';
+  const stdGood=stdOnly&&lvl==='good';if(stdGood)lvl='ok';
+  const title=stdGood?'Bon sur le test standard, robustesse non vérifiée':{good:'Fiabilité : bonne',ok:'Fiabilité : moyenne',bad:'Fiabilité : insuffisante'}[lvl];
+  const advice=stdGood?"Seul le test standard a été lancé. Coche aussi les situations difficiles (textes courts ou longs, IA jamais vue, IA reformulée) avant de te fier à cette architecture.":{good:"L'architecture est prête à être utilisée. Pour aller plus loin, teste-la sur d'autres IA et d'autres types de textes.",
+    ok:"Utilisable, mais pas encore sûre : améliore les détecteurs les plus faibles (page Modèles) ou ajoute des données avant de t'y fier.",
+    bad:"Trop d'erreurs pour être utilisée telle quelle. Reviens aux modèles : plus de données, des réglages différents, ou une autre architecture."}[lvl];
+  $('verdict').innerHTML=`<div class="verdict ${lvl}"><h3>${title} — ${fr(m0.acc*100,1)} % de bonnes réponses</h3><p>Sur ${fr(s0.h.length+s0.ai.length)} textes jamais vus, l'architecture se trompe ${fr((1-m0.acc)*100,1)} % du temps. Elle accuse à tort <b>${fr(m0.fpr*100,1)} %</b> des textes humains${worst&&worst.m.acc<2?`. Point faible : « ${worst.s.label} » (${fr(worst.m.acc*100,1)} %)`:''}. ${advice}</p></div>${R.demo?'<div class="small muted" style="margin:-6px 0 12px">Test lancé en mode maquette : les modèles non entraînés sont supposés à 95 %.</div>':''}`;
+  $('tStats').innerHTML=[['Bonnes réponses',fr(m0.acc*100,1)+' %','test standard'],['Humains accusés à tort',fr(m0.fpr*100,1)+' %','faux positifs'],['IA repérées',fr(m0.rec*100,1)+' %','rappel'],['Précision',fr(m0.prec*100,1)+' %','quand il dit « IA »'],['AUC',fr((s0.auc||0)*100,1)+' %','indépendant du seuil']].map(x=>`<div class="stat"><small>${x[0]}</small><b>${x[1]}</b><em>${x[2]}</em></div>`).join('');
+  const cell=(n,tot,good,lab)=>`<div class="mc" style="background:color-mix(in srgb,var(${good?'--ok':'--neg'}) ${Math.round(8+n/tot*60)}%,transparent)"><b>${fr(n)}</b><span>${lab}</span><div class="small muted">${fr(n/tot*100,1)} % de la ligne</div></div>`;
+  $('matrix').innerHTML=`<div></div><div class="h">Réponse : humain</div><div class="h">Réponse : IA</div><div class="h">Réel :<br>humain</div>${cell(m0.tn,s0.h.length,1,'bien reconnus')}${cell(m0.fp,s0.h.length,0,'accusés à tort')}<div class="h">Réel :<br>IA</div>${cell(m0.fn,s0.ai.length,0,'non repérées')}${cell(m0.tp,s0.ai.length,1,'repérées')}`;
+  /* ROC */
+  const W=340,H=290,m={l:44,r:12,t:10,b:36},X=v=>m.l+v*(W-m.l-m.r),Y=v=>H-m.b-v*(H-m.t-m.b);let pts=[];for(let q=1;q>=0;q-=.01){const mm=mets(s0,q);pts.push([mm.fpr,mm.rec])}
+  let g='';[0,.25,.5,.75,1].forEach(v=>{g+=`<line class="gl" x1="${X(0)}" x2="${X(1)}" y1="${Y(v)}" y2="${Y(v)}"/><line class="gl" y1="${Y(0)}" y2="${Y(1)}" x1="${X(v)}" x2="${X(v)}"/><text class="axt" x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="10">${v*100}</text><text class="axt" x="${X(v)}" y="${H-m.b+14}" text-anchor="middle" font-size="10">${v*100}</text>`});
+  g+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" class="gl" style="stroke:var(--line2)" stroke-dasharray="4 4"/><path d="${pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}" fill="none" style="stroke:var(--acc)" stroke-width="2.2"/><circle cx="${X(m0.fpr)}" cy="${Y(m0.rec)}" r="5" style="fill:var(--warn)"/>
+    <text class="axt" x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle" font-size="10">humains accusés à tort (%)</text><text class="axt" transform="translate(11 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle" font-size="10">IA repérées (%)</text>`;
+  $('roc').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
+  $('rocNote').textContent=`Plus la courbe monte vite vers le coin haut-gauche, meilleur est le détecteur (AUC ${fr((s0.auc||0)*100,1)} %). Le point orange = ton seuil actuel.`;
+  $('scnBars').innerHTML=rows.map(r=>`<div class="hbar ${band(r.m.acc)}"><span>${r.s.label}</span><div class="bar"><i style="width:${Math.max(0,(r.m.acc-.5)/.5*100)}%"></i></div><span>${fr(r.m.acc*100,1)} %</span></div>`).join('');
+  const a=A();
+  $('scnBars').innerHTML+=(R.skipped||[]).map(s=>`<div class="hint">Non testée : « ${esc(s.label)} » — ${esc(s.skipped)}</div>`).join('');
+  $('modBars').innerHTML=R.models.filter(x=>x.id!==(mods(a).find(m=>m.role==='final')||{}).id).map(x=>`<div class="hbar"><span>${esc(x.name)}<span class="muted small"> · test, seul</span></span><div class="bar"><i style="width:${Math.max(0,(x.acc-.5)/.5*100)}%;background:var(--c1)"></i></div><span>${fr(x.acc*100,1)} %</span></div>`).join('')
+   +`<div class="hbar ref"><span><b>${esc(a.name)}</b><span class="muted small"> · architecture, test</span></span><div class="bar"><i style="width:${Math.max(0,(m0.acc-.5)/.5*100)}%"></i></div><span><b>${fr(m0.acc*100,1)} %</b></span></div>
+   <div class="hint">Si l'architecture ne fait pas mieux que ses meilleurs modèles seuls, elle complique sans gagner en fiabilité. Les détecteurs qui ne prédisent pas « humain / IA » (ex. le type de texte) ne sont pas listés.</div>`;
+  const tr=V.archs.filter(x=>V.tests[x.id]).map(x=>{const r=V.tests[x.id],cu=r.sig===V.archSig(x);return `<tr><td><b>${esc(x.name)}</b></td><td class="num">${fr(r.acc*100,1)} %</td><td class="num">${fr(r.fpr*100,1)} %</td><td class="small">${esc(r.worst.label)} · ${fr(r.worst.acc*100,1)} %</td><td class="num">${fr(r.auc*100,1)} %</td><td class="small">${new Date(r.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</td><td><span class="pill ${cu?'ok':'warn'}">${cu?'à jour':'obsolète'}</span></td></tr>`}).join('');
+  $('cmp').innerHTML=`<div style="overflow-x:auto"><table><thead><tr><th>Architecture</th><th class="num">Bonnes rép.</th><th class="num">Faux positifs</th><th>Pire situation</th><th class="num">AUC</th><th>Testé le</th><th></th></tr></thead><tbody>${tr}</tbody></table></div><div class="hint">Teste plusieurs architectures pour les comparer ici (résultats à seuil 50 %).</div>`;
+}
+$('dlReport').onclick=()=>{if(!R)return;const t=+$('th').value/100,a=A();
+  download(`rapport-${a.id}.json`,JSON.stringify({architecture:plan(a),threshold:t,scenarios:R.scen.map(s=>{const m=mets(s,t);return {id:s.id,label:s.label,accuracy:m.acc,false_positive_rate:m.fpr,recall:m.rec,precision:m.prec,auc:s.auc,confusion:{tn:m.tn,fp:m.fp,fn:m.fn,tp:m.tp}}})},null,2))};
+
+render();
+(async()=>{await new Promise(r=>setTimeout(r,1500));const a=A();if(a&&V.tests[a.id]&&!R){await loadResult(a);syncTest()}followTest()})();
+if(location.hash==='#test')setTimeout(()=>$('testCard').scrollIntoView(),60);
+</script>
+</body></html>

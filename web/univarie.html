@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Univariée · DST</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .vlist{display:grid;gap:6px;max-height:560px;overflow:auto}
+  .vlist .item{padding:7px 10px}
+  .grp small{display:block}
+</style>
+</head>
+<body data-page="univarie" data-title="Univariée" data-sub="Une variable à la fois : à quoi elle ressemble, ce qu'elle contient, ce que les tests en disent.">
+<main>
+  <div id="note"></div>
+  <section id="vide" hidden><div class="card"><h2>Aucun jeu de données</h2><p class="muted">Commence par l'<a href="importer.html">Import</a>.</p></div></section>
+
+  <section id="plein" hidden>
+    <div class="tip" id="infoJeu"></div>
+    <div class="tabs" id="tabs" style="margin-top:16px">
+      <button data-t="ens" class="on">Vue d'ensemble</button>
+      <button data-t="var">Une variable</button>
+    </div>
+
+    <section class="tabpane on" id="p-ens"><div id="ensemble"></div></section>
+
+    <section class="tabpane" id="p-var">
+      <div class="split">
+        <div class="card"><h2>Variables</h2><div class="vlist" id="vlist" style="margin-top:10px"></div></div>
+        <div id="detail"><div class="tip">Choisis une variable dans la liste, ou clique une ligne de la vue d'ensemble.</div></div>
+      </div>
+    </section>
+  </section>
+</main>
+<script src="layout.js"></script>
+<script src="exploitation.js"></script>
+<script src="graphes.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const { api, esc, fr, typeAff } = window.DST;
+  const { nb, W, H, G, D, Hh, B, ticks, echelle, axes, cadre } = GRAPHES;
+  const pc = x => x == null ? '—' : fr(x, 1) + ' %';
+  let liste = [], courant = null, normale = false, centilesTxt = window.DST.memo('univarie.centiles') || '0, 5, 25, 50, 75, 90, 95';
+  const vue = Object.assign({ axe: 'h', sens: 'cr', tri: 'usuel' }, window.DST.memo('univarie.vue') || {});
+
+  window.DST.onglets('tabs');
+  const note = (t, cls) => { $('note').innerHTML = t ? `<div class="${cls || 'alert'}">${esc(t)}</div>` : ''; };
+  const vides = c => c.na_pct > DST.seuilNa ? ` <span class="pill warn" title="Plus de ${DST.seuilNa} % de valeurs manquantes">⚠ ${fr(c.na_pct, 0)} % de vides</span>` : '';
+
+  /* ------------------------------------------------------------ graphiques (SVG, aucune bibliothèque) */
+  const HALO = 'stroke:#fff;stroke-width:3px;paint-order:stroke';
+  function histo(r, options) {
+    const h = r.histogramme, e = h.effectifs, a = h.bords[0], b = h.bords[h.bords.length - 1];
+    const x0 = options.ref != null ? Math.min(a, options.ref) : a, x1 = options.ref != null ? Math.max(b, options.ref) : b;
+    const vert = vue.axe === 'v', inv = vue.sens === 'dec', ymax = Math.max(...e) * 1.1;
+    /* vs : valeur -> position le long de l'axe des valeurs ; cs : effectif -> position le long de l'axe des effectifs */
+    const vs = vert ? echelle(x0, x1, inv ? Hh : H - B, inv ? H - B : Hh) : echelle(x0, x1, inv ? W - D : G, inv ? G : W - D);
+    const cs = vert ? echelle(0, ymax, G, W - D) : echelle(0, ymax, H - B, Hh);
+    let s = vert ? axes(cs, vs, ticks(0, ymax, 4), ticks(x0, x1), 'effectif', r.nom || 'valeurs')
+      : axes(vs, cs, ticks(x0, x1), ticks(0, ymax, 4), r.nom || 'valeurs', 'effectif');
+    const pt = (v, c) => vert ? [cs(c), vs(v)] : [vs(v), cs(c)];
+    e.forEach((n, i) => {
+      const p1 = vs(h.bords[i]), p2 = vs(h.bords[i + 1]), d = Math.max(1, Math.abs(p2 - p1) - 1), p = Math.min(p1, p2) + 0.5;
+      s += vert ? `<rect data-lbl="${fr(n)}" x="${G}" y="${p}" width="${cs(n) - G}" height="${d}" fill="#f2c08b" stroke="#e9872c" stroke-width=".6"/>`
+        : `<rect data-lbl="${fr(n)}" x="${p}" y="${cs(n)}" width="${d}" height="${H - B - cs(n)}" fill="#f2c08b" stroke="#e9872c" stroke-width=".6"/>`;
+    });
+    if (options.normale && !h.discret && r.resume.ecart_type) {
+      const m = r.resume.moyenne, sd = r.resume.ecart_type, n = r.resume.n, larg = (b - a) / e.length;
+      let d = ''; for (let i = 0; i <= 80; i++) { const v = a + (b - a) * i / 80, y = n * larg * Math.exp(-0.5 * ((v - m) / sd) ** 2) / (sd * Math.sqrt(2 * Math.PI)); const q = pt(v, Math.min(y, ymax)); d += (i ? 'L' : 'M') + q[0] + ',' + q[1]; }
+      s += `<path d="${d}" fill="none" stroke="#586880" stroke-width="2"/>`;
+    }
+    /* repères : trait sur toute la hauteur (ou largeur) du graphique, avec son étiquette */
+    const repere = (v, coul, tiret, lib, cote, plein) => {
+      const dash = tiret ? 'stroke-dasharray="5 4"' : '', p = vs(v);
+      if (vert) return `<line x1="${G}" y1="${p}" x2="${W - D}" y2="${p}" stroke="${coul}" stroke-width="2" ${dash}/><text x="${W - D - 2}" y="${p + 14 * cote}" text-anchor="end" style="fill:${coul};${HALO}">${lib}</text>`;
+      return `<line x1="${p}" y1="${plein ? Hh : Hh - 6}" x2="${p}" y2="${H - B}" stroke="${coul}" stroke-width="2" ${dash}/><text x="${p + 4 * cote}" y="${plein ? Hh + 12 : Hh - 10}" text-anchor="${cote > 0 ? 'start' : 'end'}" style="fill:${coul};${HALO}">${lib}</text>`;
+    };
+    const sens = (r.resume.moyenne >= r.resume.mediane ? 1 : -1) * (vert && !inv ? -1 : 1);
+    s += repere(r.resume.moyenne, '#bd681b', false, 'moyenne', sens) + repere(r.resume.mediane, '#586880', true, 'médiane', -sens);
+    if (options.ref != null) s += repere(options.ref, '#242424', false, 'valeur testée', 1, true);
+    return cadre(s, 'Histogramme de ' + (r.nom || ''));
+  }
+
+  function boite(r) {
+    const k = r.boite, h = r.histogramme, a = Math.min(h.bords[0], ...(k.hors.length ? k.hors : [Infinity])), b = Math.max(h.bords[h.bords.length - 1], ...(k.hors.length ? k.hors : [-Infinity]));
+    const vert = vue.axe === 'v', inv = vue.sens === 'dec', hh = 34, c0 = vert ? W / 2 : 40 + hh / 2;
+    const vs = vert ? echelle(a, b, inv ? 20 : 206, inv ? 206 : 20) : echelle(a, b, inv ? W - D : G, inv ? G : W - D);
+    const seg = (v1, c1, v2, c2, ep) => vert ? `<line x1="${c1}" y1="${vs(v1)}" x2="${c2}" y2="${vs(v2)}" stroke="#586880" stroke-width="${ep}"/>`
+      : `<line x1="${vs(v1)}" y1="${c1}" x2="${vs(v2)}" y2="${c2}" stroke="#586880" stroke-width="${ep}"/>`;
+    let s = '';
+    if (vert) {
+      s += `<line x1="${G}" y1="20" x2="${G}" y2="206" stroke="#d8d6d0"/>`;
+      ticks(a, b).forEach(v => { s += `<text x="${G - 7}" y="${vs(v) + 4}" text-anchor="end">${nb(v)}</text>`; });
+    } else {
+      s += `<line x1="${G}" y1="${40 + hh + 22}" x2="${W - D}" y2="${40 + hh + 22}" stroke="#d8d6d0"/>`;
+      ticks(a, b).forEach(v => { s += `<text x="${vs(v)}" y="${40 + hh + 38}" text-anchor="middle">${nb(v)}</text>`; });
+    }
+    const rect = vert ? `<rect x="${c0 - 30}" y="${Math.min(vs(k.q1), vs(k.q3))}" width="60" height="${Math.max(1, Math.abs(vs(k.q3) - vs(k.q1)))}"`
+      : `<rect x="${Math.min(vs(k.q1), vs(k.q3))}" y="40" width="${Math.max(1, Math.abs(vs(k.q3) - vs(k.q1)))}" height="${hh}"`;
+    const demi = vert ? 30 : hh / 2;
+    s += seg(k.bas, c0, k.q1, c0, 2) + seg(k.q3, c0, k.haut, c0, 2) + seg(k.bas, c0 - 12, k.bas, c0 + 12, 2) + seg(k.haut, c0 - 12, k.haut, c0 + 12, 2)
+      + `${rect} fill="#f2c08b" stroke="#e9872c" stroke-width="1.5"/>`
+      + (vert ? `<line x1="${c0 - demi}" y1="${vs(k.mediane)}" x2="${c0 + demi}" y2="${vs(k.mediane)}" stroke="#bd681b" stroke-width="3"/>`
+        : `<line x1="${vs(k.mediane)}" y1="40" x2="${vs(k.mediane)}" y2="${40 + hh}" stroke="#bd681b" stroke-width="3"/>`)
+      + k.hors.map(v => `<circle cx="${vert ? c0 : vs(v)}" cy="${vert ? vs(v) : c0}" r="3.5" fill="none" stroke="#c0392b" stroke-width="1.5"/>`).join('');
+    return GRAPHES.svg(s, 'Boîte à moustaches de ' + r.nom, vert ? 226 : 40 + hh + 46);
+  }
+
+  function qq(r) {
+    const p = r.qq.points, xs = p.map(v => v[0]), ys = p.map(v => v[1]);
+    const sx = echelle(Math.min(...xs), Math.max(...xs), G, W - D), y0 = Math.min(...ys), y1 = Math.max(...ys), sy = echelle(y0, y1, H - B, Hh);
+    let s = axes(sx, sy, ticks(Math.min(...xs), Math.max(...xs)), ticks(y0, y1, 4), 'Valeurs attendues si la loi était normale', 'Valeurs observées');
+    const d = r.qq.droite, xa = Math.min(...xs), xb = Math.max(...xs);
+    const clip = v => Math.max(y0, Math.min(y1, v));
+    s += `<line x1="${sx(xa)}" y1="${sy(clip(d.a * xa + d.b))}" x2="${sx(xb)}" y2="${sy(clip(d.a * xb + d.b))}" stroke="#e9872c" stroke-width="2"/>`;
+    p.forEach(v => { s += `<circle cx="${sx(v[0])}" cy="${sy(v[1])}" r="2.6" fill="#586880" fill-opacity=".7"/>`; });
+    return cadre(s, 'Graphique quantile-quantile de ' + r.nom);
+  }
+
+  function barres(lignes, attendu, libelle, nom) {
+    const n = lignes.length, vert = vue.axe === 'v', max = Math.max(...lignes.map(l => l.n), attendu || 0) * 1.08;
+    const court = t => String(t).slice(0, vert ? 14 : 18);
+    let s = '', h;
+    if (!vert) {
+      const pas = 26, gauche = 130, sx = echelle(0, max, gauche, W - 56);
+      h = n * pas + 34;
+      s = lignes.map((l, i) => `<text data-g="${i}" data-k="${esc(String(l.valeur))}" x="${gauche - 8}" y="${i * pas + 18}" text-anchor="end">${esc(court(l.valeur))}</text><rect data-g="${i}" data-lbl="${fr(l.n)}" x="${gauche}" y="${i * pas + 5}" width="${Math.max(1, sx(l.n) - gauche)}" height="${pas - 8}" fill="#f2c08b" stroke="#e9872c" stroke-width=".8"/><text data-g="${i}" data-etiq="1" x="${sx(l.n) + 5}" y="${i * pas + 18}">${fr(l.n)}</text>`).join('');
+      if (attendu) s += `<line data-lig="1" x1="${sx(attendu)}" y1="0" x2="${sx(attendu)}" y2="${n * pas + 4}" stroke="#586880" stroke-width="2" stroke-dasharray="5 4"/><text data-bas="1" x="${sx(attendu)}" y="${n * pas + 22}" text-anchor="middle">${libelle}</text>`;
+    } else {
+      const bas = n > 6 ? 84 : 40, haut = 190, sy = echelle(0, max, haut, 18), larg = (W - G - D) / n;
+      h = haut + bas;
+      s = `<line data-lig="1" x1="${G}" y1="${haut}" x2="${W - D}" y2="${haut}" stroke="#d8d6d0"/><line x1="${G}" y1="18" x2="${G}" y2="${haut}" stroke="#d8d6d0"/>`
+        + ticks(0, max, 4).map(v => `<text x="${G - 7}" y="${sy(v) + 4}" text-anchor="end">${nb(v)}</text>`).join('')
+        + lignes.map((l, i) => {
+          const x = G + i * larg + larg * 0.12, cx = G + (i + 0.5) * larg, t = esc(court(l.valeur));
+          return `<rect data-g="${i}" data-k="${esc(String(l.valeur))}" data-lbl="${fr(l.n)}" x="${x}" y="${sy(l.n)}" width="${larg * 0.76}" height="${haut - sy(l.n)}" fill="#f2c08b" stroke="#e9872c" stroke-width=".8"/>`
+            + (n <= 12 ? `<text data-g="${i}" data-etiq="1" x="${cx}" y="${sy(l.n) - 4}" text-anchor="middle">${fr(l.n)}</text>` : '')
+            + (n > 6 ? `<text data-g="${i}" transform="translate(${cx} ${haut + 12}) rotate(-45)" text-anchor="end">${t}</text>` : `<text data-g="${i}" x="${cx}" y="${haut + 16}" text-anchor="middle">${t}</text>`);
+        }).join('');
+      if (attendu) s += `<line data-lig="1" x1="${G}" y1="${sy(attendu)}" x2="${W - D}" y2="${sy(attendu)}" stroke="#586880" stroke-width="2" stroke-dasharray="5 4"/><text data-bas="1" x="${W - D - 2}" y="${sy(attendu) - 5}" text-anchor="end">${libelle}</text>`;
+    }
+    return GRAPHES.svg(s, 'Diagramme en barres de ' + nom, h, W, vert ? ` data-ax="x" data-pas="${(W - G - D) / n}"` : ' data-ax="y" data-pas="26"');
+  }
+
+  /* ordre des barres : celui du tableau, ou trié selon le réglage */
+  const ordonner = (lignes, date) => {
+    const l = lignes.slice();
+    if (vue.tri === 'croissant') l.sort((x, y) => x.n - y.n);
+    else if (vue.tri === 'decroissant') l.sort((x, y) => y.n - x.n);
+    else if (vue.tri === 'alpha') l.sort((x, y) => String(x.valeur).localeCompare(String(y.valeur), 'fr'));
+    return date && vue.sens === 'dec' ? l.reverse() : l;
+  };
+  const selecteur = (cle, titre, options) => `<label class="small">${titre} <select class="sel" data-vue="${cle}">${options.map(o => `<option value="${o[0]}" ${vue[cle] === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`;
+  const reglages = genre => `<div class="row" style="gap:14px;margin:8px 0">`
+    + (genre === 'discret' ? selecteur('axe', 'Barres', [['h', 'horizontales'], ['v', 'verticales']]) + selecteur('sens', 'Sens', [['cr', 'croissant'], ['dec', 'décroissant']])
+      : genre === 'quanti' ? selecteur('axe', 'Axe des valeurs', [['h', 'horizontal'], ['v', 'vertical']]) + selecteur('sens', 'Sens', [['cr', 'croissant'], ['dec', 'décroissant']])
+      : selecteur('axe', 'Barres', [['h', 'horizontales'], ['v', 'verticales']])
+        + (genre === 'quali' ? selecteur('tri', 'Ordre', [['usuel', 'habituel'], ['decroissant', 'effectif décroissant'], ['croissant', 'effectif croissant'], ['alpha', 'alphabétique']])
+          : selecteur('sens', 'Sens', [['cr', 'chronologique'], ['dec', 'inversé']]))) + '</div>';
+
+  /* -------------------------------------------------------------------------------- vue d'ensemble */
+  const ouvrir = nom => {
+    document.querySelector('#tabs [data-t="var"]').click();
+    voir(nom);
+  };
+  /* l'info-bulle de « Loi normale ? » donne le résultat du test */
+  const titreShapiro = c => c.discrete ? 'Variable discrète (un comptage) : le test de Shapiro-Wilk, conçu pour des variables continues, n\'est pas lancé.'
+    : c.p_shapiro == null ? 'Pas de test : variable constante ou trop courte.'
+    : `Test de Shapiro-Wilk : W = ${nb(c.w_shapiro)}, p-value ${c.p_shapiro < 0.001 ? '< 0,001' : '= ' + nb(c.p_shapiro)} (seuil 0,05)`;
+  async function ensemble() {
+    const e = await api('/api/univarie/ensemble');
+    const ligne = (c, cases) => `<tr data-voir="${esc(c.nom)}" style="cursor:pointer"><td><b>${esc(c.nom)}</b></td>${cases}</tr>`;
+    let h = '';
+    if (e.quanti.length) h += `<div class="card"><h2>Variables quantitatives</h2><p class="muted small">Clique une ligne pour l'étudier en détail. Les valeurs manquantes sont ignorées.</p><div class="scroll"><table class="tbl"><tr><th>Variable</th><th>Valeurs</th><th>Vides</th><th>Moyenne</th><th>Médiane</th><th>Variance</th><th>Écart-type</th><th>Min</th><th>Max</th><th class="adv">Asymétrie</th><th>Atypiques</th><th>Loi normale ?</th></tr>`
+      + e.quanti.map(c => ligne(c, `<td>${fr(c.n || 0)}</td><td>${fr(c.na)}${vides(c)}</td><td>${nb(c.moyenne)}</td><td>${nb(c.mediane)}</td><td>${nb(c.variance)}</td><td>${nb(c.ecart_type)}</td><td>${nb(c.min)}</td><td>${nb(c.max)}</td><td class="adv">${nb(c.asymetrie)}</td><td>${c.atypiques ?? '—'}</td><td title="${esc(titreShapiro(c))}">${c.normale == null ? '—' : c.normale ? '<span class="pill ok">compatible</span>' : '<span class="pill warn">non</span>'}</td>`)).join('') + '</table></div><p class="muted small" style="margin:10px 0 0">« Loi normale ? » : test de Shapiro-Wilk à 5 %. Avec plusieurs centaines de lignes, il répond « non » pour le moindre écart : regarde aussi l\'histogramme de la variable avant de conclure. « Atypiques » : valeurs au-delà de 1,5 fois l\'écart interquartile (cela ne veut pas dire erreur).</p></div>';
+    if (e.quali.length) h += `<div class="card" style="margin-top:16px"><h2>Variables qualitatives (nominales et ordinales)</h2><div class="scroll"><table class="tbl"><tr><th>Variable</th><th>Type</th><th>Modalités</th><th>Plus fréquente</th><th>Vides</th></tr>`
+      + e.quali.map(c => ligne(c, `<td>${c.ordinale ? 'qualitative ordinale' : 'qualitative nominale'}</td><td>${c.modalites}</td><td>${esc(c.mode)} (${pc(c.mode_pct)})</td><td>${fr(c.na)}${vides(c)}</td>`)).join('') + '</table></div></div>';
+    if (e.dates.length) h += `<div class="card" style="margin-top:16px"><h2>Dates</h2><div class="scroll"><table class="tbl"><tr><th>Variable</th><th>Première</th><th>Dernière</th><th>Vides</th></tr>`
+      + e.dates.map(c => ligne(c, `<td>${c.min}</td><td>${c.max}</td><td>${fr(c.na)}${vides(c)}</td>`)).join('') + '</table></div></div>';
+    if (e.autres.length) h += `<div class="card" style="margin-top:16px"><h2>Non analysées</h2><p class="muted small">Du texte libre ou des identifiants : DST ne les analyse pas encore (${e.autres.map(a => esc(a.nom)).join(', ')}).</p></div>`;
+    $('ensemble').innerHTML = '<div id="exploitEns" style="margin-bottom:10px"></div>' + h;
+    window.DST.exploitation.lot($('exploitEns'), { variables: [...e.quanti.map(c => ({ nom: c.nom, genre: 'quanti' })), ...e.quali.map(c => ({ nom: c.nom, genre: 'quali' })), ...e.dates.map(c => ({ nom: c.nom, genre: 'date' }))] });
+  }
+
+  /* ----------------------------------------------------------------------------- une variable */
+  function listeVar() {
+    $('vlist').innerHTML = liste.map(v => `<button class="item ${courant === v.nom ? 'on' : ''}" data-nom="${esc(v.nom)}" ${v.genre === 'autre' ? 'disabled title="' + esc(v.raison) + '"' : ''}><span style="flex:1"><b>${esc(v.nom)}</b><small>${v.genre === 'autre' ? esc(v.raison) : esc(typeAff(v.type))}</small></span>${v.na_pct > DST.seuilNa ? '<span class="pill warn" title="Plus de ' + DST.seuilNa + ' % de valeurs manquantes">⚠</span>' : ''}</button>`).join('');
+  }
+  const tuile = (v, l, cls) => `<div class="stat ${cls || ''}"><b>${v}</b><span>${l}</span></div>`;
+  const entete = (r, extra) => `<div class="card"><h2 style="margin:0">${esc(r.nom)}</h2><p class="muted small" style="margin:4px 0 0">${esc(typeAff(r.discrete ? 'quantitative discrète' : r.genre === 'quanti' ? 'quantitative continue' : r.type))}${r.ordinale ? ' (ordre connu)' : ''}</p><div class="stats">${tuile(fr(r.n ?? r.resume.n), 'valeurs utilisées')}${tuile(fr(r.na), 'valeurs manquantes (ignorées)', r.na_pct > DST.seuilNa ? 'warn' : '')}${extra || ''}</div></div>`;
+
+  /* Centiles au choix : « 5e centile » = valeur sous laquelle se trouvent 5 % des observations */
+  const ordinal = p => `${String(p).replace('.', ',')}${p === 1 ? 'er' : 'e'} centile`;
+  const noteCentile = p => ({ 0: ' (minimum)', 25: ' (1er quartile)', 50: ' (médiane)', 75: ' (3e quartile)', 100: ' (maximum)' }[p] || '');
+  const centiles = r => `<div class="card" style="margin-top:16px"><h3>Centiles</h3>
+    <p class="muted small">Le 5e centile est la valeur en dessous de laquelle se trouvent 5 % des observations. Choisis ceux qui t'intéressent, séparés par des virgules (entre 0 et 100).</p>
+    <div class="row"><input class="in" id="centilesTxt" value="${esc(centilesTxt)}" style="width:260px" aria-label="Centiles à calculer"><button class="btn" id="centilesBtn">Calculer</button></div>
+    <div class="stats ligne" style="margin-top:12px">${r.centiles.map(c => tuile(nb(c.valeur), ordinal(c.p) + noteCentile(c.p))).join('')}</div></div>`;
+
+  function quanti(r) {
+    const s = r.resume, cv = r.contre_valeur;
+    return entete(r, tuile(nb(s.moyenne), 'moyenne') + tuile(nb(s.mediane), 'médiane'))
+      + `<div class="card" style="margin-top:16px"><h3>Résumé</h3>
+        <b class="small">Position : du plus petit au plus grand</b>
+        <div class="stats ligne" style="margin:6px 0 14px">${tuile(nb(s.min), 'Minimum (Q0)')}${tuile(nb(s.q1), '1er quartile (Q1)')}${tuile(nb(s.mediane), 'Médiane (Q2)')}${tuile(nb(s.q3), '3e quartile (Q3)')}${tuile(nb(s.max), 'Maximum (Q4)')}${tuile(nb(s.iqr), 'Écart interquartile (Q3 − Q1)', 'adv')}</div>
+        <b class="small">Dispersion et forme</b>
+        <div class="stats" style="margin-top:6px">${tuile(nb(s.variance), 'variance') + tuile(nb(s.ecart_type), 'écart-type')}${tuile(nb(s.cv), 'coefficient de variation', 'adv')}${tuile(nb(s.asymetrie), 'asymétrie', 'adv')}${tuile(nb(s.aplatissement), 'aplatissement (excès)', 'adv')}</div></div>`
+      + centiles(r)
+      + `<div class="card" style="margin-top:16px"><h3>À quoi elle ressemble</h3><p class="small">${esc(r.forme)}</p>`
+      + (r.diagramme ? `${reglages('discret')}${barres(ordonner(r.diagramme, true), null, '', r.nom)}<p class="muted small">Variable discrète : une barre par valeur (un histogramme regrouperait des valeurs qui n'existent pas).</p>`
+        : `${reglages('quanti')}${histo(r, { normale })}<label class="small"><input type="checkbox" id="cNormale" ${normale ? 'checked' : ''}> Superposer la courbe d'une loi normale de même moyenne et même écart-type</label>`)
+      + `<h3 style="margin-top:18px">Valeurs atypiques</h3>${boite(r)}<p class="small">${s.atypiques ? `<b>${s.atypiques}</b> valeur(s) au-delà de 1,5 fois l'écart interquartile (cercles rouges). Une valeur atypique n'est pas forcément une erreur : vérifie-la avant de la retirer.` : 'Aucune valeur atypique selon la règle de 1,5 fois l\'écart interquartile.'}</p></div>`
+      + `<div class="card" style="margin-top:16px"><h3>Est-elle normale ?</h3><p class="small">${esc(r.phrase_shapiro)}</p>${r.shapiro && !r.shapiro.constante && !r.shapiro.discrete ? qq(r) : ''}</div>`
+      + `<div class="card" style="margin-top:16px"><h3>La comparer à une valeur</h3><p class="muted small">Par exemple : la moyenne est-elle égale à 100 ? DST choisit le test selon la forme de la distribution.</p><div class="row"><input class="in" id="ref" type="text" inputmode="decimal" placeholder="Valeur de référence" value="${cv ? String(cv.valeur).replace('.', ',') : ''}" style="width:180px"><button class="btn" id="tester">Tester</button></div>`
+      + (cv ? `<p class="small" style="margin-top:12px">${esc(cv.phrase)}</p>${cv.test ? `<p class="small muted adv">${esc(cv.test)} : statistique = ${nb(cv.stat)}${cv.ic ? ` · intervalle de confiance à 95 % de la moyenne : [${nb(cv.ic[0])} ; ${nb(cv.ic[1])}]` : ''}</p>` : ''}${histo(r, { ref: cv.valeur })}` : '') + '</div>';
+  }
+
+  function quali(r) {
+    const tab = `<div class="scroll"><table class="tbl"><tr><th>Modalité</th><th>Effectif</th><th>Fréquence</th>${r.ordinale ? '<th>Effectif cumulé</th><th>Fréquence cumulée</th>' : ''}</tr>`
+      + r.lignes.map(l => `<tr><td>${esc(l.valeur)}</td><td>${fr(l.n)}</td><td>${pc(l.pct)}</td>${r.ordinale ? `<td>${fr(l.cumul_n)}</td><td>${pc(l.cumul)}</td>` : ''}</tr>`).join('') + '</table></div>'
+      + (r.autres ? `<p class="muted small">+ ${fr(r.autres)} valeur(s) dans les autres modalités (seules les ${r.lignes.length} plus fréquentes sont affichées).</p>` : '');
+    const k = r.khi2;
+    return entete(r, tuile(r.modalites, 'modalités') + tuile(esc(r.mode), 'la plus fréquente (' + pc(r.mode_pct) + ')') + (r.ordinale ? tuile(esc(r.mediane), 'modalité médiane') : ''))
+      + `<div class="card" style="margin-top:16px"><h3>Répartition</h3>${tab}</div>`
+      + `<div class="card" style="margin-top:16px"><h3>Les modalités sont-elles équiréparties ?</h3>${k ? `<p class="small">${esc(r.phrase_khi2)}</p>${reglages('quali')}${barres(ordonner(r.lignes), k.attendu, 'effectif attendu', r.nom)}` : '<p class="small muted">Il faut au moins 2 modalités pour tester.</p>'}</div>`;
+  }
+
+  function date(r) {
+    return `<div class="card"><h2 style="margin:0">${esc(r.nom)}</h2><p class="muted small" style="margin:4px 0 0">date</p><div class="stats">${tuile(fr(r.n), 'valeurs utilisées')}${tuile(fr(r.na), 'valeurs manquantes (ignorées)', r.na_pct > DST.seuilNa ? 'warn' : '')}${tuile(r.min, 'première date')}${tuile(r.max, 'dernière date')}${tuile(fr(r.etendue), 'jours entre les deux')}</div></div>`
+      + `<div class="card" style="margin-top:16px"><h3>Nombre de lignes ${esc(r.pas)}</h3>${reglages('date')}${barres(ordonner(r.barres.map(b => ({ valeur: b.valeur, n: b.n })), true), null, '', r.nom)}</div>`;
+  }
+
+  function afficher(r) {
+    $('detail').innerHTML = '<div id="exploitVar" style="margin-bottom:10px"></div>' + (r.genre === 'quanti' ? quanti(r) : r.genre === 'quali' ? quali(r) : date(r));
+    window.DST.exploitation.bouton($('exploitVar'), { type: 'univarie', params: { variable: r.nom, centiles: centilesTxt ? centilesTxt.split(/[;,]/).map(Number).filter(n => !isNaN(n)) : null } });
+    document.querySelectorAll('[data-vue]').forEach(el => {
+      el.onchange = () => { vue[el.dataset.vue] = el.value; window.DST.memo('univarie.vue', vue); afficher(r); };
+    });
+    if ($('centilesBtn')) $('centilesBtn').onclick = () => { centilesTxt = $('centilesTxt').value; window.DST.memo('univarie.centiles', centilesTxt); voir(r.nom, r.contre_valeur ? r.contre_valeur.valeur : undefined); };
+    if ($('cNormale')) $('cNormale').onchange = () => { normale = $('cNormale').checked; afficher(r); };
+    if ($('tester')) $('tester').onclick = () => {
+      const v = parseFloat($('ref').value.replace(',', '.'));
+      if (!isFinite(v)) { note('Écris un nombre pour la valeur de référence.'); return; }
+      voir(r.nom, v);
+    };
+  }
+  async function voir(nom, ref) {
+    courant = nom; listeVar(); note('');
+    try { afficher(await api('/api/univarie/variable?col=' + encodeURIComponent(nom) + (ref != null ? '&ref=' + ref : '') + '&centiles=' + encodeURIComponent(centilesTxt))); }
+    catch (e) { note(e.message); }
+  }
+
+  $('vlist').onclick = e => { const b = e.target.closest('[data-nom]'); if (b) voir(b.dataset.nom); };
+  $('ensemble').onclick = e => { const tr = e.target.closest('[data-voir]'); if (tr) ouvrir(tr.dataset.voir); };
+
+  (async () => {
+    try {
+      await window.DST.reglages;
+      const etat = await api('/api/projet');
+      if (etat.vide) { $('vide').hidden = false; return; }
+      const l = await api('/api/univarie');
+      liste = l.variables;
+      $('plein').hidden = false;
+      $('infoJeu').innerHTML = `<b>${fr(l.lignes)}</b> lignes, <b>${liste.length}</b> variables. Les valeurs manquantes sont ignorées dans toutes les analyses de cette page.${l.partiel ? ' Fichier très gros : seule une partie est analysée.' : ''}`;
+      listeVar();
+      await ensemble();
+    } catch (e) { note(e.message); }
+  })();
+})();
+</script>
+</body>
+</html>

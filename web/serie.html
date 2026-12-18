@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Série temporelle · DST</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="serie" data-title="Série temporelle" data-sub="Une variable au fil du temps : la regarder, la décomposer, essayer de la prévoir.">
+<main>
+  <div id="note"></div>
+  <section id="vide" hidden><div class="card"><h2 id="videTitre">Aucun jeu de données</h2><p class="muted" id="videTexte">Commence par l'<a href="importer.html">Import</a>.</p></div></section>
+  <section id="plein" hidden>
+    <div class="split">
+      <div class="card">
+        <h2>Ta série</h2>
+        <label class="small muted" for="date">Colonne de dates</label>
+        <select class="sel" id="date" style="width:100%"></select>
+        <label class="small muted" for="valeur" style="display:block;margin-top:12px">Variable à suivre</label>
+        <select class="sel" id="valeur" style="width:100%"></select>
+        <label class="small muted" for="pas" style="display:block;margin-top:12px">Une valeur par…</label>
+        <select class="sel" id="pas" style="width:100%"></select>
+        <div id="blocAgreg" style="margin-top:12px"><label class="small muted" for="agregation">S'il y a plusieurs lignes par période, prendre</label>
+          <select class="sel" id="agregation" style="width:100%"></select></div>
+        <div style="margin-top:12px"><label class="small muted" for="test">Périodes gardées pour juger les prévisions</label>
+          <input class="in" id="test" type="number" min="2" placeholder="automatique" style="width:100%"></div>
+        <div style="margin-top:12px"><label class="small muted" for="horizon">Périodes à prévoir</label>
+          <input class="in" id="horizon" type="number" min="1" placeholder="automatique" style="width:100%"></div>
+        <div class="adv" style="margin-top:12px"><label class="small muted" for="saison">Longueur d'une saison (en périodes)</label>
+          <input class="in" id="saison" type="number" min="2" placeholder="selon le pas" style="width:100%">
+          <label class="small" style="display:block;margin-top:8px"><input type="checkbox" id="multi"> Saison qui grandit avec le niveau (multiplicative)</label></div>
+        <button class="btn primary" id="lancer" style="margin-top:14px;width:100%">Analyser la série</button>
+        <p class="small muted" id="raison" style="margin:8px 0 0"></p>
+      </div>
+      <div id="exploit" style="margin:0 0 10px"></div>
+      <div id="resultat"><div class="tip">Choisis la colonne de dates et la variable à suivre. DST range les lignes dans l'ordre du temps, en regroupe plusieurs par période si besoin, puis te montre la série, sa décomposition (tendance, saison, reste), ses autocorrélations et la prévision des périodes à venir, testée d'abord sur la fin de ta série.</div></div>
+    </div>
+  </section>
+</main>
+<script src="layout.js"></script>
+<script src="exploitation.js"></script>
+<script src="graphes.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const { api, post, esc, fr } = window.DST;
+  const { nb, W, G, D, Hh, B, ticks, echelle, axes, cadre } = GRAPHES;
+  const note = (t, cls) => { $('note').innerHTML = t ? `<div class="${cls || 'alert'}">${esc(t)}</div>` : ''; };
+  const CLE = 'serie';
+  let cand = null, res = null, vue = 'serie';
+  const ORANGE = '#e9872c', GRIS = '#586880', VERT = '#3d9b5a';
+
+  /* ----------------------------------------------------------- graphiques */
+  const lisible = e => e.length > 7 && /^\d{4}-\d{2}-\d{2}/.test(e) ? e.slice(0, 10) : e;
+  function lignes(series, etiq, o = {}) {
+    const h = o.h || 240, n = etiq.length;
+    const vals = series.flatMap(s => s.v).concat(o.bande ? o.bande.haut.concat(o.bande.bas) : []).filter(v => v !== null && v !== undefined);
+    if (o.zero) vals.push(0);
+    let a = Math.min(...vals), b = Math.max(...vals); if (a === b) { a -= 1; b += 1; }
+    const marge = (b - a) * .06, sx = i => G + i * (W - G - D) / Math.max(n - 1, 1), sy = echelle(a - marge, b + marge, h - B, Hh);
+    let s = axes(sx, sy, [], ticks(a - marge, b + marge, 4), '', o.ly || '', h);
+    const pas = Math.max(1, Math.round(n / 6));
+    for (let i = 0; i < n; i += pas) s += `<line x1="${sx(i)}" y1="${h - B}" x2="${sx(i)}" y2="${h - B + 4}" stroke="#aaa"/><text x="${sx(i)}" y="${h - B + 17}" text-anchor="middle">${esc(lisible(etiq[i]))}</text>`;
+    if (o.zero) s += `<line x1="${G}" y1="${sy(0)}" x2="${W - D}" y2="${sy(0)}" stroke="#c9c7c0" stroke-dasharray="3 3"/>`;
+    if (o.bande) {
+      const dec = o.bande.decalage, pts = o.bande.haut.map((v, i) => `${sx(dec + i)},${sy(v)}`).concat(o.bande.bas.map((v, i) => `${sx(dec + i)},${sy(v)}`).reverse());
+      s += `<polygon points="${pts.join(' ')}" fill="${ORANGE}" opacity=".16"/>`;
+    }
+    series.forEach(se => {
+      let d = '', ouvert = false;
+      se.v.forEach((v, i) => { if (v === null || v === undefined) { ouvert = false; return; } d += `${ouvert ? 'L' : 'M'}${sx((se.dec || 0) + i).toFixed(1)},${sy(v).toFixed(1)}`; ouvert = true; });
+      s += `<path d="${d}" fill="none" stroke="${se.c}" stroke-width="${se.w || 1.8}" ${se.t ? `stroke-dasharray="${se.t}"` : ''}/>`;
+    });
+    if (o.coupe !== undefined) s += `<line x1="${sx(o.coupe)}" y1="${Hh}" x2="${sx(o.coupe)}" y2="${h - B}" stroke="#9a9a9a" stroke-dasharray="4 3"/>`;
+    return cadre(s, o.titre || 'Série', h);
+  }
+  const legende = l => `<div class="chips" style="margin:4px 0 10px">${l.map(([c, t]) => `<span class="chip"><i style="width:14px;height:3px;background:${c};display:inline-block;border-radius:2px"></i>${esc(t)}</span>`).join('')}</div>`;
+
+  function barresAcf(v, seuil, titre) {
+    const h = 200, n = v.length - 1, sx = i => G + (i + .5) * (W - G - D) / n, sy = echelle(-1, 1, h - B, Hh), l = (W - G - D) / n * .55;
+    let s = axes(i => sx(i - 1), sy, [], [-1, -.5, 0, .5, 1], 'décalage (périodes)', '', h);
+    s += `<line x1="${G}" y1="${sy(seuil)}" x2="${W - D}" y2="${sy(seuil)}" stroke="${GRIS}" stroke-dasharray="4 3"/><line x1="${G}" y1="${sy(-seuil)}" x2="${W - D}" y2="${sy(-seuil)}" stroke="${GRIS}" stroke-dasharray="4 3"/>`;
+    for (let i = 1; i <= n; i++) {
+      const x = v[i] ?? 0, fort = Math.abs(x) > seuil;
+      s += `<rect x="${sx(i - 1) - l / 2}" y="${Math.min(sy(0), sy(x))}" width="${l}" height="${Math.abs(sy(x) - sy(0))}" fill="${fort ? ORANGE : '#d8d6d0'}"/>`;
+      if (i % Math.max(1, Math.round(n / 10)) === 0 || i === 1) s += `<text x="${sx(i - 1)}" y="${h - B + 17}" text-anchor="middle">${i}</text>`;
+    }
+    return cadre(s, titre, h);
+  }
+
+  /* ----------------------------------------------------------- vues */
+  function vueSerie() {
+    const r = res;
+    return `<div class="card"><div class="stats" style="margin-top:0">
+        <div class="stat"><b>${fr(r.n)}</b><span>périodes (${esc(r.debut)} → ${esc(r.fin)})</span></div>
+        <div class="stat"><b>${esc(r.pas)}</b><span>pas de temps</span></div>
+        <div class="stat ${r.vides ? 'warn' : ''}"><b>${fr(r.vides)}</b><span>période(s) sans donnée, comblée(s)</span></div></div>
+      <h3 style="margin-top:16px">${esc(r.valeur)} au fil du temps</h3>${lignes([{ v: r.reel, c: ORANGE }, { v: r.tendance, c: GRIS, t: '5 4', w: 1.5 }], r.etiquettes, { ly: r.valeur, titre: r.valeur })}
+      ${legende([[ORANGE, r.valeur], [GRIS, 'Tendance']])}
+      <p class="small">${r.kendall.p !== null && r.kendall.p < 0.05
+        ? `La série ${r.kendall.tau > 0 ? 'monte' : 'descend'} de façon nette au fil du temps (τ de Kendall = ${fr(r.kendall.tau, 2)}, p ${r.kendall.p < 0.001 ? '< 0,001' : '= ' + fr(r.kendall.p, 3)}).`
+        : 'Aucune tendance nette ne se dégage (test de Kendall).'}
+      ${r.saison ? `Une saison de ${r.saison} périodes est retenue${r.force_saison !== null ? ` ; elle explique environ ${fr(100 * r.force_saison, 0)} % de la variation une fois la tendance retirée` : ''}.` : ''}</p>
+      ${r.avis.map(a => `<div class="tip" style="margin-top:8px">${esc(a)}</div>`).join('')}</div>`;
+  }
+
+  function vueDecomposition() {
+    const r = res;
+    if (!r.saison) return '<div class="card"><p class="small">La décomposition en saison demande au moins deux saisons complètes (ex. 24 mois pour une saison de 12). Ici, seule la tendance est tracée dans l\'onglet « Série ».</p></div>';
+    return `<div class="card"><h3>Décomposition ${r.multiplicatif ? 'multiplicative' : 'additive'}</h3>
+      <p class="small">La série est séparée en trois couches : une <b>tendance</b> (la direction de fond), une <b>saison</b> (ce qui se répète à chaque cycle de ${r.saison} périodes) et un <b>reste</b> (ce qui n'est expliqué ni par l'une ni par l'autre). Plus le reste est petit et sans structure, mieux la série est comprise.</p>
+      ${lignes([{ v: r.tendance, c: GRIS }], r.etiquettes, { h: 200, titre: 'Tendance' })}
+      ${lignes([{ v: r.saisonnalite.slice(0, Math.min(r.n, r.saison * 2)), c: ORANGE }], r.etiquettes.slice(0, Math.min(r.n, r.saison * 2)), { h: 200, titre: 'Saison (deux cycles)', zero: !r.multiplicatif })}
+      ${lignes([{ v: r.reste, c: VERT }], r.etiquettes, { h: 200, titre: 'Reste', zero: !r.multiplicatif })}</div>`;
+  }
+
+  function vueAcf() {
+    const r = res;
+    return `<div class="card"><h3 data-aide="autocorrelation">Autocorrélation</h3>
+      <p class="small">Chaque barre mesure à quel point la série ressemble à elle-même décalée de 1, 2, 3… périodes. Les pointillés délimitent ce que le hasard produit seul : une barre orange les dépasse, donc il y a un lien réel avec le passé.</p>
+      ${barresAcf(r.acf, r.seuil_acf, 'Autocorrélation')}
+      <h3 style="margin-top:16px">Autocorrélation partielle</h3>
+      <p class="small">Même idée, mais en retirant l'effet des décalages intermédiaires : elle montre le lien « direct » avec chaque période passée.</p>
+      ${barresAcf(r.pacf, r.seuil_acf, 'Autocorrélation partielle')}
+      <p class="muted small">Des autocorrélations fortes et lentes à décroître signalent une tendance ; des pics réguliers (par exemple tous les ${r.saison || 12} décalages) signalent une saison.</p></div>`;
+  }
+
+  /* Quel modèle sert à prévoir l'avenir : le meilleur sur la période de test, ou celui que l'utilisateur choisit */
+  let choix = null, toutes = false, tabPrev = true, corps = null;
+  const COULEURS = [VERT, GRIS, '#9b6bd6', '#5b6fd6', '#c0392b', '#2f8f9d'];
+  function vuePrevision() {
+    const r = res, t = r.test, p = r.prevision, deb = r.n - t.n;
+    const ids = Object.keys(p.modeles), id = p.modeles[choix] ? choix : (p.modeles[r.meilleur] ? r.meilleur : ids[0]), m = p.modeles[id];
+    const classes = t.modeles.filter(x => p.modeles[x.id]);
+    const choisi = t.modeles.find(x => x.id === id), naif = t.modeles.find(x => x.id === 'naif');
+    const ligne = x => `<tr class="${x.id === id ? 'sel' : ''}" data-modele="${x.id}" style="cursor:pointer" title="Clique pour prévoir l'avenir avec ce modèle"><td>${x.id === r.meilleur ? '★ ' : ''}${esc(x.nom)}${x.id === id ? ' <span class="pill ok">utilisé pour l\'avenir</span>' : ''}<div class="muted small">${esc(x.detail)}</div></td><td>${nb(x.mae)}</td><td>${nb(x.rmse)}</td><td>${x.mape === null ? '—' : nb(x.mape) + ' %'}</td><td>${x.mase === null ? '—' : nb(x.mase)}</td></tr>`;
+    const historique = r.reel.slice(Math.max(0, r.n - 3 * Math.max(t.n, p.horizon)));
+    const dec = r.n - historique.length;
+    const etiq = r.etiquettes.slice(dec).concat(p.etiquettes);
+    const autres = toutes ? ids.filter(k => k !== id) : [];
+    const traces = [{ v: historique, c: ORANGE }, ...autres.map((k, i) => ({ v: p.modeles[k].valeurs, dec: historique.length, c: COULEURS[(i + 1) % COULEURS.length], w: 1.2, t: '4 3' })), { v: m.valeurs, dec: historique.length, c: VERT, w: 2.4 }];
+    return `<div class="card"><h3>Prévoir les ${p.horizon} prochaines périodes</h3>
+      <p class="small">DST ré-ajuste le modèle sur <b>toute</b> ta série, puis la prolonge dans le futur, au-delà de ta dernière date (${esc(r.fin)}). Par défaut, c'est le modèle qui a le mieux prévu la période de test (★), mais tu peux en choisir un autre : choisir un modèle moins bon sur le test peut avoir du sens si tu connais ta série (une saison qui compte pour toi, une tendance attendue).</p>
+      <div class="row" style="gap:14px;margin:8px 0"><label class="small">Modèle utilisé <select class="sel" id="modeleChoisi">${classes.map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${x.id === r.meilleur ? '★ ' : ''}${esc(x.nom)}</option>`).join('')}</select></label>
+        <label class="small"><input type="checkbox" id="toutes" ${toutes ? 'checked' : ''}> Superposer les autres modèles (pointillés)</label></div>
+      <p class="small">Modèle : <b>${esc(m.nom)}</b> ${m.detail ? `(${esc(m.detail)})` : ''}. La zone orange est un intervalle approximatif à 95 % ; il s'élargit avec l'horizon, car l'incertitude s'accumule.</p>
+      ${lignes(traces, etiq, { titre: 'Prévision de ' + r.valeur, bande: { haut: m.haut, bas: m.bas, decalage: historique.length }, coupe: historique.length - 0.5, ly: r.valeur })}
+      ${toutes ? legende([[ORANGE, 'Réalité'], [VERT, m.nom], ...autres.map((k, i) => [COULEURS[(i + 1) % COULEURS.length], p.modeles[k].nom])]) : ''}
+      <details id="detPrev" ${tabPrev ? 'open' : ''}><summary class="small"><b>Tableau des prévisions</b> (${p.horizon} périodes, clique pour réduire ou ouvrir)</summary><div class="scroll"><table class="tbl"><tr><th>Période</th><th>Prévision</th><th>Entre</th><th>et</th></tr>${p.etiquettes.map((e, i) => `<tr><td>${esc(lisible(e))}</td><td><b>${nb(m.valeurs[i])}</b></td><td>${nb(m.bas[i])}</td><td>${nb(m.haut[i])}</td></tr>`).join('')}</table></div></details>
+      <p class="muted small">Une prévision prolonge ce que la série a fait : elle ne peut pas anticiper un événement qu'elle n'a jamais connu (crise, nouvelle règle…). Pour changer le nombre de périodes prévues, modifie « Périodes à prévoir » à gauche puis relance l'analyse.</p></div>
+      <div class="card" style="margin-top:16px"><h3>Ces prévisions sont-elles fiables ? Le test sur le passé</h3>
+      <p class="small">Pour juger les modèles, les ${t.n} dernières périodes de ta série (après le trait pointillé) ont été <b>cachées</b> aux modèles, puis prévues et comparées à ce qui s'est réellement passé. Ce test ne sert qu'à les comparer : la prévision de l'avenir ci-dessus utilise toute la série. Les modèles sont classés selon l'erreur quadratique moyenne (RMSE). Le <b>MASE</b> compare à la prévision naïve : sous 1, le modèle fait mieux qu'elle.</p>
+      ${lignes([{ v: r.reel.slice(dec), c: ORANGE }, { v: choisi.prevu, dec: deb - dec, c: VERT, w: 2.2 }, ...(naif && naif !== choisi ? [{ v: naif.prevu, dec: deb - dec, c: GRIS, t: '4 3', w: 1.5 }] : [])], r.etiquettes.slice(dec), { titre: 'Test sur la fin de la série : ' + r.valeur, coupe: deb - dec - 0.5, ly: r.valeur })}
+      ${legende([[ORANGE, 'Réalité'], [VERT, choisi.nom], ...(naif !== choisi ? [[GRIS, 'Naïf']] : [])])}
+      <div class="scroll"><table class="tbl"><tr><th style="min-width:230px">Modèle (clique une ligne pour prévoir avec lui)</th><th>Erreur absolue moy. (MAE)</th><th>RMSE</th><th>Erreur en %</th><th>MASE</th></tr>${t.modeles.map(ligne).join('')}</table></div>
+      <p class="muted small">Un seul découpage dans le temps : le classement peut changer avec une autre période de test. Aucun modèle n'est « le bon » en soi.</p></div>`;
+  }
+
+  const VUES = { serie: ['Série', vueSerie], decomp: ['Décomposition', vueDecomposition], acf: ['Autocorrélation', vueAcf], prev: ['Prévoir l\'avenir', vuePrevision] };
+  function afficher() {
+    if (!res) return;
+    window.DST.exploitation.bouton($('exploit'), { type: 'serie', params: corps });
+    if (!VUES[vue]) vue = 'serie';
+    $('resultat').innerHTML = `<div class="tabs" id="tabs">${Object.keys(VUES).map(k => `<button data-t="${k}" class="${k === vue ? 'on' : ''}">${VUES[k][0]}</button>`).join('')}</div><div style="margin-top:12px">${VUES[vue][1]()}</div>`;
+  }
+  $('resultat').onclick = e => {
+    const ligne = e.target.closest('[data-modele]');
+    if (ligne) { choix = ligne.dataset.modele; afficher(); return; }
+    const b = e.target.closest('[data-t]'); if (b) { vue = b.dataset.t; window.DST.memo(CLE, { ...reglages(), vue, lance: true }); afficher(); }
+  };
+  $('resultat').addEventListener('toggle', e => { if (e.target.id === 'detPrev') tabPrev = e.target.open; }, true);
+  $('resultat').onchange = e => {
+    if (e.target.id === 'modeleChoisi') { choix = e.target.value; afficher(); }
+    if (e.target.id === 'toutes') { toutes = e.target.checked; afficher(); }
+  };
+
+  /* ----------------------------------------------------------- commandes */
+  const reglages = () => ({ date: $('date').value, valeur: $('valeur').value, pas: $('pas').value, agregation: $('agregation').value,
+    test: $('test').value, horizon: $('horizon').value, saison: $('saison').value, multi: $('multi').checked });
+  const num = v => v.trim() ? Number(v) : null;
+  async function lancer() {
+    note(''); $('lancer').disabled = true; $('raison').textContent = 'Calcul en cours…';
+    const r = reglages();
+    try {
+      corps = { date: r.date, valeur: r.valeur, pas: r.pas === 'auto' ? null : r.pas, agregation: r.agregation,
+        test: num(r.test), horizon: num(r.horizon), saison: num(r.saison), multiplicatif: r.multi };
+      res = await post('/api/serie', corps);
+      choix = res.meilleur; window.DST.memo(CLE, { ...r, vue, lance: true }); afficher();
+    } catch (e) { note(e.message); }
+    $('lancer').disabled = false; $('raison').textContent = '';
+  }
+  $('lancer').onclick = lancer;
+
+  (async () => {
+    try {
+      const etat = await api('/api/projet');
+      if (etat.vide) { $('vide').hidden = false; return; }
+      cand = await api('/api/serie/candidats');
+      if (!cand.dates.length || !cand.valeurs.length) {
+        $('vide').hidden = false; $('videTitre').textContent = 'Il manque une colonne de dates ou une variable quantitative';
+        $('videTexte').innerHTML = 'Une série temporelle a besoin d\'une colonne de type <b>date</b> et d\'une variable <b>quantitative</b>. Vérifie les types dans l\'<a href="importer.html">Import</a>.';
+        return;
+      }
+      $('date').innerHTML = cand.dates.map(d => `<option>${esc(d.nom)}</option>`).join('');
+      $('valeur').innerHTML = cand.valeurs.map(v => `<option>${esc(v.nom)}</option>`).join('');
+      $('pas').innerHTML = '<option value="auto">Automatique (selon l\'écart entre les dates)</option>' + cand.pas.map(p => `<option>${esc(p)}</option>`).join('');
+      $('agregation').innerHTML = cand.agregations.map(a => `<option>${esc(a)}</option>`).join('');
+      $('plein').hidden = false;
+      const m = window.DST.memo(CLE);
+      if (m && cand.dates.some(d => d.nom === m.date) && cand.valeurs.some(v => v.nom === m.valeur)) {
+        ['date', 'valeur', 'pas', 'agregation', 'test', 'horizon', 'saison'].forEach(k => { if (m[k] !== undefined) $(k).value = m[k]; });
+        $('multi').checked = !!m.multi; vue = m.vue || 'serie';
+        if (m.lance) await lancer();
+      }
+    } catch (e) { note(e.message); }
+  })();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+{
+ "temporaire": true,
+ "etapes": [
+  {
+   "id": "01-projet",
+   "titre": "1. Ton espace : le projet et le menu",
+   "texte": "Tout commence par un <b>projet</b> : il regroupe ton jeu de données et tout ce que tu en fais. Le menu de gauche suit le chemin d'une donnée : <b>Données → Analyse → Exploitation</b>.",
+   "image": "guide/01-projet.png",
+   "legende": [
+    "Ton projet actuel. Clique dessus pour en changer ou en créer un.",
+    "Le menu est classé par étapes : on commence par les Données.",
+    "Mode simple / avancé : le mode simple cache les réglages techniques."
+   ]
+  },
+  {
+   "id": "02-import",
+   "titre": "2. Importer un fichier",
+   "texte": "Dépose ton fichier (CSV, Excel…) dans la zone prévue, ou charge un jeu d'exemple pour essayer. DST lit le fichier, devine le type de chaque colonne et ne l'envoie nulle part : tout reste sur ton ordinateur.",
+   "image": "guide/02-import.png",
+   "legende": [
+    "Glisse ton fichier ici, ou clique pour le choisir.",
+    "Pas de fichier sous la main ? Charge le jeu d'exemple."
+   ]
+  },
+  {
+   "id": "03-types",
+   "titre": "3. Contrôler les types des colonnes",
+   "texte": "Après l'import, DST propose un <b>type</b> pour chaque colonne (nombre, catégorie, date, texte…). Vérifie-les : c'est de là que dépend le choix des tests et des graphiques.",
+   "image": "guide/03-types.png",
+   "legende": [
+    "Le résumé de ton fichier : lignes, colonnes, taille.",
+    "Le type deviné pour chaque colonne. Tu peux le corriger."
+   ]
+  },
+  {
+   "id": "04-verification",
+   "titre": "4. Vérifier et nettoyer",
+   "texte": "Avant d'analyser, regarde si les données sont propres : valeurs manquantes, valeurs extrêmes, doublons. Chaque correction est enregistrée comme une étape que tu peux annuler ou rejouer.",
+   "image": "guide/04-verification.png",
+   "legende": [
+    "Un onglet par type de problème.",
+    "Le jeu de données utilisé : ton fichier d'origine n'est jamais modifié."
+   ]
+  },
+  {
+   "id": "05-univariee",
+   "titre": "5. Regarder une variable (Univariée)",
+   "texte": "Choisis une variable : DST décrit sa distribution, vérifie sa normalité et propose des graphiques. Le bouton <b>« Ajouter au code R »</b> garde ce que tu viens de faire pour l'exploitation.",
+   "image": "guide/05-univariee.png",
+   "legende": [
+    "« Vue d'ensemble » pour toutes les variables, « Une variable » pour le détail.",
+    "La liste des variables : clique pour changer."
+   ]
+  },
+  {
+   "id": "06-bivariee",
+   "titre": "6. Relier deux variables (Bivariée)",
+   "texte": "Choisis deux variables : DST détermine leurs types, choisit le test adapté (et te dit pourquoi), puis affiche le résultat, un graphique et la taille de l'effet. Les <b>Tests multiples</b> (sous Bivariée) corrigent les p-values quand tu compares beaucoup de paires.",
+   "image": "guide/06-bivariee.png",
+   "legende": [
+    "Première variable.",
+    "Deuxième variable.",
+    "Le test choisi, son résultat et sa lecture en français."
+   ]
+  },
+  {
+   "id": "07-modele",
+   "titre": "7. Construire un modèle",
+   "texte": "Dans « Modèles », choisis une famille (régression, classification, clustering). On crée un modèle, on choisit la variable à prédire (la <b>cible</b>) et les variables explicatives, puis on l'entraîne. Chaque essai est gardé dans l'historique pour comparer.",
+   "image": "guide/07-modele.png",
+   "legende": [
+    "La variable à prédire (la cible).",
+    "Les variables qui servent à prédire : tu peux en décocher."
+   ]
+  },
+  {
+   "id": "08-exploitation",
+   "titre": "8. Exploiter : le code R",
+   "texte": "Tout ce que tu as ajouté est assemblé en un <b>code R reproductible</b> (R Markdown). Copie-le ou télécharge-le pour le rejouer dans R. DST n'exécute pas ce code lui-même : relis-le et teste-le.",
+   "image": "guide/08-exploitation.png",
+   "legende": [
+    "Le format : script R, R Markdown ou projet complet.",
+    "Le nombre d'analyses ajoutées : plus bas, tu peux les réordonner, les retirer, puis copier ou télécharger le code."
+   ]
+  }
+ ]
+}

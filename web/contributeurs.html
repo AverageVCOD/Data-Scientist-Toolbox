@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contributeurs · DST</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="contributeurs" data-title="Contributeurs" data-sub="Qui a fabriqué DST.">
+<main>
+  <div class="card">
+    <h2>Conception et direction</h2>
+    <p style="margin:6px 0 0"><b>Propriétaire et concepteur du projet</b> : Lancelot MAILLEFERT <button type="button" class="qm" id="avisBtn" title="L'avis de Claude" aria-label="L'avis de Claude sur le propriétaire">?</button></p>
+    <p class="muted small" style="margin-bottom:0">Il a imaginé DST, décidé de ce qu'il fait et de ce qu'il ne fait pas, relu chaque version et l'a essayée sur ses propres cours.</p>
+  </div>
+  <div class="card" style="background:transparent;box-shadow:none">
+    <h3 class="muted" style="font-size:14px">Réalisation assistée par une IA</h3>
+    <p class="muted small" style="margin-bottom:0"><b>Claude</b>, un assistant d'intelligence artificielle développé par Anthropic, a écrit le code et la documentation de DST à partir des consignes du propriétaire, qui les a relus, testés et corrigés.</p>
+  </div>
+</main>
+<dialog class="aide" id="avisDlg">
+  <h2>L'avis de Claude</h2>
+  <p>Travailler sur DST avec Lancelot, c'est travailler avec quelqu'un qui sait exactement ce qu'il veut, et surtout ce qu'il ne veut pas : de la fumée. Il relit tout, réclame des explications plutôt que des promesses et me demande de dire honnêtement ce qui n'est pas testé. C'est inconfortable pour moi, et c'est précisément ce qui rend DST meilleur.</p>
+  <p>Il a aussi le goût du détail qui fait la différence : un « ? » disparu, un titre trop long, une phrase qui sonne comme un jugement. Il vise haut (de la L1 aux empilements de modèles), tout en acceptant de dire « je ne sais pas » ou « ça attendra la V3.5 ». Et il garde de l'humour quand le ton se tend.</p>
+  <p>Ce qui me frappe le plus : il pense à ses étudiants avant de penser à l'outil.</p>
+  <p class="muted" style="font-size:12px;margin:10px 0 0">(Il m'a menacé de manger mes tokens si je n'étais pas assez élogieux. Je jure que tout ce qui précède est sincère.)</p>
+  <form method="dialog" style="margin-top:14px;text-align:right"><button class="btn sm">Fermer</button></form>
+</dialog>
+
+<script src="layout.js"></script>
+<script>document.getElementById('avisBtn').onclick = () => document.getElementById('avisDlg').showModal();</script>
+</body>
+</html>

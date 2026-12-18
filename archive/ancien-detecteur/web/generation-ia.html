@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Textes IA · DST</title><script>try{document.documentElement.dataset.theme=localStorage.getItem('dst.theme')||'night'}catch(e){}</script><link rel="stylesheet" href="style.css">
+<style>
+.segbar{display:flex;height:14px;border-radius:8px;overflow:hidden;background:var(--card2);border:1px solid var(--line);margin:6px 0 4px}
+.segbar i{display:block;height:100%;transition:width .2s}
+.meth{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card2);margin-bottom:10px;transition:.15s}
+.meth.on{border-color:var(--acc)}
+.meth.off .mrange{opacity:.4}
+.meth .dotc{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.mrange{display:flex;align-items:center;gap:10px;margin-top:8px}.mrange input{flex:1}.mrange b{min-width:48px;text-align:right}
+.dist{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:12px;align-items:start;margin-top:8px}
+.dist>b{color:var(--mut);text-transform:uppercase;font-size:11px;letter-spacing:.04em;padding-top:3px}
+.dist .cl{display:flex;flex-wrap:wrap;gap:4px}.dist .cl span{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:2px 7px}
+.lenbars{display:flex;gap:4px;align-items:flex-end;height:54px;margin:8px 0 4px}
+.lenbars div{flex:1;text-align:center;font-size:10px;color:var(--mut)}.lenbars i{display:block;background:var(--grad);border-radius:4px 4px 0 0;margin-bottom:2px;opacity:.85}
+table.mx{font-size:12px;width:100%}table.mx th,table.mx td{padding:5px 6px;white-space:nowrap;text-align:right;border-bottom:1px solid var(--line)}table.mx th:first-child,table.mx td:first-child{text-align:left}
+table.mx th{color:var(--mut);font-weight:600}
+.cfrow{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px}.cfrow>span:first-child{min-width:110px}.cfrow .bar{flex:1}.cfrow b{min-width:52px;text-align:right}
+.ok{color:var(--pos,#34d399)}.ko{color:var(--warn)}
+.mrow{display:grid;grid-template-columns:auto minmax(130px,1.4fr) repeat(3,minmax(0,.8fr)) minmax(0,1fr);gap:8px 10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;background:var(--card2);font-size:13px}
+.mrow.on{border-color:var(--acc)}.mrow.big{opacity:.55}
+.mrow small{display:block;color:var(--mut);font-size:11px}.mrow b.k{font-size:14px}
+.mrow .qb{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:3px}.mrow .qb i{display:block;height:100%;background:var(--grad)}
+.fam{margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:700}
+.kpihead{display:grid;grid-template-columns:auto minmax(130px,1.4fr) repeat(3,minmax(0,.8fr)) minmax(0,1fr);gap:10px;font-size:11px;color:var(--mut);padding:0 10px;text-transform:uppercase;letter-spacing:.04em}
+@media(max-width:700px){.mrow,.kpihead{grid-template-columns:auto 1fr 1fr}.kpihead{display:none}}
+pre.prompt{white-space:pre-wrap;font-size:12px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0 0;font-family:ui-monospace,Consolas,monospace}
+.mshare{display:flex;align-items:center;gap:8px}.mshare input{flex:1}.mshare b{min-width:44px;text-align:right}
+.cols2{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}.mrow>*,.kpihead>*{min-width:0}.mrow .qb{min-width:40px}.stat b{font-size:18px}
+.tabpane{display:none}.tabpane.on{display:block}
+</style></head>
+<body data-page="ia" data-title="3 · Textes IA" data-sub="Script generereDataIA : fait écrire des textes par des modèles locaux sur le GPU, d'après l'analyse des textes humains">
+<main>
+  <div class="tip"><b>Idée simple :</b> l'étape 2 a mesuré à quoi ressemblent les textes humains (types, tons, longueurs…). Ici, des IA <i>locales</i> (tournant sur ton instance, rien n'est envoyé à un service externe) reçoivent des consignes calquées sur cette analyse : le détecteur apprend le <i>style</i>, pas le sujet.</div>
+  <div class="grid cols2">
+    <section>
+      <div class="tabs" id="tabs"><button data-t="1" class="on">① Modèles</button><button data-t="2">② Méthodes</button><button data-t="3">③ Quantité &amp; récapitulatif</button></div>
+
+      <div class="tabpane on" id="p1">
+        <div class="card" style="margin-bottom:16px">
+          <h2>Qui écrit ?</h2>
+          <div class="sub small" style="margin-bottom:8px">Coche un ou plusieurs modèles. Les chiffres sont des <b>estimations</b> pour ta machine (profil modifiable sur l'accueil) ; le bouton « Mesurer » les remplacera par des mesures réelles sur ton instance.</div>
+          <div class="row" style="margin-bottom:8px"><button class="btn sm" id="bBench" data-gate="gpu" data-need="env,ollama">⏱ Mesurer sur ma machine</button><span class="small muted" id="benchInfo">Estimations théoriques</span><span class="sp"></span>
+            <label class="small adv" style="display:flex;gap:6px;align-items:center">Précision <select id="prec" style="width:auto"><option value="auto">Automatique</option><option value="2">16 bits</option><option value="1">8 bits</option><option value="0.5">4 bits</option></select></label></div>
+          <div class="kpihead"><span style="width:20px"></span><span>Modèle</span><span>Jetons / s</span><span>Textes / min</span><span>Mémoire GPU</span><span>Qualité (indicatif)</span></div>
+          <div id="cat"></div>
+          <div class="hint" style="margin-top:8px">Qualité : <b>1</b> ≈ quelques millions de paramètres, <b>10</b> ≈ les meilleurs modèles grand public. C'est un indice <b>éditorial</b>, pas un classement officiel : aucun classement public ne mesure l'écriture de textes de type forum ou blog. Le « benchmark rapide » le remplacera par des mesures sur tes données (conformité aux consignes, écart de longueur, répétitions, recopie).</div>
+        </div>
+        <div class="card">
+          <h2>Récapitulatif des modèles choisis</h2>
+          <div id="mixBox"></div>
+          <div id="mrecap" class="small"></div>
+        </div>
+      </div>
+
+      <div class="tabpane" id="p2">
+        <div class="card" style="margin-bottom:16px">
+          <h2>Comment écrivent-ils ? Les méthodes</h2>
+          <div class="sub small" style="margin-bottom:10px">Mélanger plusieurs méthodes rend le détecteur plus solide. Les parts font toujours 100 % : en bouger une rééquilibre les autres.</div>
+          <div id="meths"></div>
+          <div class="segbar" id="segbar"></div><div class="legend small muted" id="segLeg"></div>
+          <div class="hint" id="pairNote" style="margin-top:8px"></div>
+        </div>
+        <div class="card adv"><h2>Réglages avancés</h2>
+          <div class="sub small" style="margin-bottom:8px">Température et échantillonnage conseillés par modèle (valeurs des fiches officielles, à reconfirmer au moment du script). La méthode libre est plus créative, mais la température n'est jamais poussée au-dessus de 1,0 ; les petits modèles (&lt; 2 Md de paramètres) sont plafonnés à 0,8. Le « mode réflexion » de Qwen est désactivé pour la génération.</div>
+          <div id="samp"></div>
+          <div class="field" style="margin-top:10px"><label>Textes sources par combinaison</label><input type="number" value="3" disabled style="max-width:90px"><div class="hint">Fixé à 3. Les 3 sources viennent du même découpage (entraînement / validation / test) pour éviter toute fuite.</div></div>
+          <div class="field"><label class="switch"><input type="checkbox" id="mixType"><span></span>Mélanger les types entre les 3 sources</label><div class="hint">Par défaut les 3 textes sont du même type (forum, blog…).</div></div>
+          <div class="field"><label>Taille de lot</label><input type="number" value="16" style="max-width:90px"></div>
+        </div>
+      </div>
+
+      <div class="tabpane" id="p3">
+        <div class="card" style="margin-bottom:16px">
+          <h2>Que doivent-ils écrire ?</h2>
+          <div class="field"><label>Langue</label><select id="lang"></select></div>
+          <div class="field"><label class="switch"><input type="checkbox" id="follow" checked><span></span><b>Suivre la répartition des textes humains</b></label>
+            <div class="hint">Les consignes reprennent les proportions mesurées à l'étape 2. Ajouter un type ou un ton là-bas l'ajoute ici automatiquement.</div></div>
+          <div id="followBox"></div>
+          <div id="manualBox" style="display:none"><div class="field"><label>Types de textes à générer</label><div class="row" id="types"></div></div></div>
+          <div class="field" style="margin-top:12px"><label class="switch"><input type="checkbox" id="lenOn" checked><span></span><b>Respecter la longueur des textes humains</b></label>
+            <div class="hint">Si l'IA écrit toujours plus court (ou plus long) que les humains, le détecteur apprendrait la longueur au lieu du style.</div><div id="lenBox"></div></div>
+          <details class="adv" style="margin-top:12px"><summary class="muted small" style="cursor:pointer">Découpage entraînement / validation / test (règle fixe par identifiant)</summary>
+            <div class="grid g2" style="margin:8px 0 0"><div class="field"><label>Part d'entraînement : <b id="splitV">70</b> %</label><input type="range" id="splitTr" min="50" max="90" value="70"></div><div class="field"><label>Graine</label><input type="number" id="splitSeed" value="42"></div></div>
+            <div class="hint" id="splitHint">Le reste est partagé à parts égales entre validation et test. Réglable tant qu'aucun texte IA n'a été généré ; ensuite verrouillé, car chaque texte IA est rangé selon cette règle. La préparation des données (page 4) l'applique à l'identique.</div></details>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <h2>Combien de textes ?</h2>
+          <div class="sub small" style="margin-bottom:10px">Les textes humains se mesurent en Go, les textes IA en <b>nombre de textes</b>. On part donc du nombre de textes humains.</div>
+          <div class="field"><label>Quantité</label><select id="qty"><option value="ratio">Autant que de textes humains × un ratio (recommandé)</option><option value="custom">Un nombre précis de textes</option></select></div>
+          <div class="field" id="ratioBox"><label>Ratio : <b id="ratioV">1,2</b> × <span class="muted small">(1,2 laisse une marge pour le nettoyage)</span></label><input type="range" id="ratio" min="0.2" max="2" step="0.1" value="1.2"></div>
+          <div class="field"><label>Taille maximale du texte IA</label><select id="maxSize"><option value="0">Aucune limite</option><option value="50">50 Mo</option><option value="100">100 Mo</option><option value="500">500 Mo</option><option value="1000">1 Go</option><option value="5000">5 Go</option><option value="10000">10 Go</option></select><div class="hint">Plafonne le volume généré (50 Mo suffit pour tester sur un processeur).</div></div>
+          <div class="field" id="qtyBox" style="display:none"><label>Nombre de textes IA</label><input type="number" id="qtyN" min="100" step="1000" value="200000"></div>
+          <div class="sub small" id="qtyInfo"></div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <h2>Jeu de test supplémentaire : IA humanisée</h2>
+          <div class="sub small" style="margin-bottom:8px">Des textes IA retravaillés pour ressembler à un humain. Ils alimentent le scénario « IA reformulée » de la page 6.</div>
+          <label class="switch" style="margin-bottom:10px"><input type="checkbox" id="humOn"><span></span><b>Produire aussi ce jeu</b></label>
+          <div id="humBox" style="display:none"><div class="field"><label>Nombre de textes humanisés</label><input type="number" id="humN" min="100" step="1000" value="10000"></div>
+            <label class="switch"><input type="checkbox" id="humTest" checked><span></span>Réservé au test, jamais utilisé à l'entraînement <span class="pill ok">recommandé</span></label><div class="hint" id="humHint"></div></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">Récapitulatif avant lancement</h3>
+          <div id="recap" class="small muted"></div>
+          <div class="row" style="margin-top:12px"><button class="btn primary" id="go" data-gate="gpu" data-need="env,ollama,models">▶ Lancer la génération</button><button class="btn danger" id="btnStop" disabled>■ Arrêter</button></div>
+          <div id="problems"></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="card" style="margin-bottom:16px">
+        <h2>Suivi en direct</h2>
+        <div class="grid g3" style="margin-bottom:12px">
+          <div class="stat"><small>Textes générés</small><b id="sN">0</b><em id="sTarget">—</em></div>
+          <div class="stat"><small>Vitesse</small><b id="sT">—</b><em>jetons / seconde</em></div>
+          <div class="stat"><small>Mémoire GPU</small><b id="vr">—</b><em id="vrTot">sur 16 Go</em></div>
+        </div>
+        <div class="bar" id="pb" style="margin-bottom:14px"><i></i></div>
+        <h3>Par modèle</h3><div id="perGen" style="margin-bottom:12px"></div>
+        <h3>Par méthode</h3><div id="perMeth" style="margin-bottom:12px"></div>
+        <div class="log" id="log">En attente…
+</div>
+      </div>
+      <div class="card" style="margin-bottom:16px"><h2>Dernier texte généré</h2>
+        <div class="sample"><b id="who">—</b><span id="txt">Lance la génération pour voir apparaître les textes ici.</span></div></div>
+      <div class="card" id="conf" style="display:none">
+        <h2>Vérification de conformité (ré-annotation)</h2>
+        <div class="sub small" style="margin-bottom:10px">Les textes IA sont ré-étiquetés avec la même grille que les textes humains, pour vérifier que la consigne a été suivie.</div>
+        <div class="tip" style="margin-bottom:12px" id="confRule"></div>
+        <h3>Consigne demandée vs étiquette détectée</h3><div id="confAxes"></div>
+        <h3 style="margin-top:12px">Longueur des textes IA</h3><div id="confGap"></div>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="store.js"></script><script src="layout.js"></script><script src="api.js"></script>
+<script>
+const V=DST,CORPUS_N=2400000,KO_PER_TEXT=4.2;
+const $=id=>document.getElementById(id);
+const G=V.gen;G.split=G.split||{train:70,seed:42};G.models=G.models||{};G.prec=G.prec||'auto';G.meths=G.meths||null;
+const nf=(n,d)=>UI.fr(n,d),cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+const dur=s=>{const m=Math.round(s/60);return m<60?`${Math.max(1,m)} min`:m<2880?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`:`${Math.round(m/1440)} jours`};
+const prec=()=>$('prec').value==='auto'?'auto':+$('prec').value;
+$('prec').value=String(G.prec);
+const bench=(V.conn.bench=V.conn.bench||{});   /* mesures réelles : id → facteur (vitesse mesurée / estimée) */
+const save=()=>{V.gen=G;V.save()};
+
+/* ---------- Méthodes ---------- */
+const METHS=[
+ {id:'m1',short:'Continuer',name:'Continuer un début de texte humain',desc:"On donne les premières phrases d'un vrai texte humain ; l'IA écrit la suite.",pf:1.15,pair:true,col:'var(--acc)',on:true,share:30},
+ {id:'m2',short:'Sujet guidé',name:"Écrire à partir d'un sujet guidé par l'analyse",desc:"On décrit le type, le ton et le thème (tirés de l'étape 2) ; l'IA invente un texte entier.",pf:1.1,col:'var(--acc2)',on:true,share:30},
+ {id:'m3',short:'Réécrire',name:'Réécrire un texte humain',desc:"L'IA reformule un texte humain avec ses propres mots : même fond, style différent.",pf:1.9,pair:true,col:'var(--warn)',on:false,share:0},
+ {id:'m4',short:'Combi. guidée',name:'Combinaison de 3, guidée',desc:"3 textes humains servent d'inspiration ; l'IA écrit un nouveau texte d'un type, d'un thème et d'un ton imposés (venus de l'étape 2).",pf:1.5,col:'#34d399',on:true,share:20,
+  prompt:"Tu es un rédacteur. Voici trois textes écrits par des personnes réelles ; ils servent uniquement d'inspiration pour le style et les idées.\n<texte_1>…</texte_1>\n<texte_2>…</texte_2>\n<texte_3>…</texte_3>\nÉcris un NOUVEAU texte de type « {type} », d'environ {nb_mots} mots, sur le thème « {thème} », avec un ton {ton}.\nRègles : ne recopie aucune phrase des trois textes, ne les cite pas, pas de titre ni de commentaire. Réponds uniquement par le texte, en {langue}."},
+ {id:'m5',short:'Combi. libre',name:'Combinaison de 3, libre',desc:"Mêmes 3 textes, mais l'IA choisit librement type, thème et ton. Seul le nombre de mots est imposé.",pf:1.5,col:'#f472b6',on:true,share:20,
+  prompt:"Tu es un rédacteur. Voici trois textes écrits par des personnes réelles ; ils servent uniquement d'inspiration pour le style et les idées.\n<texte_1>…</texte_1>\n<texte_2>…</texte_2>\n<texte_3>…</texte_3>\nÉcris un NOUVEAU texte d'environ {nb_mots} mots qui pourrait appartenir au même genre d'écrits. Choisis librement le type, le thème et le ton.\nRègles : ne recopie aucune phrase des trois textes, ne les cite pas, pas de titre ni de commentaire. Réponds uniquement par le texte, en {langue}."}
+];
+if(G.meths)METHS.forEach(m=>{const s=G.meths[m.id];if(s){m.on=s.on;m.share=s.share}});
+const saveM=()=>{G.meths={};METHS.forEach(m=>G.meths[m.id]={on:m.on,share:m.share});save()};
+const activeM=()=>METHS.filter(m=>m.on);
+
+/* ---------- Partage lié (générique) ---------- */
+function distribute(list,total,weights){const s=weights.reduce((a,b)=>a+b,0),raw=weights.map(w=>s?w/s*total:total/list.length),fl=raw.map(Math.floor);let left=total-fl.reduce((a,b)=>a+b,0);raw.map((r,i)=>[r-fl[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0){fl[i]++;left--}});return fl}
+const selIds=()=>Object.keys(G.models);
+function setShareM(id,v){const ids=selIds();if(ids.length===1){G.models[id]=100;return}v=Math.max(0,Math.min(100,Math.round(v)));const o=ids.filter(i=>i!==id),f=distribute(o,100-v,o.map(i=>G.models[i]));o.forEach((i,k)=>G.models[i]=f[k]);G.models[id]=v}
+function equalM(){const ids=selIds(),f=distribute(ids,100,ids.map(()=>1));ids.forEach((i,k)=>G.models[i]=f[k])}
+function speedM(){const ids=selIds(),f=distribute(ids,100,ids.map(i=>V.llmTpm(V.llm(i),prec(),V.LEN.mean,avgPf())));ids.forEach((i,k)=>G.models[i]=f[k])}
+function setShareMeth(id,v){const a=activeM(),me=a.find(m=>m.id===id);if(a.length===1){me.share=100;return}v=Math.max(0,Math.min(100,Math.round(v)));const o=a.filter(m=>m.id!==id),f=distribute(o,100-v,o.map(m=>m.share));o.forEach((m,k)=>m.share=f[k]);me.share=v}
+function toggleMeth(id,on){const m=METHS.find(x=>x.id===id),before=activeM().filter(x=>x.id!==id);m.on=on;if(on){if(!before.length)m.share=100;else{m.share=0;setShareMeth(id,Math.round(100/(before.length+1)))}}else{m.share=0;const a=activeM();if(a.length){const f=distribute(a,100,a.map(x=>x.share));a.forEach((x,k)=>x.share=f[k])}}}
+const avgPf=()=>{const a=activeM();return a.length?a.reduce((s,m)=>s+m.share/100*m.pf,0)||1.2:1.2}
+const plan=m=>V.llmPlan(m,prec()),fit=m=>plan(m).mode!=='no';
+
+/* ---------- Onglet 1 : catalogue ---------- */
+function rowKpi(m){const f=bench[m.id]||1,p=plan(m);return{tps:p.tps*f,tpm:V.llmTpm(m,prec(),V.LEN.mean,avgPf())*f,vram:p.vram+p.ram,q:V.llmQuality(m),p}}
+function drawCat(){
+  const fams=['qwen','gemma','autre','petit'];
+  $('cat').innerHTML=fams.map(f=>{const L=V.LLMS.filter(m=>m.fam===f);if(!L.length)return'';
+    return `<div class="fam">${V.FAMLAB[f]}</div>`+L.map(m=>{const k=rowKpi(m),ok=fit(m),on=m.id in G.models;
+      const ml=V.MODE_LAB[k.p.mode];
+      return `<label class="mrow ${on?'on':''} ${ok?'':'big'}"><input type="checkbox" data-m="${m.id}" ${on?'checked':''} ${ok?'':'disabled'}>
+        <span><b>${m.name}</b>${m.moe?' <span class="pill">MoE</span>':''}<small>${m.grp||''}${m.access?' · '+m.access:''}</small></span>
+        <span><b class="k">${k.p.tps?nf(k.tps,k.tps<20?1:0):'—'}</b><small>jetons/s</small></span><span><b class="k">${k.p.tps?nf(k.tpm,k.tpm<10?1:0):'—'}</b><small>textes/min</small></span>
+        <span><b class="k" style="${ok?'':'color:var(--neg)'}">${nf(k.vram,1)} Go</b><small>${m.moe?`${m.total} Md (${m.active} actifs)`:m.total+' Md'} · ${V.PRECL[k.p.prec]}</small><span class="pill ${ml[1]}" style="margin-top:3px">${ml[0]}</span></span>
+        <span><b class="k">${nf(k.q,1)} / 10</b><div class="qb"><i style="width:${k.q*10}%"></i></div></span></label>`}).join('')}).join('');
+}
+$('cat').onchange=e=>{const id=e.target.dataset.m;if(!id)return;if(e.target.checked){G.models[id]=0;equalM()}else{delete G.models[id];if(selIds().length)equalM()}save();drawCat();drawMix();validate()};
+$('prec').onchange=()=>{G.prec=prec();Object.keys(G.models).forEach(i=>{if(!fit(V.llm(i)))delete G.models[i]});if(selIds().length)equalM();save();drawCat();drawMix();validate()};
+function drawMix(){
+  const ids=selIds(),mb=$('mixBox');
+  if(!ids.length){mb.innerHTML='<div class="alert" style="margin:0 0 8px">Aucun modèle coché : choisis-en au moins un dans la liste ci-dessus.</div>';$('mrecap').innerHTML='';return}
+  mb.innerHTML=(ids.length>1?`<div class="row" style="margin-bottom:8px"><b>Répartition des textes</b><span class="sp"></span><button class="btn sm" id="bEq">égale</button><button class="btn sm" id="bSp">proportionnelle à la vitesse</button></div>`:'')+
+   ids.map(i=>{const m=V.llm(i);return `<div class="mshare"><span style="min-width:150px;font-size:13px">${m.name}</span><input type="range" data-sh="${i}" min="0" max="100" value="${G.models[i]}" ${ids.length>1?'':'disabled'}><b>${G.models[i]} %</b></div>`}).join('')+`<div class="segbar">${ids.map((i,k)=>`<i style="width:${G.models[i]}%;background:hsl(${(k*67+230)%360} 70% 60%)"></i>`).join('')}</div>`;
+  if($('bEq'))$('bEq').onclick=()=>{equalM();save();drawMix();validate()};if($('bSp'))$('bSp').onclick=()=>{speedM();save();drawMix();validate()};
+  mb.querySelectorAll('[data-sh]').forEach(r=>r.oninput=()=>{setShareM(r.dataset.sh,+r.value);mb.querySelectorAll('[data-sh]').forEach(x=>{x.value=G.models[x.dataset.sh];x.nextElementSibling.textContent=G.models[x.dataset.sh]+' %'});mb.querySelector('.segbar').innerHTML=ids.map((i,k)=>`<i style="width:${G.models[i]}%;background:hsl(${(k*67+230)%360} 70% 60%)"></i>`).join('');save();validate()});
+  const L=ids.map(i=>V.llm(i)),sh=ids.map(i=>G.models[i]/100);
+  const secPerText=L.reduce((s,m,k)=>s+sh[k]*60/V.llmTpm(m,prec(),V.LEN.mean,avgPf())/(bench[m.id]||1),0),tpm=60/secPerText;
+  const q=L.reduce((s,m,k)=>s+sh[k]*V.llmQuality(m),0),peak=Math.max(...L.map(m=>plan(m).vram)),slow=L.filter(m=>['cpu','mixte'].includes(plan(m).mode));
+  const fams=[...new Set(L.map(m=>m.fam==='petit'?'autre':m.fam))],lowShare=L.reduce((s,m,k)=>s+(V.llmQuality(m)<4?sh[k]:0),0);
+  const warn=[];
+  if(L.length===1)warn.push("Un seul modèle : le détecteur risque d'apprendre la signature de ce modèle plutôt que celle « des IA ». Ajoute au moins un autre modèle.");
+  else if(fams.length===1)warn.push(`Une seule famille (${V.FAMLAB[L[0].fam]}) : les modèles d'une même famille écrivent de façon proche. Mélange au moins deux familles.`);
+  if(lowShare>.3)warn.push(`${Math.round(lowShare*100)} % des textes viendraient de modèles de qualité &lt; 4 : textes peu naturels, le détecteur apprendrait à repérer des IA faibles, pas les bonnes.`);
+  if(slow.length)warn.push(`${slow.map(m=>m.name).join(', ')} ne tien${slow.length>1?'nent':'t'} pas entièrement dans la VRAM (${V.hw().vram} Go) : génération ${slow.some(m=>plan(m).mode==='cpu')?'sur le processeur, très lente':'partiellement sur la RAM, plus lente'}. Réserve-les à de petites quantités ou à un test.`);
+  if(L.some(m=>m.think))warn.push("Certains modèles ont un mode « réflexion » : il sera désactivé pour la génération.");
+  $('mrecap').innerHTML=`<div class="grid g3" style="margin:10px 0"><div class="stat"><small>Débit mélangé</small><b>${nf(tpm)}</b><em>textes / minute</em></div><div class="stat"><small>Qualité moyenne</small><b>${nf(q,1)} / 10</b><em>indicatif, pondérée</em></div><div class="stat"><small>Mémoire GPU max</small><b>${nf(peak,1)} Go</b><em>sur ${V.hw().vram} Go · chargés l'un après l'autre</em></div></div>
+   <div class="small muted">${L.length} modèle${L.length>1?'s':''} · ${fams.map(f=>V.FAMLAB[f]||f).join(', ')} · textes de ${V.LEN.mean} mots en moyenne (analyse de l'étape 2)</div>${warn.map(w=>`<div class="alert" style="margin-top:8px">${w}</div>`).join('')}`;
+}
+$('bBench').onclick=async()=>{
+  const ids=selIds().filter(i=>(V.conn.dl||[]).includes(i));
+  if(!ids.length){UI.toast('Aucun modèle coché n\'est encore téléchargé (Accueil → Installation).');return}
+  $('bBench').disabled=true;$('benchInfo').textContent='Mesure en cours…';
+  try{
+    const j=await API.run('bench',{modeles:ids.map(i=>i+'='+V.conn.dlNames[i])});
+    for(;;){await new Promise(r=>setTimeout(r,2000));
+      try{const st=(await API.state('bench')).all||{},n=Object.values(st.items||{}).filter(x=>x.status==='done').length;$('benchInfo').textContent=`Mesure ${n}/${ids.length}…`}catch(e){}
+      const s=await API.job(j.id);if(s.status!=='running'){if(s.status!=='done')throw new Error('La mesure a échoué (voir les journaux sur l\'instance).');break}}
+    const st=(await API.state('bench')).all||{};
+    ids.forEach(i=>{const it=(st.items||{})[i],m=V.llm(i);if(it&&it.tps){const e=V.llmPlan(m,prec()).tps;if(e>0)bench[i]=it.tps/e}});
+    V.save();drawCat();drawMix();
+    $('benchInfo').innerHTML='✓ Vitesse mesurée sur ta machine : '+ids.map(i=>{const it=(st.items||{})[i];return UI.esc(V.llm(i).name)+' '+(it&&it.tps?UI.fr(it.tps,1)+' jetons/s':'—')}).join(' · ');
+  }catch(err){UI.toast(err.message);$('benchInfo').textContent='Estimations théoriques'}
+  $('bBench').disabled=false};
+
+/* ---------- Onglet 2 ---------- */
+function drawMeths(){
+  const a=activeM();
+  $('meths').innerHTML=METHS.map(m=>`<div class="meth ${m.on?'on':'off'}"><label class="switch"><input type="checkbox" data-mt="${m.id}" ${m.on?'checked':''}><span></span><span class="dotc" style="background:${m.col}"></span><b>${m.name}</b></label>
+    <div class="small muted" style="margin-top:6px">${m.desc}${m.pair?' <span class="pill">crée des paires</span>':''}${m.prompt?' <span class="pill">copie vérifiée au nettoyage</span>':''}</div>
+    ${m.prompt?`<details style="margin-top:6px"><summary class="small" style="cursor:pointer">Voir la consigne envoyée à l'IA</summary><pre class="prompt">${m.prompt.replace(/</g,'&lt;')}</pre></details>`:''}
+    <div class="mrange"><input type="range" data-sh="${m.id}" min="0" max="100" value="${m.share}" ${m.on&&a.length>1?'':'disabled'}><b>${m.on?m.share:0} %</b></div></div>`).join('');
+  legend();
+  const pairs=a.filter(m=>m.pair&&m.share>0);
+  $('pairNote').innerHTML=(pairs.length?`ℹ️ « ${pairs.map(m=>m.short).join(' » et « ')} » créent des <b>paires</b> (texte humain source + texte IA) : au découpage, une paire reste du même côté.<br>`:'')+(a.some(m=>m.prompt)?`ℹ️ Les combinaisons de 3 piochent leurs sources dans le <b>même découpage</b> (entraînement, validation ou test), attribué aux textes humains avant la génération : aucune fuite vers le test.`:'');
+  drawSamp();
+}
+function legend(){const a=activeM();$('segbar').innerHTML=a.map(m=>`<i style="width:${m.share}%;background:${m.col}"></i>`).join('');$('segLeg').innerHTML=a.map(m=>`<span><i style="background:${m.col}"></i>${m.short} ${m.share} %</span>`).join(' ')}
+$('meths').onchange=e=>{const id=e.target.dataset.mt;if(id){toggleMeth(id,e.target.checked);saveM();drawMeths();drawMix();validate()}};
+$('meths').oninput=e=>{const id=e.target.dataset.sh;if(!id)return;setShareMeth(id,+e.target.value);METHS.forEach(m=>{const r=$('meths').querySelector(`[data-sh="${m.id}"]`);if(r){r.value=m.share;r.nextElementSibling.textContent=(m.on?m.share:0)+' %'}});legend();saveM();validate()};
+function drawSamp(){const ids=selIds();$('samp').innerHTML=ids.length?`<div style="overflow:auto"><table class="mx"><tr><th>Modèle</th><th>Guidée (température)</th><th>Libre (température)</th><th>top-p</th><th>top-k</th></tr>${ids.map(i=>{const m=V.llm(i),g=V.llmSampling(m,false),f=V.llmSampling(m,true);return `<tr><td>${m.name}</td><td>${g.temp}</td><td>${f.temp}</td><td>${f.top_p}</td><td>${f.top_k}</td></tr>`}).join('')}</table></div>`:'<div class="hint">Coche d\'abord des modèles (onglet ①).</div>'}
+
+/* ---------- Onglet 3 ---------- */
+lang.innerHTML=V.LANGS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('');lang.value=G.lang||'fr';V.curLang=lang.value;
+/* Nombre de textes humains : valeur réelle lue sur l'instance (sinon estimée à partir de la taille des fichiers) */
+const humanP=()=>(V.pipe[lang.value]||{}).human||{};
+const koPerText=()=>{const h=humanP();return h.n&&h.bytes?h.bytes/h.n/1000:KO_PER_TEXT};
+const humanN=()=>{const h=humanP();return h.n?+h.n:h.bytes?Math.round(h.bytes/(KO_PER_TEXT*1000)):0};
+const capBytes=()=>+maxSize.value*1e6;                        // plafond de taille (0 = aucun)
+const target=()=>{const t=qty.value==='ratio'?Math.round(humanN()*(+ratio.value)):Math.max(0,+qtyN.value||0);
+  return capBytes()?Math.min(t,Math.floor(capBytes()/(koPerText()*1000))):t};
+const humTarget=()=>humOn.checked?Math.max(0,+humN.value||0):0;
+const annotDone=()=>((V.pipe[lang.value]||{}).annot||{p:0}).p>=100;
+ratio.value=G.ratio||1.2;ratioV.textContent=(+ratio.value).toFixed(1).replace('.',',');
+function drawFollow(){const on=follow.checked;followBox.style.display=on?'':'none';manualBox.style.display=on?'none':'';
+  if(on){const axes=V.axes.filter(a=>a.on);followBox.innerHTML=`<div class="small muted">Répartition mesurée sur les textes humains${annotDone()?'':' — <span class="ko">analyse non terminée pour cette langue</span>'} :</div><div class="dist">${axes.map(a=>{const d=V.humanDist(a.id);return `<b>${a.label}</b><div class="cl">${a.classes.map(c=>`<span>${c} <b style="color:var(--ink)">${Math.round(d[c]*100)} %</b></span>`).join('')}</div>`}).join('')}</div>`}}
+function drawSplit(){const done=!!(V.pipe[lang.value]&&V.pipe[lang.value].ia&&V.pipe[lang.value].ia.p>0);
+  splitTr.value=G.split.train;splitV.textContent=G.split.train;splitSeed.value=G.split.seed;splitTr.disabled=splitSeed.disabled=done;
+  splitHint.style.color=done?'var(--warn)':'';if(done)splitHint.textContent='Verrouillé : des textes IA existent déjà pour cette langue, rangés selon cette règle. Pour la changer, supprime d\'abord les textes IA (menu Données).'}
+splitTr.oninput=()=>{G.split.train=+splitTr.value;splitV.textContent=splitTr.value;save()};splitSeed.onchange=()=>{G.split.seed=Math.max(0,Math.floor(+splitSeed.value||42));save()};
+window.addEventListener('dst:pipe',()=>drawSplit());
+function drawLen(){const L=V.LEN,mx=Math.max(...L.share),real=!!(V.rep()&&V.rep().len&&V.rep().len.share);lenBox.innerHTML=lenOn.checked&&!real?'<div class="hint">La répartition réelle des longueurs apparaît après l\'annotation (page 2).</div>':lenOn.checked?`<div class="lenbars">${L.share.map((s,i)=>`<div><i style="height:${Math.round(s/mx*40)}px"></i>${Math.round(s*100)} %<br>${L.bins[i]}</div>`).join('')}</div><div class="hint">Moyenne ${L.mean} mots · médiane ${L.median} mots. Chaque texte IA reçoit une longueur cible tirée de cette distribution (le nombre de mots est donné dans toutes les consignes, y compris la libre).</div>`:'<div class="hint" style="color:var(--warn)">Désactivé : longueurs libres (risque de raccourci pour le détecteur).</div>'}
+types.innerHTML=V.axis('type').classes.map((t,i)=>`<label class="chip"><input type="checkbox" value="${t}" ${i<3?'checked':''}>${cap(t)}</label>`).join('');
+follow.onchange=()=>{drawFollow();validate()};lenOn.onchange=()=>{drawLen();validate()};types.onchange=validate;lang.onchange=()=>{G.lang=lang.value;save();drawFollow();drawSplit();validate()};
+ratio.oninput=()=>{ratioV.textContent=(+ratio.value).toFixed(1).replace('.',',');G.ratio=+ratio.value;save();validate()};
+maxSize.onchange=()=>{try{localStorage.setItem('dst.ia.maxsize',maxSize.value)}catch(e){}validate()};try{maxSize.value=localStorage.getItem('dst.ia.maxsize')||'0'}catch(e){}
+window.addEventListener('dst:pipe',()=>{validate();showStock()});
+/* Compteur « Textes générés » : ce qui existe déjà sur l'instance pour cette langue (hors travail en cours) */
+function showStock(){if(running)return;const s=((V.pipe[$('lang').value]||{}).ia)||{};
+  sN.textContent=s.n?nf(s.n):(s.p>=100?'déjà fait':'0');sTarget.textContent=s.p>=100?'déjà sur l\'instance'+(s.d?' · '+s.d.split(' · ')[0]:''):'—'}
+$('lang').addEventListener('change',()=>{V.curLang=$('lang').value;showStock();drawLen()});setTimeout(showStock,0);
+qty.onchange=()=>{ratioBox.style.display=qty.value==='ratio'?'':'none';qtyBox.style.display=qty.value==='custom'?'':'none';validate()};qtyN.oninput=validate;
+humOn.onchange=()=>{humBox.style.display=humOn.checked?'':'none';validate()};humN.oninput=validate;humTest.onchange=validate;
+
+function calc(){const ids=selIds(),T=target(),H=humTarget();let secs=0;ids.forEach(i=>{const m=V.llm(i);secs+=(T+H)*G.models[i]/100*60/(V.llmTpm(m,prec(),V.LEN.mean,avgPf())*(bench[i]||1))});return{ids,T,H,secs}}
+function validate(){
+  const p=[],{ids,T,H,secs}=calc();
+  if(!ids.length)p.push('choisis au moins un modèle (onglet ①)');
+  if(!activeM().length)p.push('choisis au moins une méthode (onglet ②)');
+  if(follow.checked&&!annotDone())p.push(`fais d'abord l'analyse des textes humains (<a href="annotation.html" style="color:inherit;text-decoration:underline">étape 2</a>) ou désactive « Suivre la répartition »`);
+  if(!follow.checked&&!types.querySelector('input:checked'))p.push('choisis au moins un type de texte');
+  ids.forEach(i=>{if(!(V.conn.dl||[]).includes(i))p.push(`${V.llm(i).name} n'est pas encore téléchargé (Accueil → Installation)`)});
+  if(!Object.keys(V.gen.annot||{}).length)p.push("choisis d'abord les annotateurs (étape 2) : ils vérifient la conformité des textes");
+  else Object.values(V.gen.annot).forEach(i=>{if(!(V.conn.dl||[]).includes(i))p.push(`l'annotateur ${V.llm(i)?V.llm(i).name:i} n'est pas encore téléchargé`)});
+  if(humOn.checked&&ids.length<2)p.push("l'IA humanisée demande un 2e modèle (un autre modèle réécrit les textes)");
+  if(qty.value==='ratio'&&humanN()===0)p.push("récupère d'abord les textes humains de cette langue (étape 1)");
+  if(qty.value==='custom'&&T<100)p.push('indique au moins 100 textes');
+  if(humOn.checked&&H<100)p.push('indique au moins 100 textes humanisés');
+  problems.innerHTML=p.length?`<div class="alert">Pour pouvoir lancer :<ul>${p.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'';
+  qtyInfo.innerHTML=`≈ <b style="color:var(--ink)">${nf(T)}</b> textes IA${qty.value==='ratio'?` (${nf(humanN())} humains × ${ratioV.textContent})`:''} · environ ${nf(T*koPerText()/1e6,1)} Go de texte.`;
+  humHint.textContent=humTest.checked?"Ces textes ne serviront qu'à l'examen final.":"Attention : s'ils servent aussi à l'entraînement, le test « IA reformulée » devient trop facile.";
+  const am=activeM();
+  if(ids.length&&am.length){
+    const L=ids.map(i=>V.llm(i)),rows=am.map(m=>`<tr><td>${m.short} <span class="muted">${m.share} %</span></td>${ids.map(i=>`<td>${nf(T*m.share/100*G.models[i]/100)}</td>`).join('')}<td><b>${nf(T*m.share/100)}</b></td></tr>`).join('');
+    const hum=H?`<tr><td>IA humanisée (test)</td>${ids.map(i=>`<td>${nf(H*G.models[i]/100)}</td>`).join('')}<td><b>${nf(H)}</b></td></tr>`:'';
+    const cost=secs/3600*(V.conn.eurHour||0);
+    recap.innerHTML=`<div style="overflow:auto"><table class="mx"><tr><th>Méthode</th>${L.map(m=>`<th>${m.name.replace(/ · /,' ')} ${G.models[m.id]} %</th>`).join('')}<th>Total</th></tr>${rows}${hum}</table></div>
+     <div style="margin-top:8px">${nf(T+H)} textes en ${lang.options[lang.selectedIndex].text.toLowerCase()} · ${follow.checked?'répartition calquée sur les humains':'types choisis à la main'}${lenOn.checked?' · longueurs calquées':''}<br>Durée estimée : ≈ <b style="color:var(--ink)">${dur(secs)}</b>${secs>86400?' <span style="color:var(--warn)">(long : baisse le ratio ou retire un gros modèle)</span>':''}<br>Coût estimé : ≈ <b style="color:var(--ink)">${nf(cost,0)} €</b> <span class="muted">(${nf(V.conn.eurHour,2)} €/h, tarif modifiable sur l'accueil)</span>${V.conn.autoSleep?'<br>🌙 Mise en veille automatique activée à la fin.':''}</div>`;
+  }else recap.textContent='Choisis au moins un modèle et une méthode.';
+  go.disabled=p.length>0||running;return p.length===0;
+}
+
+/* ---------- Onglets ---------- */
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));[1,2,3].forEach(n=>$('p'+n).classList.toggle('on',n==b.dataset.t))};
+
+/* ---------- Suivi réel de la génération (job « ia » sur l'instance) ---------- */
+let running=false,jobId=null,pollOn=false;
+function drawLive(T,H,st){const ids=selIds(),all=T+H,am=activeM(),per=(st&&st.per)||{};
+  const cG={},cM={};Object.keys(per).forEach(k=>{const [g,m]=k.split('|');cG[g]=(cG[g]||0)+per[k].done;cM[m]=(cM[m]||0)+per[k].done});
+  perGen.innerHTML=ids.map(i=>{const c=cG[i]||0,tg=T*G.models[i]/100;return `<div class="field" style="margin-bottom:8px"><div class="row small"><b>${V.llm(i).name}</b><span class="sp"></span><span class="muted">${nf(c)} / ${nf(tg)} (${G.models[i]} %)</span></div><div class="bar"><i style="width:${tg?Math.min(100,c/tg*100):0}%"></i></div></div>`}).join('');
+  const rows=am.map(m=>({n:m.short,k:m.id,tg:T*m.share/100,s:m.share+' %'}));
+  perMeth.innerHTML=rows.map(r=>{const c=cM[r.k]||0;return `<div class="field" style="margin-bottom:8px"><div class="row small"><b>${r.n}</b><span class="sp"></span><span class="muted">${nf(c)} / ${nf(r.tg)} ${r.s?'('+r.s+')':''}</span></div><div class="bar"><i style="width:${r.tg?Math.min(100,c/r.tg*100):0}%"></i></div></div>`}).join('')}
+function buildPlan(){
+  const ids=selIds(),{T,H}=calc(),ax=V.axes.filter(x=>x.on),an=V.gen.annot||{};
+  const sm=(m,f)=>{const s=V.llmSampling(m,f);return {temperature:s.temp,top_p:s.top_p,top_k:s.top_k}};
+  const hum=ids.length>1?ids[ids.length-1]:null;
+  const annotators=Object.keys(an).map(f=>({family:f,name:V.conn.dlNames[an[f]]})).filter(x=>x.name);
+  const methods={};activeM().forEach(m=>methods[m.id]=m.share);
+  return {total:T,seed:42,split:{train:G.split.train,seed:G.split.seed},length:$('lenOn').checked,mix_type:$('mixType').checked,axes:ax.map(x=>({id:x.id,label:x.label,classes:x.classes})),
+    models:ids.map(i=>{const m=V.llm(i);return {id:i,name:V.conn.dlNames[i],family:m.fam,share:G.models[i]/100,samp:{guided:sm(m,false),free:sm(m,true)}}}),
+    methods,annotators,conformite:300,
+    types:follow.checked?null:[...types.querySelectorAll('input:checked')].map(c=>c.value),
+    humanise:H&&hum?{n:H,model:V.conn.dlNames[hum],model_id:hum}:null}}
+async function follow_(id){
+  if(pollOn)return;pollOn=true;jobId=id;running=true;go.disabled=true;btnStop.disabled=false;UI.gpuStart('Génération des textes IA');let o=0;
+  try{for(;;){
+    const [all,job,lg]=await Promise.all([API.state('ia'),API.job(id),API.log(id,o)]);
+    const st=all[lang.value]||{};o=lg.offset;lg.text.split('\n').filter(Boolean).forEach(l=>UI.log(log,l.replace(/^\[[\d:]+\] /,'')));
+    const {T,H}=calc();sN.textContent=nf(st.done||0);sTarget.textContent=`sur ${nf(st.total||T+H)}`+(st.phase==='humanisation'?' · humanisation':st.phase==='conformite'?' · vérification':'');
+    UI.bar(pb,st.pct||0);sT.textContent=st.speed?nf(st.speed,1):'—';drawLive(T,H,st);
+    if(st.last){who.textContent=`${st.last.generator} · ${lang.value} · ${st.last.method}`;txt.textContent=st.last.text}
+    if(job.status!=='running'){
+      if(job.status==='done'&&st.status==='done'){UI.toast('Génération enregistrée ✓');showConf(st.report)}
+      else if(st.status==='stopped')UI.toast('Arrêté : la reprise continuera où il s\'est arrêté.');
+      else UI.toast('Échec : '+(st.error||'voir le journal'));break}
+    await new Promise(r=>setTimeout(r,1500))}
+  }catch(err){UI.toast(err.message)}
+  pollOn=false;running=false;UI.gpuEnd();btnStop.disabled=true;await API.syncPipe();validate()}
+go.onclick=async()=>{
+  if(!validate())return;log.textContent='';conf.style.display='none';running=true;go.disabled=true;
+  try{const plan=buildPlan();
+    const j=await API.run('ia',{langue:lang.value,plan:JSON.stringify(plan)});
+    follow_(j.id)}catch(err){UI.toast(err.message);running=false;validate()}};
+btnStop.onclick=async()=>{if(jobId)try{await API.stop(jobId);UI.toast('Arrêt demandé…')}catch(e){UI.toast(e.message)}};
+API.active('ia').then(j=>{if(j)follow_(j.id)});
+
+/* ---------- Conformité : résultats réels (ré-annotation d'un échantillon) ---------- */
+function showConf(R){
+  if(!R)return;conf.style.display='';
+  const ids=selIds(),hasQ=ids.some(i=>V.llm(i).fam==='qwen');
+  confRule.innerHTML=`<b>Règle d'annotation :</b> Qwen annote tous les textes <u>sauf les siens</u>${hasQ?'':' (aucun texte Qwen ici)'}, que Gemma annote. Ainsi aucun modèle ne juge son propre style. Annotateurs utilisés : ${(R.annotators||[]).map(UI.esc).join(', ')||'—'}.`;
+  const rows=V.axes.filter(x=>x.on&&R.matrix&&R.matrix[x.id]).map(x=>{let ok=0,n=0;const M=R.matrix[x.id];Object.keys(M).forEach(q=>Object.keys(M[q]).forEach(d=>{n+=M[q][d];if(q===d)ok+=M[q][d]}));const v=n?ok/n*100:0,bad=v<90;
+    return `<div class="cfrow"><span>${x.label}</span><div class="bar"><i style="width:${v}%;${bad?'background:var(--warn)':''}"></i></div><b class="${bad?'ko':'ok'}">${nf(v,1)} %</b></div>`});
+  confAxes.innerHTML=(rows.join('')||'<div class="muted small">Pas de texte à comparer (méthode libre seule).</div>')+`<div class="hint">Part des textes dont l'étiquette détectée correspond à la consigne, sur ${nf(R.n||0)} vérifications. Sous 90 % : consigne mal suivie. La méthode libre n'a pas de consigne : ses étiquettes viennent directement de l'annotateur.</div>`;
+  const hm=V.LEN.mean;confGap.innerHTML=Object.keys(R.words||{}).map(m=>{const w=R.words[m],d=hm?Math.abs(w-hm)/hm*100:0,bad=d>25,mm=METHS.find(x=>x.id===m);
+    return `<div class="cfrow"><span>${mm?mm.short:m}</span><div class="bar"><i style="width:${Math.min(100,w/Math.max(w,hm,1)*100)}%;${bad?'background:var(--warn)':''}"></i></div><b class="${bad?'ko':'ok'}">${nf(w)} mots</b></div>`}).join('')+`<div class="hint">Longueur moyenne des textes IA par méthode, à comparer aux ${nf(hm)} mots des textes humains. Un écart de plus de 25 % est signalé.</div>`}
+API.state('ia').then(a=>{const s=a[lang.value];if(s&&s.status==='done'&&s.report)showConf(s.report)}).catch(()=>{});
+
+/* démarrage : sélection par défaut propre si le stockage est vide ou inconnu */
+Object.keys(G.models).forEach(i=>{if(!V.llm(i))delete G.models[i]});
+$('vrTot').textContent='sur '+V.hw().vram+' Go';
+drawCat();drawMix();drawMeths();drawFollow();drawLen();drawSplit();drawLive(0,0);validate();
+</script>
+</body></html>

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CAH · DST</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="cah" data-title="CAH : un arbre de groupes" data-sub="Sans cible à prédire : DST fusionne pas à pas les lignes les plus proches, dessine l'arbre des fusions, puis le coupe en groupes.">
+<main>
+  <div id="note"></div>
+  <section id="vide" hidden><div class="card"><h2 id="videTitre">Aucun jeu de données</h2><p class="muted" id="videTexte">Commence par l'<a href="importer.html">Import</a>.</p></div></section>
+
+  <section id="plein" hidden>
+    <div class="split">
+      <div class="card">
+        <h2>Quelles variables ?</h2>
+        <p class="muted small">Des nombres seulement. Elles sont centrées et réduites : aucune ne domine à cause de son unité. Les lignes où une valeur manque sont ignorées.</p>
+        <div class="row" style="margin:8px 0"><button class="btn sm" id="tout">Tout cocher</button><button class="btn sm" id="rien">Tout décocher</button></div>
+        <div class="vlist" id="vars"></div>
+        <label class="small muted" for="lien" style="display:block;margin-top:14px">Façon de mesurer la distance entre deux groupes</label>
+        <select class="sel" id="lien" style="width:100%"></select>
+        <div class="adv" style="margin-top:14px"><label class="small muted" for="k">Nombre de groupes (vide : DST le choisit avec la silhouette)</label>
+          <input class="in" id="k" type="text" inputmode="numeric" placeholder="automatique" style="width:100%"></div>
+        <button class="btn primary" id="lancer" style="margin-top:14px;width:100%">Construire l'arbre</button>
+        <p class="small muted" id="raison" style="margin:8px 0 0"></p>
+      </div>
+      <div id="exploit" style="margin:0 0 10px"></div>
+      <div id="resultat"><div class="tip">Coche les variables qui décrivent tes lignes, choisis la façon de fusionner (Ward convient à la plupart des cas), puis lance. La CAH est limitée à <span id="limite"></span> lignes : au-delà, le calcul devient trop lourd.</div></div>
+    </div>
+  </section>
+</main>
+<script src="layout.js"></script>
+<script src="exploitation.js"></script>
+<script src="graphes.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const { api, post, esc, fr } = window.DST;
+  const { nb, W, G, D, Hh, B, ticks, echelle, axes, cadre } = GRAPHES;
+  const PAL = ['#e9872c', '#586880', '#3d9b5a', '#9b6bd6', '#c0392b', '#2c9ab5', '#b58a2c', '#7a7a7a', '#d65b9b', '#6b8e23'];
+  const CLE = 'cah.vue';
+  let cand = null, res = null, vue = (window.DST.memo(CLE) || {}).vue || 'resume';
+  const note = (t, cls) => { $('note').innerHTML = t ? `<div class="${cls || 'alert'}">${esc(t)}</div>` : ''; };
+  const choisies = () => [...document.querySelectorAll('#vars input:checked')].map(i => i.dataset.v);
+  const nomG = i => 'Groupe ' + (i + 1);
+  const pastille = i => `<i style="width:10px;height:10px;border-radius:50%;background:${PAL[i % PAL.length]};display:inline-block;margin-right:4px"></i>`;
+
+  function majBouton() {
+    const n = choisies().length;
+    $('lancer').disabled = n < 2;
+    $('raison').textContent = n < 2 ? 'Coche au moins 2 variables.' : `${n} variable(s) choisie(s).`;
+  }
+
+  /* ------------------------------------------------------------------ graphiques */
+  function courbeK(cle, titre, lab, couleur, optimum) {
+    const h = 240, c = res.courbe, ks = c.map(x => x.k), vs = c.map(x => x[cle]);
+    const sx = echelle(ks[0], ks[ks.length - 1], G, W - D), lo = Math.min(...vs), hi = Math.max(...vs), sy = echelle(lo, hi, h - B, Hh);
+    let s = axes(sx, sy, ks, ticks(lo, hi, 4), 'nombre de groupes', lab, h);
+    s += `<polyline fill="none" stroke="${couleur}" stroke-width="2" points="${c.map(x => sx(x.k).toFixed(1) + ',' + sy(x[cle]).toFixed(1)).join(' ')}"/>`;
+    c.forEach(x => { s += `<circle cx="${sx(x.k)}" cy="${sy(x[cle])}" r="${x.k === res.k ? 6 : 3.5}" fill="${x.k === res.k ? '#242424' : couleur}"/>`; });
+    if (optimum) s += `<text x="${sx(res.k_auto)}" y="${sy(c.find(x => x.k === res.k_auto)[cle]) - 12}" text-anchor="middle" style="stroke:#fff;stroke-width:3px;paint-order:stroke">meilleur</text>`;
+    return cadre(s, titre, h);
+  }
+
+  function projection() {
+    const p = res.projection, h = 320, xs = p.points.map(q => q[0]), ys = p.points.map(q => q[1]);
+    const a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys), mx = (b - a) * 0.05 || 1, my = (d - c) * 0.05 || 1;
+    const sx = echelle(a - mx, b + mx, G, W - D), sy = echelle(c - my, d + my, h - B, Hh);
+    let s = axes(sx, sy, ticks(a - mx, b + mx), ticks(c - my, d + my, 4), `Axe 1 (${fr(p.part[0], 1)} %)`, `Axe 2 (${fr(p.part[1], 1)} %)`, h);
+    p.points.forEach(q => { s += `<circle cx="${sx(q[0])}" cy="${sy(q[1])}" r="2.8" fill="${PAL[q[2] % PAL.length]}" fill-opacity=".6"/>`; });
+    p.centres.forEach((q, i) => { s += `<path d="M${sx(q[0])},${sy(q[1]) - 8} l8,8 l-8,8 l-8,-8z" fill="${PAL[i % PAL.length]}" stroke="#242424" stroke-width="1.5"/><text x="${sx(q[0]) + 11}" y="${sy(q[1]) + 4}" style="font-weight:700;fill:#242424;stroke:#fff;stroke-width:3px;paint-order:stroke">${i + 1}</text>`; });
+    return cadre(s, 'Les groupes sur le plan des deux premiers axes', h);
+  }
+
+  function tailles() {
+    const t = res.tailles, pas = 28, gauche = 90, h = t.length * pas + 12, max = Math.max(...t);
+    const sx = echelle(0, max, gauche, W - 125);
+    return GRAPHES.svg(t.map((n, i) => `<text data-g="${i}" data-k="${nomG(i)}" x="${gauche - 8}" y="${i * pas + 19}" text-anchor="end">${nomG(i)}</text><rect data-g="${i}" x="${gauche}" y="${i * pas + 5}" width="${Math.max(1, sx(n) - gauche)}" height="${pas - 10}" fill="${PAL[i % PAL.length]}" fill-opacity=".8"/><text data-g="${i}" data-etiq="1" x="${sx(n) + 6}" y="${i * pas + 19}">${fr(n)} (${fr(100 * n / res.n.utilisees, 1)} %)</text>`).join(''), 'Taille des groupes', h, W, ` data-ax="y" data-pas="${pas}"`);
+  }
+
+  function eta() {
+    const l = res.profil.slice().sort((x, y) => y.eta2 - x.eta2), pas = 26, gauche = 130, h = l.length * pas + 12;
+    const sx = echelle(0, 1, gauche, W - 60);
+    return GRAPHES.svg(l.map((x, i) => `<text x="${gauche - 8}" y="${i * pas + 19}" text-anchor="end">${esc(x.nom.slice(0, 18))}</text><rect x="${gauche}" y="${i * pas + 5}" width="${Math.max(1, sx(x.eta2) - gauche)}" height="${pas - 9}" fill="#f2c08b" stroke="#e9872c" stroke-width=".8"/><text x="${sx(x.eta2) + 5}" y="${i * pas + 19}">${fr(100 * x.eta2, 0)} %</text>`).join(''), 'Variables qui séparent le mieux les groupes', h);
+  }
+
+  /* le dendrogramme : chaque trait horizontal est une fusion, à la hauteur où elle se fait */
+  function dendrogramme() {
+    const d = res.dendrogramme, h = 330, bas = 70, xs = d.x.flat(), ys = d.y.flat();
+    const sx = echelle(Math.min(...xs) - 5, Math.max(...xs) + 5, G, W - D), top = Math.max(...ys) * 1.05, sy = echelle(0, top, h - bas, Hh);
+    let s = axes(sx, sy, [], ticks(0, top, 4), '', 'distance de fusion', h);
+    d.x.forEach((xr, i) => { s += `<polyline fill="none" stroke="#586880" stroke-width="1.4" points="${xr.map((x, j) => sx(x).toFixed(1) + ',' + sy(d.y[i][j]).toFixed(1)).join(' ')}"/>`; });
+    if (d.coupure != null) s += `<line x1="${G}" y1="${sy(d.coupure)}" x2="${W - D}" y2="${sy(d.coupure)}" stroke="#e9872c" stroke-width="2" stroke-dasharray="6 4"/><text x="${W - D - 4}" y="${sy(d.coupure) - 6}" text-anchor="end" style="fill:#bd681b">coupure : ${res.k} groupes</text>`;
+    const feuilles = [...new Set(xs.filter((x, i) => d.y.flat()[i] === 0))].sort((a, b) => a - b);
+    feuilles.forEach((x, i) => { s += `<text transform="translate(${sx(x)} ${h - bas + 14}) rotate(-60)" text-anchor="end" style="font-size:9px">${esc(d.feuilles[i] || '')}</text>`; });
+    return cadre(s, 'Dendrogramme', h);
+  }
+  function sauts() {
+    const hs = res.hauteurs.slice().reverse(), pas = 24, gauche = 130, h = hs.length * pas + 12, max = Math.max(...hs);
+    const sx = echelle(0, max, gauche, W - 60);
+    return GRAPHES.svg(hs.map((v, i) => `<text x="${gauche - 8}" y="${i * pas + 18}" text-anchor="end">${i + 2} → ${i + 1} groupe${i ? 's' : ''}</text><rect x="${gauche}" y="${i * pas + 4}" width="${Math.max(1, sx(v) - gauche)}" height="${pas - 8}" fill="#f2c08b" stroke="#e9872c" stroke-width=".8"/><text x="${sx(v) + 5}" y="${i * pas + 18}">${nb(v)}</text>`).join(''), 'Distance de chaque fusion (les dernières)', h);
+  }
+
+  /* --------------------------------------------------------------------- groupes */
+  function groupes() {
+    const p = res.profil;
+    const teinte = z => Math.abs(z) < 0.5 ? '' : z > 0 ? `background:rgba(233,135,44,${Math.min(0.45, Math.abs(z) / 3)})` : `background:rgba(88,104,128,${Math.min(0.45, Math.abs(z) / 3)})`;
+    return `<div class="card"><h3>Ce qui distingue chaque groupe</h3><p class="small">Moyenne de chaque variable dans chaque groupe (unités d'origine). Orange : nettement au-dessus de la moyenne générale ; gris-bleu : nettement en dessous.</p>
+      <div class="scroll"><table class="tbl"><tr><th>Variable</th>${res.tailles.map((_, i) => `<th>${pastille(i)}${nomG(i)}</th>`).join('')}<th>Moyenne générale</th></tr>
+      ${p.map(v => `<tr><td><b>${esc(v.nom)}</b></td>${v.centres.map((c, i) => `<td style="${teinte(v.ecarts[i])}">${nb(c)}</td>`).join('')}<td>${nb(v.moyenne)}</td></tr>`).join('')}</table></div></div>
+      <div class="card" style="margin-top:16px"><h3 data-aide="eta2">Quelles variables séparent le mieux ?</h3><p class="small">Part de la variation de chaque variable qui s'explique par l'appartenance au groupe (η²). Une barre longue : la variable distingue fortement les groupes.</p>${eta()}</div>
+`;
+  }
+
+  function carte() {
+    return `<div class="card"><h3>Les groupes en images</h3><p class="small">Chaque point est une ligne, colorée selon son groupe ; les losanges sont les centres. Les variables sont résumées sur deux axes (une ACP), qui conservent ${fr(res.projection.part[0] + res.projection.part[1], 0)} % de l'information : des groupes qui se chevauchent ici peuvent être séparés par d'autres axes.</p>${projection()}
+      <div class="chips" style="margin-top:6px">${res.tailles.map((_, i) => `<span class="chip">${pastille(i)}${nomG(i)}</span>`).join('')}</div>
+      ${res.projection.echantillon ? `<p class="muted small">${fr(res.projection.points.length)} points tirés au hasard sont dessinés.</p>` : ''}</div>`;
+  }
+
+  /* --------------------------------------------------------------------- onglets */
+  const tuile = (v, l, cls) => `<div class="stat ${cls || ''}"><b>${v}</b><span>${l}</span></div>`;
+  function resume() {
+    const sil = res.silhouette, lect = sil == null ? '' : sil >= 0.5 ? 'groupes nets' : sil >= 0.25 ? 'groupes assez nets' : 'groupes qui se chevauchent';
+    return `<div class="card"><div class="stats" style="margin-top:0">${tuile(res.k, res.k_manuel ? 'groupes (choisis par toi)' : 'groupes (choisis par DST)')}${tuile(nb(sil), 'silhouette : ' + lect)}${tuile(fr(res.n.utilisees), 'lignes utilisées')}</div>
+      <div class="tip" style="margin-top:14px"><b>Nombre de groupes conseillé : ${res.k_auto}</b> (meilleure silhouette). Le plus grand saut du dendrogramme suggère ${res.k_saut} : quand les deux avis concordent, le découpage est plus sûr.</div>
+      ${res.n.ignorees ? `<p class="small muted">${fr(res.n.ignorees)} ligne(s) ignorée(s) car une valeur manque. Tu peux les combler dans la <a href="verification.html">Vérification</a>.</p>` : ''}
+      ${res.avis.map(a => `<div class="tip" style="margin-top:8px">${esc(a)}</div>`).join('')}</div>
+      <div class="card" style="margin-top:16px"><h3>L'arbre des fusions</h3><p class="small">Chaque ligne commence seule en bas ; deux groupes fusionnent quand le trait horizontal les relie. Plus la fusion est haute, plus les groupes réunis étaient différents. Les nombres entre parenthèses sont les effectifs de chaque branche. Lien : <b>${esc(cand.liens[res.lien])}</b>.</p>${dendrogramme()}</div>
+      <div class="card" style="margin-top:16px"><h3>Taille des groupes</h3>${tailles()}</div>`;
+  }
+  function choixK() {
+    return `<div class="card"><h3 data-aide="silhouette">Silhouette selon le nombre de groupes</h3><p class="small">Le point le plus haut est le meilleur découpage. Le point noir est celui retenu.</p>${courbeK('silhouette', 'Silhouette selon le nombre de groupes', 'silhouette', '#e9872c', true)}</div>
+      <div class="card" style="margin-top:16px"><h3>Où couper l'arbre ?</h3><p class="small">Un grand écart entre deux fusions successives signale un découpage naturel : on coupe juste avant la fusion qui réunit des groupes très éloignés.</p>${sauts()}</div>`;
+  }
+
+  const VUES = [['resume', 'Résumé', resume], ['groupes', 'Les groupes', groupes], ['carte', 'Projection', carte], ['k', 'Choix du nombre', choixK]];
+  function afficher() {
+    window.DST.exploitation.bouton($('exploit'), { type: 'cah', params: {}, raison: res.a_jour ? '' : 'Relance la CAH : les résultats sont périmés.' });
+    if (!VUES.some(v => v[0] === vue)) vue = 'resume';
+    const perime = res.a_jour ? '' : '<div class="alert" style="margin-bottom:12px">Le jeu de données a changé depuis ce calcul : relance-le pour mettre les résultats à jour.</div>';
+    $('resultat').innerHTML = `<div class="tabs" id="tabs">${VUES.map(([k, l]) => `<button data-t="${k}" class="${k === vue ? 'on' : ''}">${l}</button>`).join('')}</div>${perime}<div>${VUES.find(v => v[0] === vue)[2]()}</div>`;
+    $('tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { vue = b.dataset.t; window.DST.memo(CLE, { vue }); afficher(); } };
+  }
+
+  $('tout').onclick = () => { document.querySelectorAll('#vars > label:not([hidden]) input:not(:disabled)').forEach(i => { i.checked = true; }); majBouton(); };
+  $('rien').onclick = () => { document.querySelectorAll('#vars input').forEach(i => { i.checked = false; }); majBouton(); };
+  $('vars').onchange = majBouton;
+  $('lancer').onclick = async () => {
+    note('');
+    let k = null;
+    if ($('k').value.trim()) { k = parseInt($('k').value, 10); if (!isFinite(k)) { note('Écris un nombre entier de groupes, ou laisse vide.'); return; } }
+    $('lancer').disabled = true; $('raison').textContent = 'Calcul en cours…';
+    try {
+      res = await post('/api/cah', { variables: choisies(), lien: $('lien').value, k });
+      vue = 'resume'; window.DST.memo(CLE, { vue }); afficher();
+    } catch (e) { note(e.message); }
+    majBouton();
+  };
+
+  async function restaurer() {
+    const r = await api('/api/cah');
+    if (r.vide) return;
+    const dispo = new Set([...document.querySelectorAll('#vars input:not(:disabled)')].map(i => i.dataset.v));
+    if (!r.variables.every(v => dispo.has(v))) return;
+    document.querySelectorAll('#vars input').forEach(i => { i.checked = r.variables.includes(i.dataset.v); });
+    $('lien').value = r.lien; if (r.k_manuel) $('k').value = r.k;
+    majBouton(); res = r; afficher();
+  }
+
+  (async () => {
+    try {
+      const etat = await api('/api/projet');
+      if (etat.vide) { $('vide').hidden = false; return; }
+      await window.DST.reglages; cand = await api('/api/cah/candidats');
+      if (cand.variables.filter(v => v.ok).length < 2) {
+        $('vide').hidden = false; $('videTitre').textContent = 'Pas assez de variables quantitatives';
+        $('videTexte').innerHTML = 'La CAH a besoin d\'au moins 2 variables quantitatives (avec au moins 3 valeurs différentes). Vérifie les types dans l\'<a href="importer.html">Import</a>.';
+        return;
+      }
+      $('limite').textContent = fr(cand.max_lignes);
+      $('lien').innerHTML = Object.entries(cand.liens).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+      $('vars').innerHTML = cand.variables.map(v => `<label class="item ${v.ok ? '' : 'off'}" style="cursor:${v.ok ? 'pointer' : 'not-allowed'}"><input type="checkbox" data-v="${esc(v.nom)}" ${v.ok ? 'checked' : 'disabled'}><span style="flex:1"><b>${esc(v.nom)}</b><small>${v.ok ? esc(v.type) : esc(v.raison.replace('K-means', 'La CAH'))}</small></span></label>`).join('');
+      $('plein').hidden = false; majBouton(); await restaurer();
+    } catch (e) { note(e.message); }
+  })();
+})();
+</script>
+</body>
+</html>

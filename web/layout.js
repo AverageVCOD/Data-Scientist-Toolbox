@@ -1,0 +1,356 @@
+/* Cadre commun : menu, en-tête, mode simple, petits outils.
+   100 % local : aucune ressource n'est chargée depuis internet. */
+(function () {
+  const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+  const simple = get('dst.simple', '1') !== '0';
+  document.body.classList.toggle('simple', simple);
+  const icone = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#282828"/>'
+    + '<rect x="20" y="6" width="5" height="5" fill="#e9872c"/><rect x="12" y="6" width="5" height="5" fill="#e9872c"/>'
+    + '<rect x="20" y="14" width="5" height="5" fill="#e9872c"/></svg>';
+  document.head.insertAdjacentHTML('beforeend', `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(icone)}">`);
+
+  /* Carte du produit : le chemin de la vie de la donnée (CONTEXTE_PROJET.md §12.1).
+     v = version prévue ; un élément sans href n'est pas encore construit (affiché grisé). */
+  const CARTE = [
+    { id: 'donnees', nom: 'Données', desc: 'Faire entrer les données et vérifier qu\'elles sont saines.', items: [
+      { id: 'import', nom: 'Import', v: 'V1', href: 'importer.html' },
+      { id: 'verification', nom: 'Vérification et nettoyage', v: 'V1', href: 'verification.html' },
+      { id: 'decoupage', nom: 'Découpage', v: 'V1', href: 'decoupage.html' },
+      { nom: 'Génération', v: 'V3' }] },
+    { id: 'analyse', nom: 'Analyse', desc: 'Comprendre les données, les modéliser, les comparer.', items: [
+      { id: 'univarie', nom: 'Univariée', href: 'univarie.html', rubrique: 'Analyse descriptive' },
+      { id: 'bivarie', nom: 'Bivariée', href: 'bivarie.html', rubrique: 'Analyse descriptive', sous: [
+        { id: 'multiples', nom: 'Tests multiples', href: 'multiples.html' }] },
+      { nom: 'Multivariée', v: 'V1', rubrique: 'Analyse descriptive', sous: [
+        { id: 'acp', nom: 'ACP', href: 'multivarie.html?m=acp' },
+        { id: 'afcm', nom: 'AFCM', href: 'multivarie.html?m=afcm' },
+        { id: 'corr', nom: 'Corrélations', href: 'correlations.html' }] },
+      { id: 'serie', nom: 'Série temporelle', href: 'serie.html', rubrique: 'Analyses spécialisées' },
+      { id: 'texte', nom: 'Analyse de texte', href: 'texte.html', rubrique: 'Analyses spécialisées' },
+      { nom: 'Régression', v: 'V1', rubrique: 'Modèles', sous: [
+        { id: 'lineaire', nom: 'Régression linéaire', href: 'regression.html?kind=lineaire' },
+        { id: 'ridge', nom: 'Ridge', href: 'regression.html?kind=ridge' },
+        { id: 'lasso', nom: 'Lasso', href: 'regression.html?kind=lasso' },
+        { id: 'mlpreg', nom: 'MLP', href: 'regression.html?kind=mlp' }] },
+      { nom: 'Classification supervisée', v: 'V1', rubrique: 'Modèles', sous: [
+        { id: 'logreg', nom: 'Régression logistique', href: 'modele.html?kind=logreg' },
+        { id: 'mlp', nom: 'MLP', href: 'modele.html?kind=mlp' },
+        { id: 'cart', nom: 'CART', href: 'modele.html?kind=cart' },
+        { id: 'rf', nom: 'Forêt aléatoire', href: 'modele.html?kind=rf' },
+        { id: 'boost', nom: 'Boosting', href: 'modele.html?kind=boost' },
+        { id: 'nb', nom: 'Naive Bayes', href: 'modele.html?kind=nb' },
+        { id: 'knn', nom: 'KNN', href: 'modele.html?kind=knn' },
+        { id: 'svm', nom: 'SVM', href: 'modele.html?kind=svm' }] },
+      { nom: 'Classification non supervisée (clustering)', v: 'V1', rubrique: 'Modèles', sous: [
+        { id: 'kmeans', nom: 'K-means', href: 'clustering.html' },
+        { id: 'cah', nom: 'CAH', href: 'cah.html' }] },
+      { id: 'archi', nom: 'Architectures', href: 'architectures.html', fin: true, rubrique: 'Modèles' }] },
+    { id: 'exploitation', nom: 'Exploitation', desc: 'Retrouver, réutiliser et montrer son travail.', items: [
+      { id: 'coder', nom: 'Code R', href: 'exploitation.html' },
+      { nom: 'Code Python', v: 'V2 ou V3' },
+      { nom: 'Visualisation', v: 'V2' }] }
+  ];
+  const key = document.body.dataset.page;
+  const tag = v => `<i class="tag" title="${/^V\d/.test(v) ? 'Version prévue' : 'En attente de validation de l\'utilisateur'}">${v}</i>`;
+  const off = (nom, v, cls) => `<div class="it off ${cls || ''}" title="Pas encore disponible"><span>${nom}</span>${v ? tag(v) : ''}</div>`;
+  const lien = (it, cls) => `<a class="it ${cls || ''} ${it.id === key ? 'on' : ''}" data-id="${it.id}" href="${it.href}"><span>${it.nom}</span>${it.fin ? '<i class="tag" title="Assemble les modèles déjà créés">étape finale</i>' : ''}</a>`;
+  const entree = it => {
+    if (it.href) return lien(it, it.fin ? 'fin' : '') + (it.sous || []).map(s => lien(s, 's2')).join('');
+    if (!it.sous) return off(it.nom, it.v);
+    const ouvert = it.sous.some(s => s.id === key) ? ' open' : '';
+    const dispo = it.sous.some(s => s.href);
+    return `<details class="sub"${ouvert}><summary class="it ${dispo ? '' : 'off'}" title="${dispo ? 'Certaines méthodes ne sont pas encore disponibles' : 'Pas encore disponible'}"><span>${it.nom}</span>${dispo ? '' : tag(it.v)}</summary>`
+      + it.sous.map(s => s.href ? lien(s, 's2') : off(s, it.v, 's2')).join('') + '</details>';
+  };
+  const groupes = CARTE.map(g => `<details class="grp" data-bloc="${g.id}"${g.items.some(i => i.id === key || (i.sous || []).some(x => x.id === key)) || !CARTE.some(x => x.items.some(i => i.id === key || (i.sous || []).some(y => y.id === key))) && g === CARTE[0] ? ' open' : ''}><summary>${g.nom}</summary>${g.items.map((it, k) => (it.rubrique && (k === 0 || g.items[k - 1].rubrique !== it.rubrique) ? `<div class="rub">${it.rubrique}</div>` : '') + entree(it)).join('')}</details>`).join('');
+  document.body.insertAdjacentHTML('afterbegin',
+    `<aside class="side">
+      <div class="brand"><span class="logo">D</span><div><b>DST</b><small>Data Science Toolbox</small></div></div>
+      <a class="projetCourant" href="index.html#projets" title="Changer de projet"><small>Projet</small><b id="projetNom">…</b></a>
+      <nav class="nav"><a href="index.html" class="${key === 'home' ? 'on' : ''}"><span class="n">⌂</span>Accueil</a>
+        <a href="comprendre.html" class="${key === 'comprendre' ? 'on' : ''}"><span class="n">?</span>Comprendre DST</a>
+        <a href="parametres.html" class="${key === 'parametres' ? 'on' : ''}"><span class="n">⚙</span>Paramètres</a></nav>
+      <div class="cherche"><input class="in" id="cherche" type="search" placeholder="Chercher une page…" aria-label="Chercher une page"></div>
+      <div class="carte" id="carte">${groupes}<p class="muted small" id="rienTrouve" hidden style="padding:8px 12px">Aucune page ne correspond.</p></div>
+      <div class="sidefoot">
+        <div class="muted" style="font-size:12px;margin-bottom:8px">Tout reste sur ton ordinateur.</div>
+        <button class="btn sm" id="quitBtn">Quitter DST</button>
+        <a class="small muted" href="contributeurs.html" style="display:block;margin-top:10px">Contributeurs</a>
+      </div>
+    </aside>`);
+
+  const actif = document.querySelector('.carte a.on');
+  if (actif) actif.scrollIntoView({ block: 'nearest' });
+
+  fetch('/api/projets').then(r => r.json()).then(d => {
+    const a = d.projets.find(p => p.actif);
+    document.getElementById('projetNom').textContent = a ? a.nom : '—';
+  }).catch(() => {});
+
+  const main = document.querySelector('main');
+  main.classList.add('main');
+  main.insertAdjacentHTML('afterbegin',
+    `<header class="top">
+      <div><h1>${document.body.dataset.title}</h1><p>${document.body.dataset.sub}</p></div>
+      <div class="top-r">
+        <button type="button" class="btn sm menuBtn" id="menuBtn" aria-label="Ouvrir le menu">☰ Menu</button>
+        <label class="switch"><input type="checkbox" id="simpleSw" ${simple ? 'checked' : ''}><span></span>Mode simple</label>
+      </div>
+    </header>`);
+
+  /* Petit écran : le menu de gauche est caché ; ce bouton l'ouvre par-dessus la page. */
+  const side = document.querySelector('.side');
+  document.getElementById('menuBtn').onclick = () => side.classList.toggle('ouvert');
+  document.addEventListener('click', e => {
+    if (side.classList.contains('ouvert') && !side.contains(e.target) && e.target.id !== 'menuBtn') side.classList.remove('ouvert');
+  });
+
+  document.getElementById('simpleSw').onchange = e => {
+    document.body.classList.toggle('simple', e.target.checked);
+    set('dst.simple', e.target.checked ? '1' : '0');
+  };
+
+  /* Recherche dans le menu : masque ce qui ne correspond pas et ouvre les groupes concernés */
+  document.getElementById('cherche').oninput = e => {
+    const q = e.target.value.trim().toLowerCase();
+    const carte = document.getElementById('carte');
+    let trouve = 0;
+    carte.querySelectorAll('.ctx').forEach(c => c.remove());
+    carte.querySelectorAll('.it').forEach(a => {
+      const ok = !q || a.textContent.toLowerCase().includes(q);
+      a.hidden = !ok; if (ok) trouve++;
+      /* pendant la recherche, on précise de quelle famille vient un résultat (deux « MLP » par exemple) */
+      const famille = a.closest('details.sub');
+      if (q && ok && famille && famille.querySelector('summary') !== a) {
+        const nom = famille.querySelector('summary span');
+        if (nom) a.insertAdjacentHTML('beforeend', `<small class="ctx">${nom.textContent.replace(/\s*\(\d+\)$/, '')}</small>`);
+      }
+    });
+    carte.querySelectorAll('details').forEach(d => {
+      const visibles = [...d.querySelectorAll('.it')].some(a => !a.hidden);
+      d.hidden = !visibles;
+      if (q && visibles) d.open = true;
+    });
+    document.getElementById('rienTrouve').hidden = !q || trouve > 0;
+  };
+
+  /* Paragraphes d'explication longs : une phrase par ligne, pour rester lisibles. */
+  const aerer = racine => racine.querySelectorAll('main p:not([data-aere])').forEach(p => {
+    p.dataset.aere = '1';
+    if (p.textContent.length < 170 || p.innerHTML.includes('<br')) return;
+    p.innerHTML = p.innerHTML.replace(/([.!?])\s+(?=[A-ZÉÈÊÀÂÎÔÛ«])/g, '$1<br>');
+  });
+  /* Longues listes de variables (12 cases ou plus) : un champ pour filtrer par le nom. */
+  const filtrer = liste => {
+    const champ = liste.parentElement.querySelector(':scope > input.filtre');
+    const q = champ ? (champ.value || '').trim().toLowerCase() : '';
+    const voir = liste.dataset.voirOff === '1';
+    liste.querySelectorAll(':scope > label').forEach(l => {
+      l.hidden = (!voir && l.classList.contains('off')) || (!!q && !l.textContent.toLowerCase().includes(q));
+    });
+  };
+  /* Les variables que l'analyse ne peut pas utiliser sont masquées ; une case les fait réapparaître. */
+  const filtres = () => document.querySelectorAll('main #vars, main #varsReg, main .var').forEach(liste => {
+    const nbOff = liste.querySelectorAll(':scope > label.off').length;
+    const parent = liste.parentElement;
+    if (liste.querySelectorAll(':scope > label').length >= 12 && !parent.querySelector(':scope > input.filtre')) {
+      liste.insertAdjacentHTML('beforebegin', '<input class="in filtre" type="search" placeholder="Filtrer les variables…" aria-label="Filtrer les variables">');
+      liste.previousElementSibling.oninput = () => filtrer(liste);
+    }
+    let bascule = parent.querySelector(':scope > label.voir-off');
+    if (nbOff && !bascule) {
+      liste.insertAdjacentHTML('beforebegin', '<label class="small muted voir-off" style="display:block;margin:6px 0"><input type="checkbox"> <span></span></label>');
+      bascule = liste.previousElementSibling;
+      bascule.querySelector('input').onchange = e => { liste.dataset.voirOff = e.target.checked ? '1' : '0'; filtrer(liste); };
+    }
+    if (bascule) {
+      if (bascule.hidden === !!nbOff) bascule.hidden = !nbOff;
+      const t = `Afficher les variables indisponibles (${nbOff})`, sp = bascule.querySelector('span');
+      if (sp.textContent !== t) sp.textContent = t;
+    }
+    filtrer(liste);
+  });
+  new MutationObserver(() => { aerer(document); filtres(); }).observe(document.querySelector('main'), { childList: true, subtree: true });
+  aerer(document);
+
+  /* Lexique : chaque mot du lexique rencontré dans un texte explicatif (jamais dans un titre, un
+     bouton ou un tableau) devient un lien discret vers sa définition, une fois par paragraphe. */
+  const lexique = fetch('lexique.json').then(r => r.json()).catch(() => ({ termes: [] }));
+  let motif = null; const parTerme = new Map();
+  const PROSE = 'p, li, .tip, .hint, .alert', EXCLUS = 'a, button, label, select, textarea, code, pre, svg, h1, h2, h3, h4, summary, td, th, .qm, .pill, .tag';
+  function lierElement(el) {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const noeuds = []; while (w.nextNode()) noeuds.push(w.currentNode);
+    const deja = new Set();
+    noeuds.forEach(n => {
+      if (!n.parentElement || n.parentElement.closest(EXCLUS) || !/\S/.test(n.nodeValue)) return;
+      const txt = n.nodeValue, frag = document.createDocumentFragment(); let fin = 0, trouve = false;
+      motif.lastIndex = 0;
+      for (let m; (m = motif.exec(txt));) {
+        const t = parTerme.get(m[1].toLowerCase());
+        if (!t || deja.has(t.id)) continue;
+        deja.add(t.id); trouve = true;
+        const a = document.createElement('a');
+        a.className = 'lex'; a.href = 'comprendre.html#lex-' + t.id; a.title = t.def; a.textContent = m[0];
+        frag.append(txt.slice(fin, m.index), a); fin = m.index + m[0].length;
+      }
+      if (trouve) { frag.append(txt.slice(fin)); n.replaceWith(frag); }
+    });
+  }
+  const lier = () => {
+    if (!motif) return;
+    document.querySelectorAll(PROSE.split(', ').map(x => `main ${x}:not([data-lex])`).join(', ')).forEach(el => {
+      el.dataset.lex = '1';
+      if (!el.closest('#p-mots')) lierElement(el);
+    });
+  };
+  lexique.then(l => {
+    if (!l.termes.length) return;
+    l.termes.forEach(t => parTerme.set(t.terme.toLowerCase(), t));
+    const noms = l.termes.map(t => t.terme).sort((a, b) => b.length - a.length).map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    motif = new RegExp(`(?<![\\p{L}\\p{N}-])(${noms.join('|')})(?:s|x)?(?![\\p{L}\\p{N}-])`, 'giu');
+    lier();
+  });
+  let minuterie = null;
+  new MutationObserver(() => { clearTimeout(minuterie); minuterie = setTimeout(lier, 150); }).observe(document.querySelector('main'), { childList: true, subtree: true });
+
+  /* Aide : un « ? » grisé à côté d'une notion (attribut data-aide="clé") ouvre une fenêtre
+     dont le contenu vient de cours.json (vide pour l'instant : le cours arrivera plus tard). */
+  const decorerAides = racine => (racine || document).querySelectorAll('[data-aide]:not([data-aide-ok])').forEach(el => {
+    el.dataset.aideOk = '1';
+    el.insertAdjacentHTML('beforeend', `<button type="button" class="qm" data-cle="${el.dataset.aide}" title="Aide sur cette notion" aria-label="Aide sur cette notion">?</button>`);
+  });
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('.qm, .qm-svg');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    let cours = {};
+    try { cours = await (await fetch('cours.json', { cache: 'no-cache' })).json(); } catch (x) { cours = {}; }
+    const mot = (await lexique).termes.find(t => t.id === b.dataset.cle);
+    const cle = b.dataset.cle, cr = cours[cle];
+    const titre = (mot ? mot.terme : (cr && cr.titre) || cle).replace(/[<>&]/g, '');
+    const defin = mot ? `<p>${esc(mot.def)}</p>${cr ? '' : `<p class="small"><a href="comprendre.html#lex-${mot.id}">Voir dans le lexique</a></p>`}` : '';
+    const detail = cr ? `<div class="cours-temp">TEMPORAIRE - GÉNÉRÉ PAR CLAUDE</div><div class="cours">${cr.html}</div>` : (mot ? '' : '<p class="muted">Le cours sur cette notion sera ajouté ici prochainement.</p>');
+    let d = document.getElementById('aideDlg');
+    if (!d) { d = document.createElement('dialog'); d.id = 'aideDlg'; d.className = 'aide'; document.body.appendChild(d); }
+    d.innerHTML = (cr ? '<span class="claude-tag">Claude</span>' : '') + `<h2>${titre}</h2>` + defin + detail
+      + '<form method="dialog" style="margin-top:16px;text-align:right"><button class="btn sm">Fermer</button></form>';
+    d.showModal();
+  });
+  decorerAides();
+  new MutationObserver(() => decorerAides()).observe(document.body, { childList: true, subtree: true });
+
+  /* Bilan de santé : un point orange à côté des pages qui ont quelque chose à régler */
+  /* Le bilan est relu après chaque modification : le menu suit toujours l'état réel du projet. */
+  const lireSante = () => fetch('/api/sante').then(r => r.json()).catch(() => null);
+  let sante = lireSante();
+  function appliquerSante(b) {
+    document.querySelectorAll('.carte [data-id]').forEach(a => {
+      a.hidden = false; a.classList.remove('warn');
+      if (a.dataset.t0 === undefined) a.dataset.t0 = a.title || '';
+      a.title = a.dataset.t0;
+    });
+    document.querySelectorAll('.carte summary.warn').forEach(x => x.classList.remove('warn'));
+    if (!b) return;
+    /* pages inutilisables avec ce jeu de données : retirées du menu (sauf celle qu'on regarde) */
+    (b.indisponibles || []).forEach(p => {
+      const a = document.querySelector(`.carte [data-id="${p.id}"]`);
+      if (a && !a.classList.contains('on')) a.hidden = true;
+    });
+    document.querySelectorAll('.carte details.sub').forEach(d => {
+      const liens = [...d.querySelectorAll('[data-id]')];
+      d.hidden = liens.length > 0 && liens.every(x => x.hidden);
+    });
+    (b.points || []).forEach(p => {
+      const a = document.querySelector(`.carte [data-id="${p.id}"]`);
+      if (!a) return;
+      a.classList.add('warn'); a.title = (a.title ? a.title + '\n' : '') + p.texte;
+      const sub = a.closest('details.sub'); if (sub) sub.querySelector('summary').classList.add('warn');
+    });
+  }
+  sante.then(appliquerSante);
+  let rafraichi = null;
+  window.addEventListener('dst-change', () => {
+    clearTimeout(rafraichi);
+    rafraichi = setTimeout(() => { sante = lireSante(); window.DST.sante = sante; sante.then(appliquerSante); window.dispatchEvent(new CustomEvent('dst-sante')); }, 350);
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) window.dispatchEvent(new Event('dst-change')); });
+
+  /* Petits outils partagés */
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fr = (n, d = 0) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  /* Appel du serveur local ; en cas d'erreur, un message en français, jamais « Erreur 500 » seul */
+  async function api(path, options) {
+    let rep;
+    try {
+      rep = await fetch(path, options);
+    } catch (e) {
+      throw new Error('DST ne répond plus. Il a peut-être été fermé : relance lancer.bat.');
+    }
+    let data = null;
+    try { data = await rep.json(); } catch (e) {}
+    if (rep.status === 423 && data && data.gigo) {
+      bandeauGigo(data.detail);
+      throw new Error('Analyse bloquée par le mode GIGO : voir le message en haut de la page.');
+    }
+    if (!rep.ok) throw new Error((data && data.detail) || `Le serveur a répondu une erreur (${rep.status}).`);
+    if (options && options.method && options.method !== 'GET') window.dispatchEvent(new Event('dst-change'));
+    return data;
+  }
+
+  /* Mode GIGO : le message du serveur, avec des liens vers l'Accueil et vers l'interrupteur */
+  function bandeauGigo(texte) {
+    let b = document.getElementById('gigoBandeau');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'gigoBandeau'; b.className = 'alert'; b.setAttribute('role', 'alert');
+      document.querySelector('main > header.top').insertAdjacentElement('afterend', b);
+    }
+    b.innerHTML = esc(texte).replace('Accueil', '<a href="index.html">Accueil</a>')
+      .replace('paramètres', '<a href="parametres.html#gigo">paramètres</a>');
+  }
+
+  /* Réglages de l'utilisateur, lus une fois ; types affichés avec leur nom technique s'il le veut */
+  const TYPES_TECH = { 'quantitative continue': 'réel (float)', 'quantitative discrète': 'entier (int)',
+    'qualitative nominale': 'catégorie (category)', 'qualitative ordinale': 'catégorie ordonnée (ordered)',
+    'date': 'date (datetime)', 'texte': 'texte (string)', 'identifiant': 'identifiant (id)' };
+  let technique = false;
+  const reglages = fetch('/api/parametres').then(r => r.json()).then(d => { technique = !!d.valeurs.types_techniques; return d.valeurs; })
+    .catch(() => ({}));
+  const typeAff = t => technique && TYPES_TECH[t] ? TYPES_TECH[t] : t;
+  const post = (path, body) => api(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {})
+  });
+
+  /* Barre d'onglets : un bouton data-t="x" affiche le volet d'id p-x */
+  function onglets(id, apres) {
+    const barre = document.getElementById(id);
+    barre.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      barre.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t));
+      if (apres) apres(b.dataset.t);
+    });
+  }
+
+  document.getElementById('quitBtn').onclick = async () => {
+    if (!confirm('Fermer DST ?')) return;
+    try { await post('/api/quitter'); } catch (e) {}
+    document.body.innerHTML = '<div style="padding:60px;text-align:center;font:18px system-ui">DST est fermé. Tu peux fermer cet onglet.</div>';
+  };
+
+  /* Mémoire légère entre pages (réglages d'écran), jamais indispensable : ignorée si le navigateur la refuse. */
+  const memo = (cle, valeur) => {
+    try {
+      if (valeur === undefined) return JSON.parse(localStorage.getItem('dst.' + cle) || 'null');
+      localStorage.setItem('dst.' + cle, JSON.stringify(valeur));
+    } catch (e) { /* stockage indisponible : on continue sans */ }
+    return null;
+  };
+  let seuilNa = 25;
+  reglages.then(v => { seuilNa = v.seuil_na_pct; });
+  window.DST = { api, post, esc, fr, onglets, memo, sante, carte: CARTE, reglages, typeAff, get seuilNa() { return seuilNa; } };
+})();

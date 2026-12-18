@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comprendre DST · DST</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="comprendre" data-title="Comprendre DST" data-sub="Pourquoi DST existe, ce qu'il sait faire, et comment il est construit : du clic sur un bouton jusqu'au calcul en Python.">
+<main>
+  <div class="tabs" id="tabs">
+    <button data-t="philo" class="on">Philosophie</button>
+    <button data-t="fonctions">Ce que fait DST</button>
+    <button data-t="archi">Comment c'est construit</button>
+    <button data-t="guide">Guide</button>
+    <button data-t="mots">Petit lexique</button>
+  </div>
+
+  <!-- ===================================================== PHILOSOPHIE -->
+  <section class="tabpane on" id="p-philo">
+    <div class="card">
+      <h2>La philosophie de DST</h2>
+      <p style="font-size:16px;margin:8px 0 0"><b>Rendre la data science, d'apparence cryptique voire compliquée, simple et accessible à tout le monde.</b></p>
+      <p class="muted" style="margin-top:10px">De simples boutons déclenchent des affichages qui demanderaient plusieurs lignes de code, et le code correspondant reste récupérable.</p>
+      <details style="margin-top:10px"><summary><b>Pourquoi DST existe</b></summary>
+        <p class="muted">Des outils très utiles, voire nécessaires, restent souvent inaccessibles à ceux qui ne sont pas du métier. GitHub, utile aux développeurs, n'a jamais été pensé pour les non-développeurs ; ce n'est pas grave pour GitHub, mais l'est davantage pour quelque chose d'aussi important que la culture statistique.</p></details>
+      <details><summary><b>Centralisé et propre</b></summary>
+        <p class="muted">Trop d'applications laissent des dépendances dans l'ordinateur longtemps après leur désinstallation. DST centralise : une bibliothèque s'installe d'un clic, se supprime d'un clic, comme si elle n'avait jamais existé.</p></details>
+      <details><summary><b>Un seul outil plutôt que dix</b></summary>
+        <p class="muted">Un data scientist jongle entre les langages (DAX, Python, R…) et entre les applications (Excel, Power BI, RStudio, Spyder), chacune avec sa propre interface. DST s'attaque à ce problème. Aucune entreprise ne voudra sans doute des projets DST, et DST ne remplace pas les vrais outils ; il permet un rendu professionnel, de beaux tests, des maquettes et de (re)découvrir le plaisir de travailler en data science.</p></details>
+      <details><summary><b>Transparent</b></summary>
+        <p class="muted">Pas de code cryptique ni de test lancé en silence. Les résultats sont à comprendre et à vérifier, et DST affiche les raisons de chaque étape : le processus, le choix d'un test plutôt qu'un autre. Le code produit est lisible (celui de DST aussi, pour les développeurs qui voudraient s'en emparer), les tests sont expliqués et chaque notion est reliée à un cours.</p></details>
+      <details><summary><b>Du BUT1 au docteur</b></summary>
+        <p class="muted">DST est conçu pour des étudiants de BUT1 (ou L1), sans que cela l'empêche d'être un vrai outil qui accompagne longtemps, des graphiques de base jusqu'aux empilements de modèles. Prendre par la main est bien, donner accès à l'apprentissage est mieux. Débutant ou docteur, on doit se dire « tiens, c'est intéressant » plutôt que de buter sur un « object not found » alors que l'objet vient d'être créé.</p></details>
+      <details><summary><b>Ne rien inventer</b></summary>
+        <p class="muted">DST n'invente rien et n'hallucine rien : tout ce qui est montré est calculé, tout ce qui est calculé est expliqué, et l'explication tient en quelque chose de clair, pas en deux mots.</p></details>
+      <details><summary><b>Vivable</b></summary>
+        <p class="muted">Il y a peu d'applications similaires parce que la moindre commande a beaucoup de paramètres et le moindre modèle beaucoup d'hyperparamètres. DST prend tout en charge avec une interface user-friendly, la plus ergonomique possible ; son secret est l'automatisation. Mais tu gardes la main sur tout : DST est une rivière agréable sur laquelle on se laisse porter, dont le courant n'empêche pas de nager.</p></details>
+      <p style="margin:14px 0 0"><b>Règle d'or : user friendly</b>, pour que du néophyte à l'expert chevronné, tout le monde se plaise dans son travail.</p>
+    </div>
+
+    <h2 style="margin:22px 0 0;font-size:17px">Les règles de conception qui en découlent</h2>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h3>1. L'ergonomie avant tout</h3>
+        <p class="muted" style="margin:6px 0 0">Seulement ce qui est utile, au bon moment. Un bouton qui ne peut pas servir est grisé, <b>avec la raison écrite</b>. Une erreur est une phrase en français, jamais un code obscur. Cette règle vaut aussi pour le code : des noms clairs, chaque fichier a un rôle.</p></div>
+      <div class="card"><h3>2. Comprendre, pas seulement afficher</h3>
+        <p class="muted" style="margin:6px 0 0">Un résultat s'accompagne d'une phrase en clair, de ce qu'il signifie et de ses limites.<br><b>Exemple 1, en important un fichier :</b> DST n'écrit pas « float64 » mais « quantitative continue — nombres », et signale « toutes les valeurs sont différentes : est-ce un identifiant ? ».<br><b>Exemple 2, avec un modèle :</b> « le modèle fait mieux qu'une réponse toujours identique : 93 % contre 38 % », pas seulement « accuracy = 0,93 ».</p></div>
+      <div class="card"><h3>3. Simple ou avancé, tu choisis</h3>
+        <p class="muted" style="margin:6px 0 0">Le <b>mode simple</b> cache seulement ce qu'un débutant ne peut pas encore utiliser (par exemple l'optimiseur d'un réseau) : les réglages qui servent à décider, comme le découpage des données ou le temps de recherche, restent visibles. Le <b>mode avancé</b> montre tout.</p></div>
+      <div class="card"><h3>4. Automatiser sans cacher</h3>
+        <p class="muted" style="margin:6px 0 0">Quand DST décide quelque chose (ignorer les lignes incomplètes, choisir la taille d'un réseau), il te <b>montre ce qu'il a fait et pourquoi</b>. Ton fichier d'origine n'est jamais modifié.</p></div>
+      <div class="card"><h3>5. Reproductible</h3>
+        <p class="muted" style="margin:6px 0 0">Mêmes données, mêmes réglages, même graine aléatoire : exactement le même résultat. Rien n'est simulé : tout ce qui est dessiné (poids, neurones, courbes) vient du vrai calcul.</p></div>
+      <div class="card"><h3>6. Un complément au code, pas un remplacement</h3>
+        <p class="muted" style="margin:6px 0 0">DST doit pouvoir expliquer ses analyses en code <b>R</b> (puis Python), pour que tu comprennes, reproduises et réutilises. Chaque action est donc enregistrée comme une étape lisible.</p></div>
+      <div class="card"><h3>7. Honnête sur ses limites</h3>
+        <p class="muted" style="margin:6px 0 0">Ce qui n'existe pas encore est grisé avec sa version prévue. DST ne promet pas plus qu'il ne sait faire, et formule prudemment (« pas d'écart significatif », jamais « prouvé »).</p></div>
+      <div class="card"><h3>8. Local, sous Windows, individuel</h3>
+        <p class="muted" style="margin:6px 0 0">Tes données ne quittent jamais ton ordinateur : pas de compte, pas de serveur distant. Tout est rangé dans un dossier <code>espace/</code> que tu peux supprimer pour repartir de zéro.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================================================== FONCTIONS -->
+  <section class="tabpane" id="p-fonctions">
+    <div class="card">
+      <h2>Le parcours d'une donnée</h2>
+      <p class="muted">Il n'y a pas d'ordre imposé : on peut classer, bâtir une architecture, puis faire une analyse, dans l'ordre qu'on veut. Le menu de gauche a trois blocs.</p>
+      <div class="grid g3" style="margin-top:12px">
+        <div><h3>Données</h3><p class="muted small" style="margin:4px 0 0">Faire entrer ses données et vérifier qu'elles sont saines.</p></div>
+        <div><h3>Analyse</h3><p class="muted small" style="margin:4px 0 0">Les comprendre, les modéliser, comparer les modèles.</p></div>
+        <div><h3>Exploitation</h3><p class="muted small" style="margin:4px 0 0">Retrouver, réutiliser et montrer son travail.</p></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>À quoi ça sert, concrètement ?</h2>
+      <div class="kv"><b style="width:210px;flex:none">Importer</b><span style="flex:1">Un fichier CSV ou Excel est lu automatiquement (séparateur, virgule décimale, accents). DST propose un type pour chaque colonne (quantitative continue ou discrète, qualitative nominale ou ordinale, date…) et tu peux le corriger.</span></div>
+      <div class="kv"><b style="width:210px;flex:none">Comprendre ses variables</b><span style="flex:1">Pour chaque colonne : le type, le nombre de valeurs manquantes, le nombre de valeurs différentes, des exemples, et un avertissement quand quelque chose semble louche.</span></div>
+      <div class="kv"><b style="width:210px;flex:none">Classer</b><span style="flex:1">Prédire une catégorie (« malade / sain », « haut / moyen / bas »…) avec 7 méthodes, de la plus simple (régression logistique, arbre) à la plus puissante (forêt, boosting, réseau de neurones).</span></div>
+      <div class="kv"><b style="width:210px;flex:none">Voir un réseau apprendre</b><span style="flex:1">Le MLP se dessine pendant l'entraînement : les traits sont les vrais poids, les cercles les vrais neurones. Utile pour comprendre ce qu'est « apprendre ».</span></div>
+      <div class="kv"><b style="width:210px;flex:none">Assembler des modèles</b><span style="flex:1">Une architecture range plusieurs modèles en étages : les prédictions des uns deviennent des informations pour les autres (l'« empilement »). DST dit honnêtement si ça aide.</span></div>
+      <div class="kv"><b style="width:210px;flex:none">Comparer sans se tromper</b><span style="flex:1">Tous les modèles utilisent le même découpage (70 % entraînement, 15 % validation, 15 % test) : les scores sont comparables. Le test n'est lu qu'une seule fois, à la fin.</span></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h2>Disponible aujourd'hui</h2><div id="dispo" style="margin-top:6px"></div></div>
+      <div class="card"><h2>Prévu</h2><p class="muted small">Ces éléments apparaissent grisés dans le menu, avec la version prévue.</p><div id="prevu"></div></div>
+    </div>
+
+  </section>
+
+  <!-- ===================================================== ARCHITECTURE -->
+  <section class="tabpane" id="p-archi">
+    <div class="card">
+      <h2>1. L'image à retenir : un restaurant</h2>
+      <p class="muted">Quand tu cliques sur « Entraîner », deux mondes travaillent ensemble, comme dans un restaurant.</p>
+      <div class="grid g2" style="margin-top:8px">
+        <div><h3>La salle = le navigateur <span class="pill">JavaScript</span><button type="button" class="qm" data-cle="javascript" aria-label="Définition et cours : JavaScript">?</button></h3>
+          <p class="muted" style="margin:4px 0 0">C'est ce que tu vois : boutons, menus, graphiques. Elle prend ta commande et présente le plat. Elle ne sait pas cuisiner.</p></div>
+        <div><h3>La cuisine = le serveur <span class="pill ok">Python</span><button type="button" class="qm" data-cle="python" aria-label="Définition et cours : Python">?</button></h3>
+          <p class="muted" style="margin:4px 0 0">Elle lit les fichiers, calcule, entraîne les modèles. Elle ne sait pas dresser une jolie assiette. Elle travaille sur ton ordinateur, jamais sur internet.</p></div>
+      </div>
+      <p style="margin:12px 0 0">Entre les deux, un <b>passe-plat</b> : des messages courts au format <b>JSON</b> (un texte structuré que les deux langages comprennent).</p>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>2. Le plan d'ensemble</h2>
+      <p class="muted small">Sur téléphone, fais glisser le schéma vers la gauche ou la droite.</p>
+      <div class="scroll"><svg viewBox="0 0 860 330" class="graph" style="min-width:720px" role="img" aria-label="Schéma de l'architecture de DST">
+        <defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b6e72"/></marker></defs>
+        <g font-family="system-ui,Segoe UI,sans-serif" font-size="13">
+          <rect x="10" y="20" width="250" height="290" rx="12" fill="#fff4e9" stroke="#f0c18f"/>
+          <text x="135" y="46" text-anchor="middle" font-weight="700" fill="#bd681b">NAVIGATEUR (ton écran)</text>
+          <rect x="30" y="64" width="210" height="48" rx="8" fill="#fff" stroke="#d8d6d0"/><text x="135" y="84" text-anchor="middle" font-weight="700">HTML</text><text x="135" y="102" text-anchor="middle" fill="#6b6e72">le squelette de la page</text>
+          <rect x="30" y="124" width="210" height="48" rx="8" fill="#fff" stroke="#d8d6d0"/><text x="135" y="144" text-anchor="middle" font-weight="700">CSS</text><text x="135" y="162" text-anchor="middle" fill="#6b6e72">les couleurs et la mise en page</text>
+          <rect x="30" y="184" width="210" height="62" rx="8" fill="#fff" stroke="#e9872c" stroke-width="2"/><text x="135" y="204" text-anchor="middle" font-weight="700">JavaScript</text><text x="135" y="222" text-anchor="middle" fill="#6b6e72">réagit aux clics, dessine</text><text x="135" y="238" text-anchor="middle" fill="#6b6e72">les graphiques, parle au serveur</text>
+          <text x="135" y="282" text-anchor="middle" fill="#6b6e72" font-size="12">dossier web/</text>
+
+          <rect x="600" y="20" width="250" height="290" rx="12" fill="#eff6f1" stroke="#b9d6c6"/>
+          <text x="725" y="46" text-anchor="middle" font-weight="700" fill="#438467">SERVEUR LOCAL (Python)</text><g class="qm-svg" data-cle="python" role="button" tabindex="0" aria-label="Définition et cours : Python" style="cursor:pointer"><circle cx="835" cy="41" r="11" fill="#fff" stroke="#9a9da1"/><text x="835" y="46" text-anchor="middle" font-weight="700" fill="#6b6e72">?</text></g>
+          <rect x="620" y="64" width="210" height="48" rx="8" fill="#fff" stroke="#d8d6d0"/><text x="725" y="84" text-anchor="middle" font-weight="700">server.py</text><text x="725" y="102" text-anchor="middle" fill="#6b6e72">reçoit les demandes</text>
+          <rect x="620" y="124" width="210" height="48" rx="8" fill="#fff" stroke="#d8d6d0"/><text x="725" y="144" text-anchor="middle" font-weight="700">donnees.py · modeles.py</text><text x="725" y="162" text-anchor="middle" fill="#6b6e72">règles et organisation</text>
+          <rect x="620" y="184" width="210" height="48" rx="8" fill="#fff" stroke="#438467" stroke-width="2"/><text x="725" y="204" text-anchor="middle" font-weight="700">entrainer.py</text><text x="725" y="222" text-anchor="middle" fill="#6b6e72">le calcul (pandas, scikit-learn, torch)</text>
+          <rect x="620" y="244" width="210" height="48" rx="8" fill="#fff" stroke="#d8d6d0"/><text x="725" y="264" text-anchor="middle" font-weight="700">espace/</text><text x="725" y="282" text-anchor="middle" fill="#6b6e72">tes fichiers et résultats (JSON)</text>
+
+          <line x1="262" y1="110" x2="598" y2="110" stroke="#6b6e72" stroke-width="2" marker-end="url(#fl)"/>
+          <text x="430" y="100" text-anchor="middle" fill="#242424">① « entraîne ce modèle » (demande HTTP)</text>
+          <line x1="598" y1="150" x2="262" y2="150" stroke="#6b6e72" stroke-width="2" marker-end="url(#fl)"/>
+          <text x="430" y="170" text-anchor="middle" fill="#242424">② « c'est lancé » / résultats (JSON)</text>
+          <text x="430" y="215" text-anchor="middle" fill="#6b6e72" font-size="12">127.0.0.1 : cette adresse veut dire</text>
+          <text x="430" y="232" text-anchor="middle" fill="#6b6e72" font-size="12">« cet ordinateur-ci, personne d'autre »</text>
+        </g>
+      </svg></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>3. Pourquoi JavaScript ici, Python là ?</h2>
+      <div class="grid g2" style="margin-top:8px">
+        <div>
+          <h3><span class="pill">JavaScript</span> pour tout ce qui se passe à l'écran</h3>
+          <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+            <li>Un navigateur ne comprend <b>que</b> HTML, CSS et JavaScript. Il ne sait pas exécuter du Python.</li>
+            <li>Réagir à un clic, griser un bouton, afficher un graphique sans recharger la page : c'est son métier.</li>
+            <li>Aucune installation : ton navigateur le sait déjà faire.</li>
+          </ul>
+        </div>
+        <div>
+          <h3><span class="pill ok">Python</span> pour tout ce qui calcule ou touche aux fichiers</h3>
+          <ul class="muted" style="margin:6px 0 0;padding-left:18px">
+            <li>Les bibliothèques de la data science vivent en Python : <b>pandas</b> (tableaux), <b>scikit-learn</b> (modèles), <b>PyTorch</b> (réseaux de neurones).</li>
+            <li>Un navigateur n'a pas le droit de lire librement ton disque : le serveur, si.</li>
+            <li>Le même Python sert ensuite à écrire le code exporté pour toi.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="tip">Règle simple pour s'y retrouver : <b>si ça se voit, c'est du JavaScript ; si ça calcule ou si ça enregistre, c'est du Python.</b></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>4. Qui fait quoi : les fichiers</h2>
+      <div class="scroll"><table class="tbl">
+        <tr><th>Fichier</th><th>Langage</th><th>Son rôle</th></tr>
+        <tr><td><code>lancer.bat</code></td><td>Windows</td><td>Double-clic : prépare Python, installe les outils, démarre le serveur et ouvre ton navigateur.</td></tr>
+        <tr><td><code>moteur/server.py</code></td><td>Python</td><td>Le serveur. Chaque « route » (<code>/api/…</code>) est une porte à laquelle la page peut frapper.</td></tr>
+        <tr><td><code>moteur/donnees.py</code></td><td>Python</td><td>Lire un fichier, deviner les types de colonnes, garder le projet.</td></tr>
+        <tr><td><code>moteur/modeles.py</code></td><td>Python</td><td>Les modèles et architectures (leurs définitions), les vérifications, les signatures. Pas de gros calcul ici.</td></tr>
+        <tr><td><code>moteur/entrainer.py</code>, <code>moteur/recherche.py</code></td><td>Python</td><td>Le calcul lui-même : préparer les données, entraîner, évaluer ; <code>recherche.py</code> essaie plusieurs réglages avec Optuna. Lancé comme un programme à part.</td></tr>
+        <tr><td><code>moteur/regression.py</code>, <code>moteur/sante.py</code>, <code>moteur/univarie.py</code>, <code>moteur/multivarie.py</code></td><td>Python</td><td>Régression (linéaire, Ridge, Lasso), statistiques d'une variable, ACP, AFCM et corrélations : calculs rapides faits directement par le serveur.</td></tr>
+        <tr><td><code>moteur/bivarie.py</code>, <code>moteur/clustering.py</code>, <code>moteur/serie.py</code></td><td>Python</td><td>Le test entre deux variables (avec son arbre de décision), K-means, et la série temporelle (décomposition, autocorrélation, prévisions).</td></tr>
+        <tr><td><code>moteur/projets.py</code></td><td>Python</td><td>Les projets : le projet ouvert vit à la racine de <code>espace/</code>, les autres sont rangés dans <code>espace/projets/</code>.</td></tr>
+        <tr><td><code>web/*.html</code></td><td>HTML + JS</td><td>Une page par écran : <code>importer.html</code>, <code>modele.html</code>, <code>architectures.html</code>…</td></tr>
+        <tr><td><code>web/layout.js</code></td><td>JavaScript</td><td>Ce qui est commun à toutes les pages : menu, mode simple/avancé, fonction pour parler au serveur.</td></tr>
+        <tr><td><code>web/graphes.js</code></td><td>JavaScript</td><td>Les briques des graphiques (axes, nuages, barres) et les boutons de téléchargement SVG et PNG.</td></tr>
+        <tr><td><code>web/viz.js</code>, <code>web/historique.js</code></td><td>JavaScript</td><td>Les dessins des résultats de modèles et le suivi de leurs indicateurs d'un entraînement à l'autre.</td></tr>
+        <tr><td><code>web/viz.js</code></td><td>JavaScript</td><td>Les dessins : réseau de neurones, courbes, matrice de confusion.</td></tr>
+        <tr><td><code>web/style.css</code></td><td>CSS</td><td>Tous les styles (couleurs, bordures) à un seul endroit.</td></tr>
+        <tr><td><code>espace/</code></td><td>Données</td><td>Tout ce que DST crée. Le supprimer remet tout à zéro.</td></tr>
+      </table></div>
+      <p class="muted small" style="margin-top:10px">Chaque fichier a une seule responsabilité : c'est ce qui permet de modifier un morceau sans casser les autres.</p>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>5. Deux voyages complets</h2>
+      <p class="muted">Pour voir comment les pièces s'emboîtent, on suit deux actions : <b>importer un fichier</b> (valable pour toute la data science) puis <b>entraîner un modèle</b>. Les extraits sont <b>simplifiés</b> pour rester lisibles : le vrai code ajoute des vérifications et des messages d'erreur.</p>
+
+      <h3 style="margin-top:18px;color:var(--orange-dark)">Voyage A : je dépose un fichier CSV</h3>
+
+      <h3 style="margin-top:12px">① La page envoie le fichier <span class="pill">JavaScript</span></h3>
+<pre class="code"><code>const envoi = new XMLHttpRequest();
+envoi.open('POST', '/api/projet/fichier?nom=' + encodeURIComponent(fichier.name));
+envoi.upload.onprogress = e =&gt; barre.style.width = (100 * e.loaded / e.total) + '%';
+envoi.send(fichier);          // le fichier part vers le serveur, avec une barre de progression</code></pre>
+
+      <h3 style="margin-top:16px">② Le serveur le range sur le disque <span class="pill ok">Python</span></h3>
+<pre class="code"><code>@app.post("/api/projet/fichier")
+async def api_fichier(request: Request, nom: str = ""):
+    with open(temporaire, "wb") as f:
+        async for morceau in request.stream():   # le fichier arrive par petits morceaux
+            f.write(morceau)                     # donc même un gros fichier ne remplit pas la mémoire
+    return donnees.importer(temporaire, nom, extension)</code></pre>
+
+      <h3 style="margin-top:16px">③ pandas lit le tableau <span class="pill ok">Python</span></h3>
+<pre class="code"><code>df = pd.read_csv(chemin, sep=";", decimal=",", encoding="cp1252")
+# sep : le séparateur de colonnes ; decimal : la virgule des nombres français ;
+# encoding : comment les accents sont écrits dans le fichier (DST le devine pour toi)</code></pre>
+
+      <h3 style="margin-top:16px">④ DST devine le type de chaque colonne <span class="pill ok">Python</span></h3>
+<pre class="code"><code>def _quanti(nombres):
+    """Discrète si toutes les valeurs sont entières (comptage), sinon continue."""
+    entiers = ((nombres % 1) == 0).all()
+    return "quantitative discrète" if entiers else "quantitative continue"</code></pre>
+      <p class="muted small">Ce sont des <b>suppositions</b>, jamais des certitudes : tu peux corriger chaque type dans le tableau. DST ne devine pas qu'une variable est <i>ordinale</i> (faible / moyen / élevé), car rien dans les données ne le dit.</p>
+
+      <h3 style="margin-top:16px">⑤ La page dessine le tableau <span class="pill">JavaScript</span></h3>
+<pre class="code"><code>const etat = await api('/api/projet');            // le serveur répond en JSON
+tableau.innerHTML = etat.colonnes.map(c =&gt;
+  `&lt;tr&gt;&lt;td&gt;${c.nom}&lt;/td&gt;&lt;td&gt;${c.type}&lt;/td&gt;&lt;/tr&gt;`).join('');</code></pre>
+
+      <h3 style="margin-top:24px;color:var(--orange-dark)">Voyage B : je clique sur « Entraîner » un modèle</h3>
+
+      <h3 style="margin-top:12px">① La page : un bouton, et du JavaScript qui l'écoute <span class="pill">HTML + JS</span></h3>
+<pre class="code"><code>&lt;button class="btn primary" id="entrainer"&gt;Entraîner&lt;/button&gt;
+
+// Quand on clique, on envoie la demande au serveur
+document.getElementById('entrainer').onclick = async () =&gt; {
+  await post('/api/entrainer', { modele: 'mlp1' });
+};</code></pre>
+
+      <h3 style="margin-top:16px">② Le « téléphone » vers le serveur <span class="pill">JS</span></h3>
+<pre class="code"><code>// Dans layout.js : une fonction que toutes les pages réutilisent
+async function api(chemin, options) {
+  const reponse = await fetch(chemin, options);   // frappe à la porte du serveur
+  const donnees = await reponse.json();           // la réponse arrive en JSON
+  if (!reponse.ok) throw new Error(donnees.detail); // message d'erreur en français
+  return donnees;
+}</code></pre>
+      <p class="muted small">Le mot-clé <code>await</code> veut dire « attends la réponse sans bloquer la page ». C'est pour ça que l'écran reste vivant pendant que le serveur travaille.</p>
+
+      <h3 style="margin-top:16px">③ La porte du serveur <span class="pill ok">Python</span></h3>
+<pre class="code"><code># Dans server.py : la route qui reçoit la demande
+@app.post("/api/entrainer")
+def api_entrainer(corps: dict = Body(default={})):
+    chemin, nom = modeles.plan(corps["modele"])   # prépare la liste de travail
+    return lancer(f"Entraînement : {nom}",
+                  [sys.executable, "moteur/entrainer.py", str(chemin)])</code></pre>
+
+      <h3 style="margin-top:16px">④ Le calcul part en arrière-plan <span class="pill ok">Python</span></h3>
+<pre class="code"><code># Dans server.py : on lance entrainer.py comme un programme séparé
+proc = subprocess.Popen(commande, stdout=journal, stderr=subprocess.STDOUT)</code></pre>
+      <p class="muted small">Pourquoi un programme séparé (un <b>sous-processus</b>) ? Un entraînement peut durer plusieurs minutes. S'il tournait dans le serveur, tout se figerait : plus de menu, plus de bouton « Arrêter ». En arrière-plan, le serveur reste disponible et note ce qui se passe dans un journal.</p>
+<pre class="code"><code># Dans entrainer.py : la boucle d'apprentissage du réseau
+for ep in range(1, epochs + 1):          # un « passage » sur toutes les données
+    for lot in lots:                     # par petits paquets
+        perte = perte_f(net(X[lot]), y[lot])   # à quel point le réseau se trompe
+        perte.backward()                 # calcule comment corriger chaque poids
+        opt.step()                       # corrige les poids
+    suivi.ecrire(net, ep, epochs, ...)   # photo du réseau, écrite dans un fichier JSON</code></pre>
+
+      <h3 style="margin-top:16px">⑤ La page vient regarder, chaque seconde <span class="pill">JS</span></h3>
+<pre class="code"><code>while (entrainement_en_cours) {
+  const live = await api('/api/live');            // « où en est le réseau ? »
+  zone.innerHTML = reseau(live.reseau);           // on le redessine en SVG
+  await pause(1000);                              // on attend une seconde
+}</code></pre>
+      <div class="tip">C'est ce petit va-et-vient (« la page demande, le serveur répond ») qui donne l'impression que le réseau apprend sous tes yeux. Le serveur n'envoie jamais rien tout seul : c'est la page qui vient chercher.</div>
+    </div>
+
+    <div class="card adv" style="margin-top:16px">
+      <h2>Pile technique (mode avancé)</h2>
+      <p class="muted small">Tout ce qui fait tourner DST, couche par couche. Les versions sont celles installées sur <b>ton</b> ordinateur (lues en direct quand l'application tourne).</p>
+      <div class="scroll"><table class="tbl" id="pile">
+        <tr><th>Couche</th><th>Outil</th><th>Version</th><th>À quoi il sert ici</th></tr>
+        <tr><td rowspan="3">Écran (navigateur)</td><td>HTML, CSS, JavaScript</td><td>ceux de ton navigateur</td><td>Pages, style, interactions. Pas de framework ni de site externe : tout est dans le dossier <code>web/</code>.</td></tr>
+        <tr><td>SVG</td><td>—</td><td>Dessin du réseau de neurones, des courbes et de la ROC.</td></tr>
+        <tr><td>fetch / XMLHttpRequest</td><td>—</td><td>Les « demandes » de la page vers le serveur (JSON via HTTP).</td></tr>
+        <tr><td rowspan="4">Serveur local</td><td>Python</td><td data-v="python">—</td><td>Le langage du serveur et des calculs.</td></tr>
+        <tr><td>FastAPI</td><td data-v="fastapi">—</td><td>Déclare les routes <code>/api/…</code> et vérifie ce qui entre.</td></tr>
+        <tr><td>uvicorn</td><td data-v="uvicorn">—</td><td>Le programme qui écoute sur <code>127.0.0.1:8000</code> et fait tourner FastAPI. FastAPI seul ne sait pas « écouter » le réseau : il lui faut uvicorn.</td></tr>
+        <tr><td>Starlette, psutil</td><td><span data-v="starlette">—</span> · <span data-v="psutil">—</span></td><td>Starlette est la base de FastAPI (installée avec lui) ; psutil lit la mémoire de ton ordinateur.</td></tr>
+        <tr><td rowspan="3">Données et calcul</td><td>pandas, NumPy, openpyxl</td><td><span data-v="pandas">—</span> · <span data-v="numpy">—</span> · <span data-v="openpyxl">—</span></td><td>Lire les fichiers, manipuler les tableaux, ouvrir l'Excel.</td></tr>
+        <tr><td>scikit-learn, SciPy</td><td><span data-v="scikit-learn">—</span> · <span data-v="scipy">—</span></td><td>Les modèles classiques, les métriques, le découpage des données.</td></tr>
+        <tr><td>PyTorch</td><td data-v="torch">—</td><td>Le réseau de neurones (MLP) uniquement.</td></tr>
+        <tr><td>Stockage</td><td>Fichiers JSON et .npy</td><td>—</td><td>Dans <code>espace/</code> : le projet, les modèles, les résultats. Pas de base de données.</td></tr>
+        <tr><td>Lancement</td><td><code>lancer.bat</code> + environnement virtuel <code>.venv</code></td><td>—</td><td>Prépare un Python dédié à DST pour ne rien mélanger avec le reste de ton ordinateur.</td></tr>
+      </table></div>
+      <div class="tip"><b>Pourquoi FastAPI <i>et</i> uvicorn ?</b> Ce sont deux rôles différents. FastAPI décrit ce que le serveur sait faire (« si on frappe à /api/modeles, voilà la réponse »). uvicorn est le « standardiste » qui reçoit réellement les appels et les passe à FastAPI. Les deux sont bien présents : ils sont listés dans <code>requirements.txt</code>.</div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>6. Trois idées qui reviennent partout</h2>
+
+      <h3>Tout est rangé dans des fichiers JSON <span class="pill">espace/</span></h3>
+      <p class="muted" style="margin-top:4px">Un modèle, c'est un petit fichier texte lisible. Tu peux l'ouvrir avec le Bloc-notes :</p>
+<pre class="code"><code>{ "nom": "MLP 1", "kind": "mlp", "cible": "classe",
+  "vars": ["x1", "x2", "cat"], "auto": true, "seed": 42 }</code></pre>
+
+      <h3 style="margin-top:16px">La « signature » : ne jamais recalculer pour rien</h3>
+      <p class="muted" style="margin-top:4px">Chaque entraînement reçoit une empreinte calculée à partir de tout ce qui l'influence (données, variables, réglages, graine). Même empreinte = même résultat, donc DST le réutilise. Si tu changes quoi que ce soit, l'empreinte change et le résultat devient « à réentraîner ».</p>
+<pre class="code"><code>fiche = {"data": donnees.signature(), "cible": cible, "vars": sorted(variables),
+         "reglage": reglage, "seed": graine, "ups": signatures_des_modeles_amont}
+signature = hashlib.sha1(json.dumps(fiche, sort_keys=True).encode()).hexdigest()[:12]</code></pre>
+
+      <h3 style="margin-top:16px">Le mode simple/avancé : une simple classe CSS</h3>
+      <p class="muted" style="margin-top:4px">Pas de deuxième application : le même écran, dont certains éléments sont repérés <code>adv</code> et cachés quand le mode simple est actif.</p>
+<pre class="code"><code>/* style.css */
+.simple .adv { display: none; }
+
+// layout.js : le bouton « Mode simple » ajoute ou retire la classe sur la page
+document.body.classList.toggle('simple', estCoche);</code></pre>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>7. Où modifier quoi ?</h2>
+      <div class="kv"><span>Changer une couleur ou une taille de texte</span><b><code>web/style.css</code></b></div>
+      <div class="kv"><span>Ajouter une entrée au menu</span><b><code>web/layout.js</code></b></div>
+      <div class="kv"><span>Changer ce qu'affiche un écran</span><b><code>web/…html</code></b></div>
+      <div class="kv"><span>Modifier un graphique</span><b><code>web/viz.js</code></b></div>
+      <div class="kv"><span>Ajouter une route du serveur</span><b><code>server.py</code></b></div>
+      <div class="kv"><span>Changer la façon d'entraîner ou d'évaluer</span><b><code>entrainer.py</code></b></div>
+      <div class="kv"><span>Changer les règles d'un modèle ou d'une architecture</span><b><code>modeles.py</code></b></div>
+      <p class="muted small" style="margin-top:10px">Pour une nouvelle méthode de classification, il suffit de la déclarer dans <code>modeles.py</code> (ses réglages) et de dire dans <code>entrainer.py</code> quel objet scikit-learn la construit : la page, les résultats et les architectures la reprennent sans autre changement.</p>
+    </div>
+  </section>
+
+  <!-- ===================================================== LEXIQUE -->
+  <section class="tabpane" id="p-guide">
+    <div class="card">
+      <h2>Guide d'utilisation</h2>
+      <p class="muted">Le chemin d'une donnée, pas à pas, avec des captures de DST : les flèches numérotées sur chaque image correspondent à la légende à côté. Les captures viennent du jeu d'exemple « Dinosaures ».</p>
+      <p class="small" style="margin:0"><span class="tag">TEMPORAIRE - GÉNÉRÉ PAR CLAUDE</span> Textes à relire et à compléter avec tes cours.</p>
+    </div>
+    <div id="guideEtapes"></div>
+  </section>
+
+  <section class="tabpane" id="p-mots">
+    <div class="card">
+      <h2>Lexique</h2>
+      <p class="muted small">Les mots de ce lexique sont soulignés en pointillés dans les explications de DST : clique-les pour revenir ici. Première version, à compléter avec tes cours.</p>
+      <div class="row" style="gap:10px;margin:10px 0">
+        <input class="in" id="chercheMot" type="search" placeholder="Chercher un mot…" aria-label="Chercher un mot du lexique" style="width:240px">
+        <div class="tabs" id="catMots" style="margin:0"></div>
+      </div>
+      <div id="listeMots"></div>
+    </div>
+  </section>
+</main>
+<script src="layout.js"></script>
+<script>
+(function () {
+  const { esc } = DST;
+  DST.onglets('tabs');
+
+  /* Versions réelles des outils, si l'application tourne (sinon on laisse « — ») */
+  DST.api('/api/env').then(env => {
+    const v = { python: env.python.version };
+    env.outils.forEach(o => { v[o.pip] = o.version; });
+    env.serveur.forEach(o => { v[o.pip] = o.version; });
+    document.querySelectorAll('[data-v]').forEach(e => { e.textContent = v[e.dataset.v] || 'non installé'; });
+  }).catch(() => {});
+
+  /* Lexique : filtré par catégorie et par recherche ; un lien #lex-mot ouvre l'onglet sur le bon mot */
+  let lex = { categories: [], termes: [] }, cat = 'tous';
+  const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function dessinerMots() {
+    const q = norm(document.getElementById('chercheMot').value.trim());
+    document.getElementById('catMots').innerHTML = [{ id: 'tous', nom: 'Tout' }, ...lex.categories].map(c => `<button data-cat="${c.id}" class="${c.id === cat ? 'on' : ''}">${esc(c.nom)}</button>`).join('');
+    const parCat = lex.categories.filter(c => cat === 'tous' || c.id === cat).map(c => {
+      const l = lex.termes.filter(t => t.categorie === c.id && (!q || norm(t.terme).includes(q) || norm(t.def).includes(q)))
+        .sort((a, b) => a.terme.localeCompare(b.terme, 'fr'));
+      return l.length ? `<h3 style="margin:16px 0 4px">${esc(c.nom)}</h3>` + l.map(t => `<div class="kv mot" id="lex-${t.id}"><b style="width:190px;flex:none">${esc(t.terme)} <button type="button" class="qm qm-s" data-cle="${t.id}" aria-label="Cours : ${esc(t.terme)}">?</button></b><span style="flex:1">${esc(t.def)}</span></div>`).join('') : '';
+    }).join('');
+    document.getElementById('listeMots').innerHTML = parCat || '<p class="muted">Aucun mot ne correspond.</p>';
+  }
+  function allerAuMot() {
+    const m = location.hash.match(/^#lex-(.+)$/); if (!m) return;
+    document.querySelector('#tabs [data-t="mots"]').click();
+    cat = 'tous'; document.getElementById('chercheMot').value = ''; dessinerMots();
+    const el = document.getElementById('lex-' + m[1]);
+    if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('cible'); }
+  }
+  document.getElementById('chercheMot').oninput = dessinerMots;
+  document.getElementById('catMots').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) { cat = b.dataset.cat; dessinerMots(); } };
+  fetch('guide.json').then(r => r.json()).then(g => {
+    document.getElementById('guideEtapes').innerHTML = g.etapes.map(e => `<div class="card" style="margin-top:16px"><h3>${esc(e.titre)}</h3>
+      <p>${e.texte}</p>
+      <div class="split" style="grid-template-columns:minmax(0,2.4fr) minmax(220px,1fr);gap:18px;align-items:start">
+        <a href="${e.image}" target="_blank" rel="noopener"><img src="${e.image}" alt="${esc(e.titre)}" loading="lazy" style="width:100%;border:1px solid var(--line);border-radius:12px"></a>
+        <ol class="small" style="margin:0;padding-left:0;list-style:none">${e.legende.map((l, i) => `<li style="display:flex;gap:8px;margin:0 0 10px"><b style="flex:none;width:22px;height:22px;border-radius:50%;background:var(--orange);color:#fff;text-align:center;line-height:22px">${i + 1}</b><span>${esc(l)}</span></li>`).join('')}</ol>
+      </div></div>`).join('');
+  }).catch(() => { document.getElementById('guideEtapes').innerHTML = ''; });
+  fetch('lexique.json').then(r => r.json()).then(l => { lex = l; dessinerMots(); allerAuMot(); }).catch(() => {});
+  window.addEventListener('hashchange', allerAuMot);
+
+  /* Les listes viennent du menu : une seule source, jamais de décalage avec la réalité */
+  const aplat = [];
+  DST.carte.forEach(g => g.items.forEach(it => {
+    if (it.href) aplat.push({ bloc: g.nom, nom: it.nom, href: it.href, v: it.v });
+    if (it.sous) it.sous.forEach(s => aplat.push({ bloc: g.nom, nom: `${it.nom} › ${s.nom || s}`, href: s.href, v: it.v }));
+    else if (!it.href) aplat.push({ bloc: g.nom, nom: it.nom, href: it.href, v: it.v });
+  }));
+  const ligne = (e, dispo) => dispo
+    ? `<a class="kv" href="${e.href}" style="text-decoration:none;color:inherit"><span>${esc(e.nom)}</span><span class="pill ok">disponible</span></a>`
+    : `<div class="kv"><span class="muted">${esc(e.nom)}</span><span class="tag">${esc(e.v)}</span></div>`;
+  const rendre = (id, liste, dispo) => {
+    document.getElementById(id).innerHTML = DST.carte.map(g => {
+      const l = liste.filter(e => e.bloc === g.nom);
+      return l.length ? `<h3 style="margin:12px 0 2px">${esc(g.nom)}</h3>` + l.map(e => ligne(e, dispo)).join('') : '';
+    }).join('');
+  };
+  rendre('dispo', aplat.filter(e => e.href), true);
+  rendre('prevu', aplat.filter(e => !e.href), false);
+})();
+</script>
+</body>
+</html>

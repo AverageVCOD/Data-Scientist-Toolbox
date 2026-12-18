@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accueil · DST</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="home" data-title="Accueil" data-sub="Ton espace de travail en data science, entièrement sur ton ordinateur.">
+<main>
+  <div class="tabs" id="tabs">
+    <button data-t="ensemble" class="on">Vue d'ensemble</button>
+    <button data-t="ordi">Mon ordinateur</button>
+    <button data-t="activite">Activité</button>
+  </div>
+  <div id="note"></div>
+
+  <section class="tabpane on" id="p-ensemble">
+    <div class="card ready" id="ready"><span class="spin"></span>Vérification de ton ordinateur…</div>
+    <div class="card" id="projets"><h2>Mes projets</h2><div id="listeProjets"></div></div>
+    <h2 style="margin-top:26px">Le chemin de ta donnée</h2>
+    <p class="muted small">De la collecte à l'exploitation. Tu peux aller et venir entre les blocs, dans l'ordre que tu veux. Un bloc orange signale ce qui mérite un coup d'œil (type de colonne douteux, modèle à réentraîner…).</p>
+    <div class="grid g3" id="blocs"></div>
+    <div class="tip">Dans le menu de gauche, les éléments grisés ne sont pas encore construits ; l'étiquette indique la version prévue. DST fonctionne entièrement sur ton ordinateur : tes fichiers ne sont envoyés nulle part.</div>
+  </section>
+
+  <section class="tabpane" id="p-ordi">
+    <div class="grid g2">
+      <div class="card"><h2>Ton ordinateur</h2><div id="machine"></div></div>
+      <div class="card"><h2>R <span class="muted small">(facultatif)</span></h2><div id="rbox"></div></div>
+    </div>
+    <div class="card">
+      <div class="row"><h2>Outils Python</h2><span class="sp"></span><span id="allBtn"></span></div>
+      <p class="muted small">Ce sont les briques que DST utilise pour lire tes données, les analyser et construire des modèles. Tu n'as pas besoin de tout installer : ouvre « Utile pour… » sous chaque outil pour choisir ceux qui te servent. Tu peux aussi les désinstaller un par un.</p>
+      <div id="tools"></div>
+      <div id="pipbox" class="tool" style="margin-top:8px"></div>
+    </div>
+    <div class="card adv"><h2>Détails techniques</h2><div id="tech"></div></div>
+  </section>
+
+  <section class="tabpane" id="p-activite">
+    <div class="card"><h2>Activité</h2><p class="muted small">Les installations et les calculs lancés depuis DST.</p><div id="jobs"></div>
+      <div class="row" style="margin-top:12px"><p class="muted small" id="histInfo" style="margin:0"></p><span class="sp"></span><button class="btn sm" id="histEfface">Effacer l'historique</button></div></div>
+  </section>
+</main>
+<script src="layout.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const { api, post, esc, fr } = window.DST;
+  const nomItem = i => i.sous && !i.href ? i.nom + ' (' + i.sous.length + ')' : i.nom;
+  const idsDe = i => [i.id, ...(i.sous || []).map(x => x.id)].filter(Boolean);
+  const blocs = b => {
+    const pts = b && b.points ? b.points : [], indis = b && b.indisponibles ? b.indisponibles : [];
+    const vide = !b || b.vide;
+    $('blocs').innerHTML = window.DST.carte.map(bl0 => {
+      const bl = bl0;
+      const siens = pts.filter(p => p.bloc === bl.id);
+      const dispo = bl.items.some(i => i.href || (i.sous && i.sous.some(x => x.href)));
+      const etat = !dispo || vide ? '' : siens.length ? 'warn' : 'sain';
+      const horsJeu = i => idsDe(i).length && idsDe(i).every(id => indis.some(x => x.id === id));
+      const absentes = bl.items.filter(horsJeu).map(i => { const q = indis.find(x => x.id === idsDe(i)[0]); return `<li class="muted">${esc(i.nom)} : ${esc(q.texte.replace('Page inutilisable avec ce jeu de données : ', ''))}</li>`; });
+      const bilan = !dispo ? '' : vide ? '<p class="muted small" style="margin:8px 0 0">En attente d\'un jeu de données.</p>'
+        : (siens.length || absentes.length) ? `<ul class="small">${siens.map(p => `<li>${esc(p.texte)}</li>`).join('')}${absentes.join('')}</ul>`
+        : '<p class="small" style="margin:8px 0 0;color:var(--ok)">✓ Rien à signaler.</p>';
+      const chips = bl.items.map((i, k) => {
+        const entete = i.rubrique && (k === 0 || bl.items[k - 1].rubrique !== i.rubrique) ? `<span class="small muted" style="flex-basis:100%;margin-top:4px"><b>${esc(i.rubrique)}</b></span>` : '';
+        const apres = '';
+        const raisons = siens.filter(p => idsDe(i).includes(p.id)).map(p => p.texte);
+        const off = horsJeu(i) ? (indis.find(x => x.id === idsDe(i)[0]) || {}).texte : '';
+        return `${entete}${apres}<span class="chip ${raisons.length ? 'warn' : ''} ${off ? 'off' : ''}" ${raisons.length || off ? `title="${esc(off || raisons.join(' '))}"` : ''}>${esc(nomItem(i))}${i.v ? ` <i class="tag">${esc(i.v)}</i>` : ''}</span>`;
+      }).join('');
+      return `<div class="card bloc ${etat}"><h2>${esc(bl.nom)}</h2><p class="muted small">${esc(bl.desc)}</p>
+        <div class="chips">${chips}</div>${bilan}</div>`;
+    }).join('');
+  };
+  window.DST.sante.then(blocs);
+  window.addEventListener('dst-sante', () => window.DST.sante.then(blocs));
+
+  let env = null, jobs = [], timer = null, ouvert = null, etaitEnCours = false;
+  const pill = (cls, txt) => `<span class="pill ${cls}">${esc(txt)}</span>`;
+  const note = (txt, cls) => { $('note').innerHTML = txt ? `<div class="${cls || 'alert'}">${esc(txt)}</div>` : ''; };
+  const enCours = () => jobs.find(j => j.etat === 'en cours');
+
+  window.DST.onglets('tabs');
+
+  /* ---------------- affichage */
+  function drawReady() {
+    const run = enCours() || (env.occupe && jobs[0]);
+    if (run) {
+      $('ready').innerHTML = `<div class="row"><div><span class="spin"></span><b>${esc(run.libelle)} en cours…</b>
+        <div class="muted small">Cela peut prendre quelques minutes. Tu peux continuer à lire, mais ne ferme pas DST.</div></div>
+        <span class="sp"></span><button class="btn sm" data-go="activite">Voir le détail</button></div>`;
+    } else if (env.manquants.length) {
+      const n = env.manquants.length;
+      $('ready').innerHTML = `<div class="row"><div><h2>Il manque ${n} outil${n > 1 ? 's' : ''} pour commencer</h2>
+        <div class="muted">DST les installe pour toi, une seule fois. Une connexion internet est nécessaire pour le téléchargement.</div></div>
+        <span class="sp"></span><button class="btn primary" id="installAll">Installer l'essentiel</button></div>`;
+      $('installAll').onclick = () => installer();
+    } else {
+      const absents = env.outils.filter(o => !o.requis && o.actif && !o.installe);
+      const facultatifs = absents.length ? `<div class="muted" style="margin-top:4px">Certaines bibliothèques facultatives (nécessaires à certains modèles ou pages : ${absents.slice(0, 4).map(o => esc(o.nom)).join(', ')}${absents.length > 4 ? '…' : ''}) ne sont pas encore installées. <a href="#" id="voirFacultatifs">Voir lesquelles</a></div>` : '';
+      $('ready').innerHTML = `<div class="row"><div><h2>Tout est prêt</h2>
+        <div class="muted">Les outils dont DST a besoin sont installés sur ton ordinateur.</div>${facultatifs}</div><span class="sp"></span>${pill('ok', 'Prêt')}</div>`;
+      if ($('voirFacultatifs')) $('voirFacultatifs').onclick = ev => { ev.preventDefault(); document.querySelector('#tabs [data-t="ordi"]').click(); };
+    }
+  }
+
+  function drawMachine() {
+    const m = env.machine;
+    let ram = '';
+    if (m.ram_go != null) {
+      const v = m.ram_go >= 8 ? ['ok', 'Confortable'] : m.ram_go >= 4 ? ['warn', 'Suffisant pour débuter'] : ['bad', 'Limitée'];
+      ram = `<div class="kv"><span>Mémoire (RAM)</span><span>${fr(m.ram_go, 1)} Go ${pill(v[0], v[1])}</span></div>`;
+    }
+    $('machine').innerHTML = `<div class="kv"><span>Système</span><span>${esc(m.systeme)}</span></div>
+      <div class="kv"><span>Processeur</span><span>${m.coeurs ? m.coeurs + ' cœurs' : '—'}</span></div>${ram}
+      <div class="kv"><span>Espace disque libre</span><span>${fr(m.disque_libre_go, 1)} Go</span></div>
+      <div class="kv"><span>Python</span><span>${esc(env.python.version)}</span></div>`;
+  }
+
+  function drawTools() {
+    const run = enCours() || env.occupe;
+    $('tools').innerHTML = env.outils.map(o => {
+      const etat = o.etat === 'ok' ? pill('ok', 'Installé' + (o.version ? ' · ' + o.version : ''))
+        : o.etat === 'incomplet' ? pill('bad', 'Installation incomplète')
+        : pill(o.requis ? 'warn' : '', o.requis ? 'Manquant' : 'Facultatif');
+      const acts = (o.etat === 'ok' ? '' : `<button class="btn sm" data-install="${esc(o.id)}" ${run ? 'disabled' : ''}>${o.etat === 'incomplet' ? 'Réparer' : 'Installer'}</button>`)
+        + (o.etat === 'absent' ? '' : `<button class="btn sm" data-uninstall="${esc(o.id)}" ${run ? 'disabled' : ''}>Désinstaller</button>`);
+      return `<div class="tool" id="outil-${esc(o.id)}" style="flex-wrap:wrap"><div style="flex:1;min-width:180px"><b>${esc(o.nom)}</b><div class="muted small">${esc(o.role)}</div></div>${etat}${acts}
+        <details style="width:100%"><summary class="small" style="cursor:pointer;color:var(--orange-dark);font-weight:650">Utile pour…</summary>
+          <ul class="small muted" style="margin:6px 0 0;padding-left:18px">${o.utile.map(u => `<li>${esc(u)}</li>`).join('')}</ul>
+          <p class="small" style="margin:6px 0 0"><b>Sans lui :</b> ${esc(o.sans)}</p>
+          <p class="small muted adv" style="margin:4px 0 0">Paquet pip : ${esc(o.pip)} · ${o.requis ? 'nécessaire aujourd\'hui' : 'facultatif'}</p></details></div>`;
+    }).join('');
+    $('pipbox').innerHTML = `<div style="flex:1;min-width:180px"><b>pip</b><div class="muted small">Le gestionnaire qui installe les outils ci-dessus. Un pip ancien peut provoquer des échecs d'installation.</div></div>${pill('ok', env.pip ? 'Version ' + env.pip : 'Inconnue')}<button class="btn sm" id="pipMaj" ${run ? 'disabled' : ''}>Mettre à jour pip</button>`;
+    $('pipMaj').onclick = () => lancer('/api/env/maj-pip');
+    const aInstaller = env.outils.some(o => !o.installe), aEnlever = env.outils.some(o => o.etat !== 'absent');
+    $('allBtn').innerHTML = (aInstaller ? `<button class="btn primary" id="allInstall" ${run ? 'disabled' : ''}>Tout installer</button> ` : '')
+      + (aEnlever ? `<button class="btn" id="allUninstall" ${run ? 'disabled' : ''}>Tout désinstaller</button>` : '');
+    if ($('allInstall')) $('allInstall').onclick = () => installer(env.outils.filter(o => !o.installe).map(o => o.id));
+    if ($('allUninstall')) $('allUninstall').onclick = () => desinstaller(env.outils.filter(o => o.etat !== 'absent').map(o => o.id), 'tous les outils Python de DST');
+  }
+
+  function drawR() {
+    const r = env.r, run = enCours();
+    const intro = '<p class="muted small">R sert à exécuter le code R que DST pourra exporter. Tu peux t\'en passer et utiliser seulement Python.</p>';
+    if (r.installe) {
+      $('rbox').innerHTML = intro + `<div class="kv"><span>État</span>${pill('ok', 'Installé' + (r.version ? ' · ' + r.version : ''))}</div>
+        <p style="margin-top:12px"><button class="btn" id="rUninstall" ${run || env.occupe ? 'disabled' : ''}>Désinstaller R</button></p>`;
+      $('rUninstall').onclick = () => { if (confirm('Désinstaller R de cet ordinateur ?')) lancer('/api/env/desinstaller-r'); };
+    } else {
+      $('rbox').innerHTML = intro + `<div class="kv"><span>État</span>${pill('', 'Non installé')}</div>
+        <p style="margin-top:12px"><button class="btn" id="rInstall" ${run || env.occupe ? 'disabled' : ''}>Installer R</button></p>`;
+      $('rInstall').onclick = installerR;
+    }
+  }
+
+  function drawTech() {
+    const p = env.python;
+    $('tech').innerHTML = `<div class="kv"><span>Python utilisé</span><span class="small">${esc(p.chemin)}</span></div>
+      <div class="kv"><span>Environnement dédié à DST</span><span>${p.dedie ? 'Oui' : 'Non'}</span></div>
+      <div class="kv"><span>Dossier de travail</span><span class="small">${esc(env.dossier)}</span></div>
+      <h3 style="margin-top:14px">Briques du serveur</h3>
+      ${env.serveur.map(o => `<div class="kv"><span>${esc(o.nom)}</span><span>${o.version ? esc(o.version) : pill('bad', 'absent')}</span></div>`).join('')}
+      <p class="small muted" style="margin:8px 0 0">Elles sont installées par <code>lancer.bat</code> (fichier <code>requirements.txt</code>). Le détail de la pile technique est expliqué dans « Comprendre DST ».</p>`;
+  }
+
+  const duree = j => { const s = Math.round(((j.fin || Date.now() / 1000) - j.debut)); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s'; };
+  const CLS = { 'en cours': 'run', 'terminée': 'ok', 'échec': 'bad', 'arrêtée': 'warn', 'interrompue': 'warn' };
+
+  async function infoHistorique() {
+    try {
+      const i = await api('/api/taches/info');
+      $('histInfo').innerHTML = `Les journaux sont gardés ${i.jours} jours (au plus ${i.max} opérations) dans <code>${esc(i.dossier)}</code>.`;
+    } catch (e) { $('histInfo').textContent = ''; }
+  }
+  $('histEfface').onclick = async () => {
+    if (!confirm('Effacer l\'historique ? Les opérations en cours sont conservées.')) return;
+    await post('/api/taches/effacer', {}); jobs = await api('/api/taches'); drawJobs();
+  };
+  infoHistorique();
+
+  function drawJobs() {
+    if (!jobs.length) { $('jobs').innerHTML = '<p class="muted">Rien pour l\'instant. Les installations et les calculs apparaîtront ici.</p>'; return; }
+    $('jobs').innerHTML = jobs.map(j => `<div class="tool" style="flex-wrap:wrap"><div><b>${esc(j.libelle)}</b>
+        <div class="muted small">${new Date(j.debut * 1000).toLocaleString('fr-FR')} · ${duree(j)}</div></div>
+        ${pill(CLS[j.etat] || '', j.etat)}
+        ${j.etat === 'en cours' && j.progression ? `<div style="width:100%"><div class="progress" style="max-width:none;margin:8px 0 2px"><i style="width:${j.progression.pct == null ? 100 : j.progression.pct}%${j.progression.pct == null ? ';opacity:.35' : ''}"></i></div><div class="small muted">${esc(j.progression.texte)}${j.progression.pct != null && j.progression.pct < 100 ? ' · ' + j.progression.pct + ' %' : ''}</div></div>` : ''}
+        <button class="btn sm" data-detail="${esc(j.id)}">${ouvert === j.id ? 'Masquer' : 'Détail'}</button>
+        ${j.etat === 'en cours' ? `<button class="btn sm" data-stop="${esc(j.id)}">Arrêter</button>` : ''}
+        ${j.etat === 'échec' && j.conseil ? `<div class="alert" style="width:100%;margin:8px 0 0">${esc(j.conseil)}</div>` : ''}
+        ${ouvert === j.id ? `<pre class="log" id="log-${esc(j.id)}">Chargement…</pre>` : ''}</div>`).join('');
+    if (ouvert) chargerJournal(ouvert);
+  }
+
+  async function chargerJournal(id) {
+    try {
+      const d = await api('/api/taches/' + encodeURIComponent(id));
+      const el = $('log-' + id); if (el) { el.textContent = d.journal || '(journal vide)'; el.scrollTop = el.scrollHeight; }
+    } catch (e) { note(e.message); }
+  }
+
+  /* lien direct « index.html#ordi:outil » : ouvre Mon ordinateur et met l'outil en évidence */
+  const cible = (location.hash.match(/^#ordi(?::(\w+))?$/) || []);
+  let versOutil = cible.length ? cible[1] || '' : null, defile = false;
+  const allerAOutil = () => {
+    if (versOutil === null) return;
+    const el = versOutil && $('outil-' + versOutil);
+    if (el) { el.style.boxShadow = '0 0 0 3px var(--orange)'; el.style.borderRadius = '12px'; }
+    if (!defile) { document.querySelector('#tabs [data-t="ordi"]').click(); defile = true; if (el) el.scrollIntoView({ block: 'center' }); }
+  };
+  const drawAll = () => { if (!env) return; drawReady(); drawMachine(); drawTools(); drawR(); drawTech(); drawJobs(); allerAOutil(); };
+
+  /* ---------------- données du serveur */
+  async function loadEnv() {
+    try { env = await api('/api/env'); drawAll(); }
+    catch (e) { $('ready').innerHTML = `<div class="alert" style="margin:0">${esc(e.message)}</div>`; }
+  }
+
+  async function refreshJobs() {
+    try { [jobs, env] = await Promise.all([api('/api/taches'), api('/api/env')]); } catch (e) { return; }
+    const actif = !!enCours() || env.occupe;
+    if (actif && !timer) timer = setInterval(refreshJobs, 1200);
+    if (!actif && timer) { clearInterval(timer); timer = null; }
+    if (etaitEnCours && !actif) {                   // la file d'opérations vient de se terminer
+      const fin = jobs[0];
+      if (fin && fin.etat === 'terminée') note(fin.libelle + ' : terminé.', 'tip');
+      else if (fin && fin.etat === 'échec') note(fin.conseil || 'L\'opération a échoué.');
+      else note('');
+    }
+    etaitEnCours = actif;
+    drawAll();
+  }
+
+  async function lancer(chemin, corps) {
+    note('');
+    try { await post(chemin, corps); } catch (e) { note(e.message); return; }
+    await refreshJobs();
+  }
+  const installer = ids => lancer('/api/env/installer', ids ? { ids } : {});
+  const desinstaller = (ids, quoi) => { if (confirm(`Désinstaller ${quoi} ? Tes données et tes modèles ne sont pas touchés.`)) lancer('/api/env/desinstaller', { ids }); };
+  const installerR = () => lancer('/api/env/installer-r');
+
+  /* ---------------- clics sur les boutons créés dynamiquement */
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.install) installer([b.dataset.install]);
+    else if (b.dataset.uninstall) desinstaller([b.dataset.uninstall], 'cet outil');
+    else if (b.dataset.go) document.querySelector(`#tabs button[data-t="${b.dataset.go}"]`).click();
+    else if (b.dataset.detail) { ouvert = ouvert === b.dataset.detail ? null : b.dataset.detail; drawJobs(); }
+    else if (b.dataset.stop) api('/api/taches/' + encodeURIComponent(b.dataset.stop) + '/arreter', { method: 'POST' })
+      .then(refreshJobs).catch(err => note(err.message));
+  });
+
+  /* ---------------- projets */
+  let projets = [], edition = null, suppr = null;
+  const decrire = p => p.fichier ? `${esc(p.fichier)} · ${fr(p.lignes)} lignes · ${p.colonnes} colonnes` : 'Aucun jeu de données pour l\'instant';
+
+  function dessinerProjets() {
+    const lignes = projets.map(p => {
+      const nom = edition === p.id
+        ? `<input class="in" id="nomEdit" value="${esc(p.nom)}" maxlength="60" style="max-width:260px">`
+        : `<b>${esc(p.nom)}</b>${p.actif ? ' <span class="pill ok">ouvert</span>' : ''}`;
+      const boutons = edition === p.id
+        ? '<button class="btn sm primary" data-act="enregistrer">Enregistrer</button><button class="btn sm" data-act="annuler">Annuler</button>'
+        : suppr === p.id
+          ? `<span class="small">${p.actif ? 'Vider ce projet ?' : 'Supprimer définitivement ?'}</span><button class="btn sm" data-act="confirmer">Oui</button><button class="btn sm" data-act="annuler">Non</button>`
+          : `${p.actif ? `<a class="btn sm primary" href="importer.html">${p.fichier ? 'Voir les données' : 'Importer un fichier'}</a>` : '<button class="btn sm primary" data-act="ouvrir">Ouvrir</button>'}<a class="btn sm" href="/api/projets/export?id=${encodeURIComponent(p.id)}" download title="Un fichier .zip avec ce projet : données, corrections, modèles">Exporter</a>${p.actif && /^dinosaures/.test(p.fichier || '') ? '<button class="btn sm" data-act="astuce" title="Décrire ce jeu de données et expliquer comment le nettoyer">Astuce</button>' : ''}<button class="btn sm" data-act="renommer">Renommer</button><button class="btn sm" data-act="supprimer">${p.actif ? 'Vider' : 'Supprimer'}</button>`;
+      return `<div class="proj" data-id="${esc(p.id)}"><div class="info">${nom}<div class="muted small">${decrire(p)}</div></div>${boutons}</div>`;
+    }).join('');
+    $('listeProjets').innerHTML = lignes
+      + `<div class="proj"><input class="in" id="nomNouveau" aria-label="Nom du nouveau projet" placeholder="Nom du nouveau projet" maxlength="60" style="max-width:260px"><button class="btn sm primary" id="creer">+ Nouveau projet</button><button class="btn sm" id="importerZip" title="Ouvre un projet exporté par DST (fichier .zip)">Importer un projet (.zip)</button><input type="file" id="fichierZip" accept=".zip" hidden></div>`
+      + (projets.some(p => p.actif && !p.fichier) ? `<div class="tip" style="margin-top:10px">Pas de fichier sous la main ? <button class="btn sm primary" id="exemple">Essayer avec le jeu dinosaures</button> <button class="btn sm" id="exempleAvis">ou avec des textes (avis de lecteurs)</button> Un jeu fictif de 2 409 lignes et 45 colonnes, fait pour essayer toutes les pages de DST (il contient des erreurs à corriger exprès : un bouton « Astuce » les explique).</div>` : '')
+      + '<p class="muted small" style="margin:8px 0 0">Un projet regroupe un jeu de données et tout ce que tu en fais (corrections, modèles, résultats). Passer d\'un projet à l\'autre retrouve chacun dans l\'état où tu l\'as laissé.</p>';
+    const champ = $('nomEdit'); if (champ) { champ.focus(); champ.select(); }
+    $('creer').onclick = () => agir('nouveau', { nom: $('nomNouveau').value }, 'importer.html');
+    if ($('exemple')) $('exemple').onclick = () => agir('exemple', {}, 'importer.html');
+    if ($('exempleAvis')) $('exempleAvis').onclick = () => agir('exemple', { jeu: 'avis' }, 'importer.html');
+    $('importerZip').onclick = () => { $('fichierZip').value = ''; $('fichierZip').click(); };
+    $('fichierZip').onchange = async () => {
+      const f = $('fichierZip').files[0]; if (!f) return;
+      try {
+        note(''); const rep = await fetch('/api/projets/importer', { method: 'POST', body: f });
+        const d = await rep.json().catch(() => null);
+        if (!rep.ok) throw new Error((d && d.detail) || 'L\'import du projet a échoué.');
+        location.reload();
+      } catch (err) { note(err.message); }
+    };
+    $('nomNouveau').onkeydown = e => { if (e.key === 'Enter') $('creer').click(); };
+  }
+
+  /* « Astuce » du jeu dinosaures : description, nettoyage proposé, version nettoyée */
+  async function astuce() {
+    let a;
+    try { a = await (await fetch('astuce-dinosaures.json', { cache: 'no-cache' })).json(); } catch (e) { note('Impossible de lire l\'astuce.'); return; }
+    let d = $('astuceDlg');
+    if (!d) { d = document.createElement('dialog'); d.id = 'astuceDlg'; d.className = 'aide'; d.style.maxWidth = '720px'; document.body.appendChild(d); }
+    d.innerHTML = `<h2>${esc(a.titre)}</h2><p>${esc(a.resume)}</p>
+      <details style="margin:10px 0"><summary><b>Les colonnes (${a.colonnes.length})</b></summary>
+        <div class="scroll" style="max-height:260px;margin-top:8px"><table class="tbl">${a.colonnes.map(c => `<tr><td><code>${esc(c.nom)}</code></td><td>${esc(c.desc)}</td></tr>`).join('')}</table></div></details>
+      <details style="margin:10px 0"><summary><b>Comment nettoyer ce jeu ?</b></summary>
+        <p class="small muted" style="margin:8px 0">${esc(a.avertissement)}</p>
+        <ol class="small" style="padding-left:20px;line-height:1.55">${a.nettoyage.map(s => `<li><b>${esc(s.titre)}.</b> ${esc(s.texte)}</li>`).join('')}</ol></details>
+      <div class="tip"><p style="margin:0 0 8px">${esc(a.nettoye)}</p>
+        <button class="btn sm" id="remplacerNettoye">Remplacer par la version nettoyée</button>
+        <p class="small muted" style="margin:10px 0 6px">${esc(a.brut)}</p><button class="btn sm" id="remplacerBrut">Revenir au jeu brut</button> <span class="small muted" id="astuceEtat" aria-live="polite"></span></div>
+      <form method="dialog" style="margin-top:14px;text-align:right"><button class="btn sm">Fermer</button></form>`;
+    d.showModal();
+    const remplacer = (id, route) => {
+      $(id).onclick = async () => {
+        const b = $(id);
+        if (b.dataset.sur !== '1') { b.dataset.sur = '1'; b.dataset.txt = b.textContent; b.textContent = 'Confirmer : remplacer le jeu de données'; return; }
+        document.querySelectorAll('#astuceDlg .tip button').forEach(x => { x.disabled = true; });
+        $('astuceEtat').textContent = 'Remplacement…';
+        try { await post(route, {}); location.href = 'importer.html'; }
+        catch (e) { $('astuceEtat').textContent = e.message; document.querySelectorAll('#astuceDlg .tip button').forEach(x => { x.disabled = false; }); b.dataset.sur = ''; b.textContent = b.dataset.txt; }
+      };
+    };
+    remplacer('remplacerNettoye', '/api/projets/exemple/nettoye');
+    remplacer('remplacerBrut', '/api/projets/exemple/brut');
+  }
+
+  async function chargerProjets() {
+    try { projets = (await api('/api/projets')).projets; dessinerProjets(); } catch (err) { note(err.message); }
+  }
+
+  async function agir(action, corps, apres) {
+    try {
+      note(''); await post('/api/projets/' + action, corps); edition = suppr = null;
+      if (apres) { location.href = apres; return; }
+      location.reload();
+    } catch (err) { note(err.message); }
+  }
+
+  $('listeProjets').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const id = b.closest('.proj').dataset.id, act = b.dataset.act;
+    if (act === 'renommer') { edition = id; suppr = null; dessinerProjets(); }
+    else if (act === 'supprimer') { suppr = id; edition = null; dessinerProjets(); }
+    else if (act === 'annuler') { edition = suppr = null; dessinerProjets(); }
+    else if (act === 'enregistrer') agir('renommer', { id, nom: $('nomEdit').value });
+    else if (act === 'confirmer') agir('supprimer', { id });
+    else if (act === 'ouvrir') agir('ouvrir', { id });
+    else if (act === 'astuce') astuce();
+  });
+
+  chargerProjets();
+  loadEnv().then(refreshJobs);
+})();
+</script>
+</body>
+</html>

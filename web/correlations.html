@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corrélations · DST</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="corr" data-title="Corrélations" data-sub="La matrice des liens entre variables quantitatives, et ce qu'elle permet de vérifier avant une ACP ou une régression.">
+<main>
+  <div id="note"></div>
+  <section id="vide" hidden><div class="card"><h2>Pas assez de variables quantitatives</h2><p class="muted">Il faut au moins 2 variables quantitatives (ou ordinales) avec des valeurs différentes. Vérifie les types dans l'<a href="importer.html">Import</a>.</p></div></section>
+  <section id="plein" hidden>
+    <div class="split">
+      <div class="card">
+        <h2>Variables</h2>
+        <div class="row" style="margin:8px 0"><button class="btn sm" id="tout">Tout cocher</button><button class="btn sm" id="rien">Tout décocher</button></div>
+        <div class="vlist" id="vars"></div>
+        <div style="margin-top:14px"><label class="small muted" for="methode">Mesure du lien</label><br>
+          <select class="sel" id="methode" style="width:100%">
+            <option value="pearson">Pearson : lien linéaire entre nombres</option>
+            <option value="spearman">Spearman : lien de rang (ordinales, valeurs extrêmes)</option></select></div>
+        <button class="btn primary" id="lancer" style="margin-top:14px;width:100%">Calculer</button>
+        <p class="small muted" id="raison" style="margin:8px 0 0"></p>
+      </div>
+      <div id="exploit" style="margin:0 0 10px"></div>
+      <div id="resultat"><div class="tip">Choisis les variables puis calcule la matrice. Chaque case donne le coefficient <b>r</b> entre −1 et +1 : proche de ±1, le lien est fort ; proche de 0, il n'y en a pas (au sens linéaire pour Pearson).</div></div>
+    </div>
+  </section>
+</main>
+<script src="layout.js"></script>
+<script src="exploitation.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const { api, post, esc, fr } = window.DST;
+  const note = (t, cls) => { $('note').innerHTML = t ? `<div class="${cls || 'alert'}">${esc(t)}</div>` : ''; };
+  const choisies = () => [...document.querySelectorAll('#vars input:checked')].map(i => i.dataset.v);
+  let cand = null, res = null, vue = 'matrice', corps = null;
+
+  const f2 = v => v === null ? '—' : fr(v, 2);
+  const etoiles = p => p === null ? '' : p < 0.001 ? '***' : p < 0.01 ? '**' : p < 0.05 ? '*' : '';
+  const pTxt = p => p < 0.001 ? '< 0,001' : fr(p, 3);
+  function couleur(r) {
+    if (r === null) return '#f4f3ef';
+    const a = Math.min(1, Math.abs(r)), t = Math.round(255 - 150 * a);
+    return r >= 0 ? `rgb(255,${t + 40 > 255 ? 255 : t + 40},${t})` : `rgb(${t},${t + 25 > 255 ? 255 : t + 25},255)`;
+  }
+
+  function matrice() {
+    const v = res.variables, n = v.length, cote = Math.max(34, Math.min(70, Math.floor(620 / n))), marge = Math.min(150, 14 + Math.max(...v.map(x => x.length)) * 6);
+    const larg = marge + n * cote + 6, haut = marge + n * cote + 6;
+    let s = '';
+    v.forEach((nom, i) => {
+      const court = nom.length > 20 ? nom.slice(0, 19) + '…' : nom;
+      s += `<text x="${marge - 6}" y="${marge + i * cote + cote / 2 + 4}" text-anchor="end" font-size="12">${esc(court)}</text>`;
+      s += `<text transform="translate(${marge + i * cote + cote / 2 + 4},${marge - 6}) rotate(-60)" font-size="12">${esc(court)}</text>`;
+      v.forEach((_, j) => {
+        const r = res.r[i][j], p = res.p[i][j];
+        s += `<g><title>${esc(nom)} / ${esc(v[j])} : r = ${f2(r)}${i !== j && p !== null ? ', p ' + (p < 0.001 ? '< 0,001' : '= ' + fr(p, 3)) + ', ' + res.n_paires[i][j] + ' lignes' : ''}</title>`
+          + `<rect x="${marge + j * cote}" y="${marge + i * cote}" width="${cote - 1}" height="${cote - 1}" fill="${i === j ? '#e6e4de' : couleur(r)}"/>`
+          + (i === j ? '' : `<text x="${marge + j * cote + cote / 2}" y="${marge + i * cote + cote / 2 + 4}" text-anchor="middle" font-size="${cote < 44 ? 10 : 12}">${f2(r)}${cote >= 44 ? etoiles(p) : ''}</text>`) + '</g>';
+      });
+    });
+    return `<div class="card"><h3>Matrice des corrélations (${res.methode === 'pearson' ? 'Pearson' : 'Spearman'})</h3>
+      <div class="scroll"><svg viewBox="0 0 ${larg} ${haut}" width="${larg}" style="max-width:100%;height:auto" role="img" aria-label="Matrice des corrélations">${s}</svg></div>
+      <p class="muted small">Orange : lien positif (les deux montent ensemble). Bleu : lien négatif (l'une monte, l'autre baisse). * p &lt; 0,05 · ** p &lt; 0,01 · *** p &lt; 0,001 : plus il y a d'étoiles, moins le hasard seul explique le lien. Survole une case pour voir le nombre de lignes utilisées.</p>
+      <p class="muted small">Chaque coefficient utilise toutes les lignes où les deux variables sont connues : ${fr(res.n)} lignes au total, ${fr(res.n_complet)} avec toutes les variables.</p></div>`;
+  }
+
+  function paires() {
+    const l = res.paires;
+    return `<div class="card"><h3>Les liens les plus forts</h3>
+      ${res.fortes.length ? `<p class="small"><b>${res.fortes.length}</b> paire(s) avec |r| ≥ ${fr(res.seuil_fort, 1)} : ces variables disent presque la même chose. Une corrélation n'est pas une cause : deux variables peuvent évoluer ensemble à cause d'une troisième.</p>` : `<p class="small">Aucune paire n'atteint |r| = ${fr(res.seuil_fort, 1)}.</p>`}
+      <div class="scroll"><table class="tbl"><tr><th>Variable A</th><th>Variable B</th><th>r</th><th>p</th><th>Lignes</th></tr>
+      ${l.map(q => `<tr><td>${esc(q.a)}</td><td>${esc(q.b)}</td><td><b>${f2(q.r)}</b></td><td>${pTxt(q.p)} ${etoiles(q.p)}</td><td>${fr(q.n)}</td></tr>`).join('')}</table></div>
+      ${res.paires.length >= 50 ? '<p class="muted small">Les 50 liens les plus forts sont affichés.</p>' : ''}</div>`;
+  }
+
+  function diagnostic() {
+    if (res.kmo === null) return `<div class="card"><h3>Diagnostic</h3><p class="small">Il n'a pas pu être calculé : il faut plus de lignes complètes que de variables, et aucune variable ne doit être une copie exacte d'une autre (${fr(res.n_complet)} lignes complètes pour ${res.variables.length} variables).</p></div>`;
+    const k = res.kmo, jugement = k >= 0.8 ? 'très bon' : k >= 0.7 ? 'bon' : k >= 0.6 ? 'moyen' : k >= 0.5 ? 'faible' : 'insuffisant';
+    return `<div class="card"><h3>Ces variables se prêtent-elles à une ACP ?</h3>
+      <div class="kv"><span>Indice KMO (0 à 1)</span><b>${fr(k, 2)} : ${jugement}</b></div>
+      <p class="muted small">Plus il est proche de 1, plus les variables partagent de l'information : l'ACP les résumera bien. Sous 0,5, elle n'a pas grand-chose à résumer.</p>
+      <div class="kv"><span>Test de Bartlett</span><b>χ² = ${fr(res.bartlett.chi2, 1)}, ${res.bartlett.ddl} ddl, p ${pTxt(res.bartlett.p).replace(/^</, '<')}</b></div>
+      <p class="muted small">Il teste si les variables sont toutes indépendantes. Un p petit (&lt; 0,05) dit qu'il existe des liens à résumer.</p></div>
+      <div class="card" style="margin-top:16px"><h3>Variables redondantes (VIF)</h3>
+      <p class="muted small">Le VIF mesure à quel point une variable est déjà expliquée par les autres. Au-delà de 5, c'est suspect ; au-delà de 10, elle est presque redondante : une régression devient instable.</p>
+      <div class="scroll"><table class="tbl"><tr><th>Variable</th><th>VIF</th><th></th></tr>
+      ${res.vif.slice().sort((a, b) => b.vif - a.vif).map(x => `<tr><td>${esc(x.nom)}</td><td><b>${fr(x.vif, 1)}</b></td><td>${x.vif > 10 ? '<span class="pill bad">redondante</span>' : x.vif > 5 ? '<span class="pill warn">à surveiller</span>' : '<span class="pill ok">correct</span>'}</td></tr>`).join('')}</table></div></div>`;
+  }
+
+  const VUES = { matrice: ['Matrice', matrice], paires: ['Liens les plus forts', paires], diag: ['Diagnostic (KMO, VIF)', diagnostic] };
+  function afficher() {
+    if (!res) return;
+    window.DST.exploitation.bouton($('exploit'), { type: 'correlations', params: corps });
+    $('resultat').innerHTML = `<div class="tabs">${Object.keys(VUES).map(k => `<button data-t="${k}" class="${k === vue ? 'on' : ''}">${VUES[k][0]}</button>`).join('')}</div><div style="margin-top:12px">${VUES[vue][1]()}</div>`;
+  }
+  $('resultat').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { vue = b.dataset.t; afficher(); } };
+
+  function majBouton() {
+    const n = choisies().length, ok = n >= 2 && n <= cand.max;
+    $('lancer').disabled = !ok;
+    $('raison').textContent = n < 2 ? 'Choisis au moins 2 variables.' : n > cand.max ? `Au plus ${cand.max} variables.` : '';
+  }
+  $('tout').onclick = () => { document.querySelectorAll('#vars > label:not([hidden]) input:not(:disabled)').forEach(i => { i.checked = true; }); majBouton(); };
+  $('rien').onclick = () => { document.querySelectorAll('#vars input').forEach(i => { i.checked = false; }); majBouton(); };
+  $('vars').onchange = majBouton;
+  $('lancer').onclick = async () => {
+    note(''); $('lancer').disabled = true; $('raison').textContent = 'Calcul en cours…';
+    try { corps = { variables: choisies(), methode: $('methode').value }; res = await post('/api/multivarie/correlations', corps); afficher(); } catch (e) { note(e.message); }
+    majBouton();
+  };
+
+  (async () => {
+    try {
+      const etat = await api('/api/projet');
+      if (etat.vide) { $('vide').hidden = false; return; }
+      cand = await api('/api/multivarie/correlations/candidats');
+      if (cand.variables.filter(v => v.ok).length < 2) { $('vide').hidden = false; return; }
+      $('vars').innerHTML = cand.variables.map(v => `<label class="item ${v.ok ? '' : 'off'}" style="cursor:${v.ok ? 'pointer' : 'not-allowed'}"><input type="checkbox" data-v="${esc(v.nom)}" ${v.ok ? 'checked' : 'disabled'}><span style="flex:1"><b>${esc(v.nom)}</b><small>${v.ok ? (v.ordinale ? 'ordinale' : '') : esc(v.raison)}</small></span>${v.na_pct > 25 ? `<span class="pill warn" title="Plus de ${DST.seuilNa} % de valeurs manquantes">⚠ ${fr(v.na_pct, 0)} %</span>` : ''}</label>`).join('');
+      if (cand.variables.some(v => v.ordinale)) $('methode').value = 'spearman';
+      $('plein').hidden = false; majBouton();
+    } catch (e) { note(e.message); }
+  })();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Import · DST</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="import" data-title="Import" data-sub="Charge ton jeu de données. Il reste sur ton ordinateur.">
+<main>
+  <div id="note"></div>
+
+  <section id="vide" hidden>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choisir un fichier à importer">
+      <h2>Dépose ton fichier ici</h2>
+      <p class="muted">ou clique pour le choisir sur ton ordinateur</p>
+      <p class="muted small">Formats acceptés : CSV, TXT, TSV et Excel (.xlsx). Ton fichier n'est envoyé nulle part.</p>
+      <div id="envoi" hidden>
+        <div class="progress"><i id="barre"></i></div>
+        <p class="small" id="envoiTexte" style="margin:8px 0 0"></p>
+      </div>
+    </div>
+    <div class="tip" style="margin-top:16px">Pas de fichier sous la main ? <button class="btn sm primary" id="exemple">Essayer avec le jeu dinosaures</button> <button class="btn sm" id="exempleAvis">Essayer avec des textes (avis de lecteurs)</button> Un jeu fictif de 1 205 lignes, fait pour essayer toutes les pages de DST ; il contient quelques erreurs à corriger exprès. Il est ouvert dans un projet à part.</div>
+    <input type="file" id="fichier" accept=".csv,.txt,.tsv,.xlsx" hidden>
+    <input type="file" id="fichierAjout" accept=".csv,.txt,.tsv,.xlsx" hidden>
+  </section>
+
+  <section id="plein" hidden>
+    <div class="card">
+      <div class="row">
+        <div><h2 id="nomFichier"></h2><div class="muted small" id="infoFichier"></div></div>
+        <span class="sp"></span>
+        <button class="btn" id="ajouter" title="Empile les lignes d'un autre fichier sous celles-ci">Ajouter un fichier</button>
+        <button class="btn" id="changer">Changer de fichier</button>
+        <button class="btn" id="retirer">Retirer</button>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div id="fusionInfo"></div>
+      <div id="partiel"></div>
+    </div>
+
+    <label class="row small" style="margin-top:16px;gap:8px;align-items:center"><input type="checkbox" id="origine">
+      <span>Voir le jeu d'origine (lecture seule) : toutes les colonnes, avec leurs noms et types détectés avant tes corrections</span></label>
+    <div class="tabs" id="tabs" style="margin-top:12px">
+      <button data-t="colonnes" class="on">Colonnes</button>
+      <button data-t="apercu">Aperçu des données</button>
+      <button data-t="lecture">Lecture du fichier</button>
+    </div>
+
+    <section class="tabpane on" id="p-colonnes">
+      <div class="card">
+        <h2 data-aide="types-variables">Les colonnes de ton fichier</h2>
+        <p class="muted small">DST propose un type pour chaque colonne. Tu peux le corriger, ainsi que le nom, directement dans le tableau. Les types qui n'auraient pas de sens sont grisés (un identifiant avec des doublons, une mesure à 1 200 valeurs en catégories…) : le réglage « Forcer les types » des <a href="parametres.html">Paramètres</a> les autorise.</p>
+        <details style="margin-bottom:12px"><summary class="small" style="cursor:pointer;color:var(--orange-dark);font-weight:650">Quel type choisir ?</summary>
+          <div id="legendeTypes" style="margin-top:6px"></div></details>
+        <div class="scroll"><table class="tbl" id="tblCol"></table></div>
+        <p class="muted small adv" id="noteImpossibles" hidden>Les types « impossibles » n'auraient pas de sens pour la colonne concernée : survole-les dans la liste des types pour voir pourquoi.</p>
+      </div>
+      <div class="card" id="panneauOrdre" hidden>
+        <div class="row"><h2 id="titreOrdre" data-aide="ordinale">Ordre des modalités</h2><span class="sp"></span><span class="pill" id="etatOrdre"></span></div>
+        <p class="muted small">Clique les valeurs, ou glisse-les, de la plus basse à la plus haute. Glisse une valeur placée vers « À placer » (ou clique dessus) pour la retirer. DST en tirera des rangs 1, 2, 3… : la variable garde son ordre au lieu d'être traitée comme de simples catégories.</p>
+        <b class="small">À placer</b>
+        <div class="zone" id="poolOrdre"></div>
+        <b class="small" style="display:block;margin-top:16px">Ton ordre</b>
+        <div class="zone" id="rangOrdre"></div>
+        <div class="echelle"><span>← plus bas</span><span>plus haut →</span></div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn" id="oProp">Proposition automatique</button>
+          <button class="btn" id="oInv">Inverser</button>
+          <button class="btn" id="oVide">Tout retirer</button>
+          <span class="sp"></span>
+          <button class="btn" id="oEff">Effacer l'ordre enregistré</button>
+          <button class="btn primary" id="oEnreg">Enregistrer l'ordre</button>
+          <button class="btn" id="oFerme">Fermer</button>
+        </div>
+        <p class="small muted" id="oRaison" style="margin:10px 0 0"></p>
+        <p class="small" id="oResume" style="margin:6px 0 0"></p>
+      </div>
+    </section>
+
+    <section class="tabpane" id="p-apercu">
+      <div class="card">
+        <h2>Les premières lignes</h2>
+        <p class="muted small">Pour vérifier que le fichier est bien lu : les cases vides sont des valeurs manquantes.</p>
+        <div class="scroll"><table class="tbl" id="tblApercu"></table></div>
+      </div>
+    </section>
+
+    <section class="tabpane" id="p-lecture">
+      <div class="card">
+        <h2>Lecture du fichier</h2>
+        <p class="muted small">Si les colonnes ou les accents sont mal lus, change ces réglages puis relis le fichier.</p>
+        <div class="form" id="formLecture"></div>
+        <div class="row">
+          <button class="btn primary" id="relire">Relire avec ces réglages</button>
+          <button class="btn" id="redetecter">Tout redétecter automatiquement</button>
+        </div>
+        <p class="muted small" id="manquantsInfo" style="margin-top:14px"></p>
+      </div>
+    </section>
+  </section>
+</main>
+<script src="layout.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const { api, post, esc, fr, typeAff } = window.DST;
+  let etat = null;
+
+  window.DST.onglets('tabs');
+  const note = (txt, cls) => { $('note').innerHTML = txt ? `<div class="${cls || 'alert'}">${esc(txt)}</div>` : ''; };
+  const taille = o => o < 1e6 ? fr(o / 1e3, 0) + ' Ko' : o < 1e9 ? fr(o / 1e6, 1) + ' Mo' : fr(o / 1e9, 2) + ' Go';
+
+  /* ---------------- envoi du fichier (avec barre de progression) */
+  function envoyer(fichier, mode) {
+    note('');
+    $('envoi').hidden = false; $('barre').style.width = '0%'; $('envoiTexte').textContent = 'Envoi… 0 %';
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/projet/fichier?nom=' + encodeURIComponent(fichier.name) + (mode ? '&mode=' + mode : ''));
+    xhr.upload.onprogress = e => {
+      if (!e.lengthComputable) return;
+      const p = Math.round(100 * e.loaded / e.total);
+      $('barre').style.width = p + '%';
+      $('envoiTexte').textContent = p < 100 ? `Envoi… ${p} %` : 'Analyse du fichier, cela peut prendre un moment…';
+    };
+    xhr.onload = () => {
+      $('envoi').hidden = true;
+      let d = null; try { d = JSON.parse(xhr.responseText); } catch (e) {}
+      if (xhr.status >= 200 && xhr.status < 300) { etat = d; dessiner(); }
+      else { note((d && d.detail) || 'L\'import a échoué.'); dessiner(); }
+    };
+    xhr.onerror = () => { $('envoi').hidden = true; note('DST ne répond plus. Il a peut-être été fermé : relance lancer.bat.'); };
+    xhr.send(fichier);
+  }
+  const choisir = () => { $('fichier').value = ''; $('fichier').click(); };
+  $('drop').onclick = choisir;
+  $('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisir(); } };
+  $('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('over'); };
+  $('drop').ondragleave = () => $('drop').classList.remove('over');
+  $('drop').ondrop = e => { e.preventDefault(); $('drop').classList.remove('over'); if (e.dataTransfer.files[0]) envoyer(e.dataTransfer.files[0]); };
+  $('fichier').onchange = () => { if ($('fichier').files[0]) envoyer($('fichier').files[0]); };
+  $('exempleAvis').onclick = async () => {
+    try { note(''); await post('/api/projets/exemple', { jeu: 'avis' }); location.reload(); } catch (e) { note(e.message); }
+  };
+  $('exemple').onclick = async () => {
+    try { note(''); await post('/api/projets/exemple'); location.reload(); } catch (e) { note(e.message); }
+  };
+  $('ajouter').onclick = () => { $('fichierAjout').value = ''; $('fichierAjout').click(); };
+  $('fichierAjout').onchange = () => { if ($('fichierAjout').files[0]) envoyer($('fichierAjout').files[0], 'ajouter'); };
+  $('changer').onclick = () => {
+    if (confirm('Remplacer le jeu de données actuel ? Tes corrections de colonnes seront perdues.')) choisir();
+  };
+  $('retirer').onclick = async () => {
+    if (!confirm('Retirer ce jeu de données ? Le fichier copié dans DST sera supprimé (ton fichier d\'origine n\'est pas touché).')) return;
+    try { etat = await api('/api/projet', { method: 'DELETE' }); note(''); dessiner(); } catch (e) { note(e.message); }
+  };
+
+  /* ---------------- affichage */
+  function dessinerStats() {
+    const m = etat.manquants;
+    const lignes = etat.partiel ? `${fr(etat.lignes)} sur ${fr(etat.lignes_total)}` : fr(etat.lignes);
+    $('stats').innerHTML = `<div class="stat"><b>${lignes}</b><span>lignes</span></div>
+      <div class="stat"><b>${visibles().length}</b><span>colonnes${origine() ? '' : (etat.colonnes.length > visibles().length ? ` (sur ${etat.colonnes.length} à l'origine)` : '')}</span></div>
+      <div class="stat"><b>${fr(m.cellules)}</b><span>valeurs manquantes (${fr(m.lignes)} ligne${m.lignes > 1 ? 's' : ''} concernée${m.lignes > 1 ? 's' : ''})</span></div>
+      <div class="stat ${etat.a_verifier ? 'warn' : ''}"><b>${etat.a_verifier}</b><span>colonne${etat.a_verifier > 1 ? 's' : ''} à vérifier</span></div>`;
+    const f = etat.fusion;
+    const liste = l => l.map(c => `« ${esc(c)} »`).join(', ');
+    $('fusionInfo').innerHTML = !f ? '' : `<div class="tip"><b>Fichiers empilés :</b> ${f.sources.map(esc).join(' + ')} (${f.lignes.map(x => fr(x)).join(' + ')} lignes dans les deux derniers). La colonne « ${esc(f.colonne)} » indique le fichier d'origine de chaque ligne.`
+      + (f.absentes_nouveau.length ? `<br>Absentes du dernier fichier ajouté (remplies de valeurs manquantes) : ${liste(f.absentes_nouveau)}.` : '')
+      + (f.absentes_ancien.length ? `<br>Nouvelles dans le dernier fichier (vides pour les lignes précédentes) : ${liste(f.absentes_ancien)}.` : '')
+      + (f.absentes_nouveau.length || f.absentes_ancien.length ? '<br>Les colonnes sont associées par leur nom exact : si deux colonnes se ressemblent mais ne portent pas le même nom, renomme-les dans l\'autre fichier avant de les empiler.' : '') + '</div>';
+    $('partiel').innerHTML = etat.partiel
+      ? `<div class="tip">Ce fichier est volumineux : l'analyse porte sur les ${fr(etat.lignes)} premières lignes (environ ${fr(etat.lignes_total)} au total).</div>` : '';
+  }
+
+  const origine = () => $('origine').checked;
+  const visibles = () => etat.colonnes.filter(c => origine() || !c.supprimee);
+  $('origine').onchange = () => { dessinerStats(); dessinerColonnes(); dessinerApercu(); };
+
+  function dessinerColonnes() {
+    if (origine()) return dessinerOrigine();
+    $('legendeTypes').innerHTML = etat.types.map(t => `<div class="kv"><b style="width:190px;flex:none">${esc(typeAff(t))}</b><span class="small" style="flex:1">${esc(etat.definitions[t])}</span></div>`).join('')
+      + '<p class="small muted" style="margin:8px 0 0">Pour une variable qualitative ordinale écrite en texte (faible, moyen, élevé), DST la traite comme une catégorie tant que tu n\'as pas donné l\'ordre des modalités : un bouton « Définir l\'ordre » apparaît alors sous son type. Une ordinale codée par des nombres (1 à 5) garde son ordre.</p>';
+    $('noteImpossibles').hidden = !visibles().some(c => Object.keys(c.refuses).length);
+    $('tblCol').innerHTML = `<thead><tr><th>Nom</th><th>Type</th><th>Valeurs manquantes</th><th>Valeurs différentes</th><th>Exemples</th></tr></thead><tbody>`
+      + visibles().map(c => `<tr>
+        <td><input class="in" data-champ="nom" data-orig="${esc(c.orig)}" value="${esc(c.nom)}" maxlength="80" aria-label="Nom de la colonne ${esc(c.orig)}">
+          <div class="muted small ${c.indice ? '' : 'adv'}">Détecté : ${esc(typeAff(c.type_auto))} (${esc(c.pourquoi)})</div>
+          ${c.type !== c.type_auto ? `<div class="muted small">✓ Corrigé (DST avait détecté : ${esc(typeAff(c.type_auto))})</div>`
+            : !c.indice ? '' : c.valide ? `<div class="muted small">✓ Validé : ${esc(typeAff(c.type))}</div>`
+            : `<div class="hint">⚠ ${esc(c.indice)} ${c.lien ? `<a class="btn sm" href="${c.lien.page.replace('.html', '.html?col=' + encodeURIComponent(c.nom))}">${esc(c.lien.libelle)} →</a>` : ''} <button class="btn sm" data-valide="${esc(c.orig)}">C'est correct</button></div>`}</td>
+        <td><select class="sel" data-champ="type" data-orig="${esc(c.orig)}" aria-label="Type de la colonne ${esc(c.orig)}">
+          ${etat.types.map(t => { const raison = t !== c.type && c.refuses[t]; return `<option value="${esc(t)}" title="${esc(raison || etat.definitions[t])}" ${t === c.type ? 'selected' : ''} ${raison ? 'disabled' : ''}>${esc(typeAff(t))}${raison ? ' (impossible)' : ''}</option>`; }).join('')}</select>
+          ${c.type === 'qualitative ordinale' && !c.numerique ? `<div style="margin-top:6px"><button class="btn sm" data-ordre="${esc(c.orig)}">${c.ordre ? 'Ordre : ' + esc(c.ordre.join(' < ')) : 'Définir l\'ordre'}</button></div>` : ''}</td>
+        <td>${fr(c.na)} (${fr(c.na_pct, 1)} %)${c.na_pct > DST.seuilNa ? ' <span class="pill warn" title="Plus de ' + DST.seuilNa + ' % de valeurs manquantes : à regarder dans la Vérification">⚠</span>' : ''}<span class="bar"><i style="width:${Math.min(100, c.na_pct)}%"></i></span></td>
+        <td>${fr(c.uniques)}</td>
+        <td class="small muted">${c.exemples.map(esc).join(' · ')}</td></tr>`).join('') + '</tbody>';
+  }
+
+  function dessinerOrigine() {
+    $('noteImpossibles').hidden = true;
+    $('tblCol').innerHTML = `<thead><tr><th>Nom d'origine</th><th>Type détecté</th><th>Valeurs manquantes</th><th>Valeurs différentes</th><th>Depuis</th></tr></thead><tbody>`
+      + etat.colonnes.map(c => `<tr><td><b>${esc(c.orig)}</b><div class="muted small">${esc(c.pourquoi)}</div></td><td>${esc(c.type_auto)}</td>
+        <td>${fr(c.na)} (${fr(c.na_pct, 1)} %)</td><td>${fr(c.uniques)}</td>
+        <td class="small">${[c.supprimee ? 'supprimée du jeu modifié' : '', c.nom !== c.orig ? `renommée « ${esc(c.nom)} »` : '', c.type !== c.type_auto ? `type corrigé : ${esc(c.type)}` : ''].filter(Boolean).join(' · ') || '<span class="muted">inchangée</span>'}</td></tr>`).join('') + '</tbody>';
+  }
+
+  function dessinerApercu() {
+    const a = etat.apercu, ret = new Set(etat.colonnes.filter(c => c.supprimee).map(c => c.nom));
+    const noms = origine() ? a.origine : a.colonnes;
+    const garde = noms.map((n, i) => origine() || !ret.has(a.colonnes[i]) ? i : -1).filter(i => i >= 0);
+    $('tblApercu').innerHTML = `<thead><tr>${garde.map(i => `<th>${esc(noms[i])}</th>`).join('')}</tr></thead><tbody>`
+      + a.lignes.map(l => `<tr>${garde.map(i => l[i]).map(v => `<td>${v === null ? '<span class="muted">vide</span>' : esc(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  }
+
+  function dessinerLecture() {
+    const r = etat.reglages, excel = etat.format === 'excel';
+    const option = (v, lib, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${lib}</option>`;
+    const sep = r.sep === '\t' ? 'tab' : r.sep;
+    $('formLecture').innerHTML = (excel
+      ? `<label>Feuille<select class="sel" id="rFeuille">${etat.feuilles.map(f => option(f, esc(f), r.feuille)).join('')}</select></label>`
+      : `<label>Séparateur<select class="sel" id="rSep">${option(';', 'Point-virgule ( ; )', sep)}${option(',', 'Virgule ( , )', sep)}${option('tab', 'Tabulation', sep)}${option('|', 'Barre verticale ( | )', sep)}</select></label>
+         <label>Virgule décimale<select class="sel" id="rDec">${option('.', 'Point ( 3.14 )', r.decimal)}${option(',', 'Virgule ( 3,14 )', r.decimal)}</select></label>
+         <label>Encodage (accents)<select class="sel" id="rEnc">${option('utf-8', 'UTF-8', r.encodage)}${option('utf-8-sig', 'UTF-8 avec BOM', r.encodage)}${option('cp1252', 'Windows-1252', r.encodage)}${option('latin-1', 'Latin-1', r.encodage)}</select></label>`)
+      + `<label>Première ligne<select class="sel" id="rEnt">${option('1', 'Noms des colonnes', r.entete ? '1' : '0')}${option('0', 'Déjà des données', r.entete ? '1' : '0')}</select></label>`;
+    $('manquantsInfo').textContent = 'Lues comme valeurs manquantes : ' + etat.manquants.valeurs.map(v => v === '' ? 'case vide' : v).join(', ') + '.';
+    $('redetecter').hidden = excel;
+  }
+
+  function dessiner() {
+    const vide = !etat || etat.vide;
+    $('vide').hidden = !vide; $('plein').hidden = vide;
+    if (vide) return;
+    $('nomFichier').textContent = etat.fichier;
+    $('infoFichier').textContent = `${taille(etat.taille)} · ${etat.format === 'excel' ? 'Excel' : 'texte (CSV)'}`;
+    dessinerStats(); dessinerColonnes(); dessinerApercu(); dessinerLecture();
+  }
+
+  /* ---------------- corrections de colonnes et relecture */
+  $('tblCol').addEventListener('change', async e => {
+    const el = e.target.closest('[data-champ]'); if (!el) return;
+    const corps = { col: el.dataset.orig }; corps[el.dataset.champ] = el.value;
+    try {
+      etat = await post('/api/projet/colonne', corps); note(''); dessinerStats(); dessinerApercu();
+      if (el.dataset.champ === 'type') { $('panneauOrdre').hidden = true; dessinerColonnes(); }
+    }
+    catch (err) { note(err.message); const d = await api('/api/projet').catch(() => null); if (d) etat = d; dessinerColonnes(); }
+  });
+  async function relire(corps) {
+    $('relire').disabled = true;
+    try { etat = await post('/api/projet/reglages', corps); note('Fichier relu.', 'tip'); dessiner(); }
+    catch (e) { note(e.message); }
+    $('relire').disabled = false;
+  }
+  $('relire').onclick = () => {
+    const corps = etat.format === 'excel' ? { feuille: $('rFeuille').value, entete: $('rEnt').value === '1' }
+      : { sep: $('rSep').value, decimal: $('rDec').value, encodage: $('rEnc').value, entete: $('rEnt').value === '1' };
+    relire(corps);
+  };
+  $('redetecter').onclick = () => relire({ sep: 'auto', decimal: 'auto', encodage: 'auto' });
+
+  /* ---------------- ordre des modalités d'une ordinale écrite en texte (T37) */
+  let oCol = null, oInfo = null, oOrdre = [], oGlisse = null;
+  const oN = v => (oInfo.modalites.find(m => m.valeur === v) || {}).n || 0;
+  const oReste = () => oInfo.modalites.map(m => m.valeur).filter(v => !oOrdre.includes(v));
+  const oMemes = (a, b) => !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+
+  function dessinerOrdre() {
+    const puce = (v, i) => `<button class="chip" draggable="true" data-v="${esc(v)}">${i == null ? '' : '<span class="muted">' + (i + 1) + '</span>'} ${esc(v)} <span class="muted small">(${fr(oN(v))})</span></button>`;
+    $('poolOrdre').innerHTML = oReste().map(v => puce(v)).join('') || '<span class="muted small">Tout est placé.</span>';
+    $('rangOrdre').innerHTML = oOrdre.map(puce).join('') || '<span class="muted small">Clique ou glisse une valeur ici pour commencer.</span>';
+    const complet = !oReste().length, enreg = oInfo.ordre, modifie = !oMemes(oOrdre, enreg);
+    $('oEnreg').disabled = !complet || !modifie;
+    $('oEff').disabled = !enreg;
+    $('oRaison').textContent = !complet ? `Il reste ${oReste().length} valeur(s) à placer.` : !modifie ? 'Cet ordre est déjà enregistré.' : '';
+    $('oResume').innerHTML = complet ? 'DST verra : ' + oOrdre.map((v, i) => `<b>${esc(v)}</b> = ${i + 1}`).join(', ') + '.' : '';
+    $('etatOrdre').className = 'pill ' + (enreg ? 'ok' : 'warn');
+    $('etatOrdre').textContent = enreg ? 'Ordre enregistré' : 'Pas d\'ordre : traitée comme une catégorie';
+  }
+  async function ouvrirOrdre(orig) {
+    try { oInfo = await api('/api/projet/modalites?col=' + encodeURIComponent(orig)); }
+    catch (e) { note(e.message); return; }
+    note(''); oCol = orig; oOrdre = (oInfo.ordre || oInfo.propose).slice();
+    const c = etat.colonnes.find(x => x.orig === orig);
+    $('titreOrdre').textContent = 'Ordre des modalités de « ' + c.nom + ' »';
+    $('panneauOrdre').hidden = false; dessinerOrdre();
+    $('panneauOrdre').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  async function enregistrerOrdre(ordre, message) {
+    try { etat = await post('/api/projet/ordre', { col: oCol, ordre }); }
+    catch (e) { note(e.message); return; }
+    note(message, 'tip'); oInfo.ordre = ordre; dessinerColonnes(); dessinerOrdre();
+  }
+  /* glisser-déposer : on lâche sur une valeur (insertion avant ou après) ou dans la zone (à la fin) */
+  document.addEventListener('dragstart', e => { const c = e.target.closest('.zone .chip'); if (c) { oGlisse = c.dataset.v; e.dataTransfer.setData('text/plain', oGlisse); } });
+  document.addEventListener('dragend', () => document.querySelectorAll('.zone.over').forEach(z => z.classList.remove('over')));
+  for (const id of ['poolOrdre', 'rangOrdre']) {
+    $(id).addEventListener('dragover', e => { e.preventDefault(); $(id).classList.add('over'); });
+    $(id).addEventListener('dragleave', () => $(id).classList.remove('over'));
+    $(id).addEventListener('drop', e => {
+      e.preventDefault(); $(id).classList.remove('over');
+      if (oGlisse == null) return;
+      oOrdre = oOrdre.filter(v => v !== oGlisse);
+      if (id === 'rangOrdre') {
+        const cible = e.target.closest('.chip');
+        let i = cible ? oOrdre.indexOf(cible.dataset.v) : oOrdre.length;
+        if (cible) { const r = cible.getBoundingClientRect(); if (e.clientX > r.left + r.width / 2) i++; }
+        oOrdre.splice(i, 0, oGlisse);
+      }
+      oGlisse = null; dessinerOrdre();
+    });
+  }
+  $('poolOrdre').onclick = e => { const b = e.target.closest('.chip'); if (b) { oOrdre.push(b.dataset.v); dessinerOrdre(); } };
+  $('rangOrdre').onclick = e => { const b = e.target.closest('.chip'); if (b) { oOrdre = oOrdre.filter(v => v !== b.dataset.v); dessinerOrdre(); } };
+  $('oProp').onclick = () => { oOrdre = oInfo.propose.slice(); dessinerOrdre(); };
+  $('oInv').onclick = () => { oOrdre.reverse(); dessinerOrdre(); };
+  $('oVide').onclick = () => { oOrdre = []; dessinerOrdre(); };
+  $('oFerme').onclick = () => { $('panneauOrdre').hidden = true; };
+  $('oEnreg').onclick = () => enregistrerOrdre(oOrdre.slice(), 'Ordre enregistré. Les modèles qui utilisent cette variable seront à réentraîner.');
+  $('oEff').onclick = () => enregistrerOrdre(null, 'Ordre effacé : la variable redevient une catégorie.').then(() => { oOrdre = oInfo.propose.slice(); dessinerOrdre(); });
+  $('tblCol').addEventListener('click', async e => {
+    const v = e.target.closest('[data-valide]'); if (!v) return;
+    try { etat = await post('/api/projet/valider', { col: v.dataset.valide }); dessinerStats(); dessinerColonnes(); } catch (x) { /* message affiché par post */ }
+  });
+  $('tblCol').addEventListener('click', e => { const b = e.target.closest('[data-ordre]'); if (b) ouvrirOrdre(b.dataset.ordre); });
+
+  window.DST.reglages.then(() => api('/api/projet')).then(d => { etat = d; dessiner(); }).catch(e => { note(e.message); $('vide').hidden = false; });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>K-means · DST</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="kmeans" data-title="K-means : trouver des groupes" data-sub="Sans cible à prédire : DST regroupe les lignes qui se ressemblent et te montre ce qui distingue chaque groupe.">
+<main>
+  <div id="note"></div>
+  <section id="vide" hidden><div class="card"><h2 id="videTitre">Aucun jeu de données</h2><p class="muted" id="videTexte">Commence par l'<a href="importer.html">Import</a>.</p></div></section>
+
+  <section id="plein" hidden>
+    <div class="split">
+      <div class="card">
+        <h2>Quelles variables ?</h2>
+        <p class="muted small">Des nombres seulement. Elles sont centrées et réduites : aucune ne domine à cause de son unité. Les lignes où une valeur manque sont ignorées.</p>
+        <div class="row" style="margin:8px 0"><button class="btn sm" id="tout">Tout cocher</button><button class="btn sm" id="rien">Tout décocher</button></div>
+        <div class="vlist" id="vars"></div>
+        <div class="adv" style="margin-top:14px"><label class="small muted" for="k">Nombre de groupes (vide : DST le choisit avec la silhouette)</label>
+          <input class="in" id="k" type="text" inputmode="numeric" placeholder="automatique" style="width:100%"></div>
+        <button class="btn primary" id="lancer" style="margin-top:14px;width:100%">Chercher les groupes</button>
+        <p class="small muted" id="raison" style="margin:8px 0 0"></p>
+      </div>
+      <div id="exploit" style="margin:0 0 10px"></div>
+      <div id="resultat"><div class="tip">Coche les variables qui décrivent tes lignes, puis lance la recherche. DST essaie de 2 à 10 groupes et garde le nombre qui sépare le mieux les lignes.</div></div>
+    </div>
+  </section>
+</main>
+<script src="layout.js"></script>
+<script src="exploitation.js"></script>
+<script src="graphes.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const { api, post, esc, fr } = window.DST;
+  const { nb, W, G, D, Hh, B, ticks, echelle, axes, cadre } = GRAPHES;
+  const PAL = ['#e9872c', '#586880', '#3d9b5a', '#9b6bd6', '#c0392b', '#2c9ab5', '#b58a2c', '#7a7a7a', '#d65b9b', '#6b8e23'];
+  const CLE = 'clustering.vue';
+  let cand = null, res = null, vue = (window.DST.memo(CLE) || {}).vue || 'resume';
+  const note = (t, cls) => { $('note').innerHTML = t ? `<div class="${cls || 'alert'}">${esc(t)}</div>` : ''; };
+  const pv = p => p == null ? '—' : p < 0.001 ? '< 0,001' : fr(p, 3);
+  const choisies = () => [...document.querySelectorAll('#vars input:checked')].map(i => i.dataset.v);
+  const nomG = i => 'Groupe ' + (i + 1);
+  const pastille = i => `<i style="width:10px;height:10px;border-radius:50%;background:${PAL[i % PAL.length]};display:inline-block;margin-right:4px"></i>`;
+
+  function majBouton() {
+    const n = choisies().length;
+    $('lancer').disabled = n < 2;
+    $('raison').textContent = n < 2 ? 'Coche au moins 2 variables.' : `${n} variable(s) choisie(s).`;
+  }
+
+  /* ------------------------------------------------------------------ graphiques */
+  function courbeK(cle, titre, lab, couleur, optimum) {
+    const h = 240, c = res.courbe, ks = c.map(x => x.k), vs = c.map(x => x[cle]);
+    const sx = echelle(ks[0], ks[ks.length - 1], G, W - D), lo = Math.min(...vs), hi = Math.max(...vs), sy = echelle(lo, hi, h - B, Hh);
+    let s = axes(sx, sy, ks, ticks(lo, hi, 4), 'nombre de groupes', lab, h);
+    s += `<polyline fill="none" stroke="${couleur}" stroke-width="2" points="${c.map(x => sx(x.k).toFixed(1) + ',' + sy(x[cle]).toFixed(1)).join(' ')}"/>`;
+    c.forEach(x => { s += `<circle cx="${sx(x.k)}" cy="${sy(x[cle])}" r="${x.k === res.k ? 6 : 3.5}" fill="${x.k === res.k ? '#242424' : couleur}"/>`; });
+    if (optimum) s += `<text x="${sx(res.k_auto)}" y="${sy(c.find(x => x.k === res.k_auto)[cle]) - 12}" text-anchor="middle" style="stroke:#fff;stroke-width:3px;paint-order:stroke">meilleur</text>`;
+    return cadre(s, titre, h);
+  }
+
+  function projection() {
+    const p = res.projection, h = 320, xs = p.points.map(q => q[0]), ys = p.points.map(q => q[1]);
+    const a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys), mx = (b - a) * 0.05 || 1, my = (d - c) * 0.05 || 1;
+    const sx = echelle(a - mx, b + mx, G, W - D), sy = echelle(c - my, d + my, h - B, Hh);
+    let s = axes(sx, sy, ticks(a - mx, b + mx), ticks(c - my, d + my, 4), `Axe 1 (${fr(p.part[0], 1)} %)`, `Axe 2 (${fr(p.part[1], 1)} %)`, h);
+    p.points.forEach(q => { s += `<circle cx="${sx(q[0])}" cy="${sy(q[1])}" r="2.8" fill="${PAL[q[2] % PAL.length]}" fill-opacity=".6"/>`; });
+    p.centres.forEach((q, i) => { s += `<path d="M${sx(q[0])},${sy(q[1]) - 8} l8,8 l-8,8 l-8,-8z" fill="${PAL[i % PAL.length]}" stroke="#242424" stroke-width="1.5"/><text x="${sx(q[0]) + 11}" y="${sy(q[1]) + 4}" style="font-weight:700;fill:#242424;stroke:#fff;stroke-width:3px;paint-order:stroke">${i + 1}</text>`; });
+    return cadre(s, 'Les groupes sur le plan des deux premiers axes', h);
+  }
+
+  function tailles() {
+    const t = res.tailles, pas = 28, gauche = 90, h = t.length * pas + 12, max = Math.max(...t);
+    const sx = echelle(0, max, gauche, W - 125);
+    return GRAPHES.svg(t.map((n, i) => `<text data-g="${i}" data-k="${nomG(i)}" x="${gauche - 8}" y="${i * pas + 19}" text-anchor="end">${nomG(i)}</text><rect data-g="${i}" x="${gauche}" y="${i * pas + 5}" width="${Math.max(1, sx(n) - gauche)}" height="${pas - 10}" fill="${PAL[i % PAL.length]}" fill-opacity=".8"/><text data-g="${i}" data-etiq="1" x="${sx(n) + 6}" y="${i * pas + 19}">${fr(n)} (${fr(100 * n / res.n.utilisees, 1)} %)</text>`).join(''), 'Taille des groupes', h, W, ` data-ax="y" data-pas="${pas}"`);
+  }
+
+  function eta() {
+    const l = res.profil.slice().sort((x, y) => y.eta2 - x.eta2), pas = 26, gauche = 130, h = l.length * pas + 12;
+    const sx = echelle(0, 1, gauche, W - 60);
+    return GRAPHES.svg(l.map((x, i) => `<text x="${gauche - 8}" y="${i * pas + 19}" text-anchor="end">${esc(x.nom.slice(0, 18))}</text><rect x="${gauche}" y="${i * pas + 5}" width="${Math.max(1, sx(x.eta2) - gauche)}" height="${pas - 9}" fill="#f2c08b" stroke="#e9872c" stroke-width=".8"/><text x="${sx(x.eta2) + 5}" y="${i * pas + 19}">${fr(100 * x.eta2, 0)} %</text>`).join(''), 'Variables qui séparent le mieux les groupes', h);
+  }
+
+  /* --------------------------------------------------------------------- onglets */
+  const tuile = (v, l, cls) => `<div class="stat ${cls || ''}"><b>${v}</b><span>${l}</span></div>`;
+  function resume() {
+    const sil = res.silhouette, lect = sil == null ? '' : sil >= 0.5 ? 'groupes nets' : sil >= 0.25 ? 'groupes assez nets' : 'groupes qui se chevauchent';
+    return `<div class="card"><div class="stats" style="margin-top:0">${tuile(res.k, res.k_manuel ? 'groupes (choisis par toi)' : 'groupes (choisis par DST)')}${tuile(nb(sil), 'silhouette : ' + lect)}${tuile(nb(res.stabilite), 'stabilité (1 = identique si on relance)')}${tuile(fr(res.n.utilisees), 'lignes utilisées')}</div>
+      <div class="tip" style="margin-top:14px"><b>Nombre de groupes conseillé : ${res.k_auto}</b> (meilleure silhouette)${res.k_coude !== res.k_auto ? `. La méthode du coude suggère plutôt ${res.k_coude} : quand les deux avis diffèrent, regarde les profils et choisis le découpage que tu sais interpréter` : `, et la méthode du coude suggère le même nombre`}.${res.k_manuel ? ` Tu as gardé ${res.k} groupes.` : ''}</div>
+      <p class="small" style="margin-top:14px">DST a testé de 2 à ${res.courbe[res.courbe.length - 1].k} groupes et gardé celui qui a la meilleure <b>silhouette</b> (de −1 à 1 : plus elle est haute, plus chaque ligne est proche de son groupe et loin des autres). Avec ${res.k} groupes, elle vaut ${nb(sil)}.</p>
+      ${res.n.ignorees ? `<p class="small muted">${fr(res.n.ignorees)} ligne(s) ignorée(s) car une valeur manque. Tu peux les combler dans la <a href="verification.html">Vérification</a>.</p>` : ''}
+      ${res.avis.map(a => `<div class="tip" style="margin-top:8px">${esc(a)}</div>`).join('')}</div>
+      <div class="card" style="margin-top:16px"><h3>Taille des groupes</h3>${tailles()}</div>`;
+  }
+
+  function choixK() {
+    return `<div class="card"><h3 data-aide="silhouette">Silhouette selon le nombre de groupes</h3><p class="small">Le point le plus haut est le meilleur découpage. Le point noir est celui retenu.</p>${courbeK('silhouette', 'Silhouette selon le nombre de groupes', 'silhouette', '#e9872c', true)}</div>
+      <div class="card" style="margin-top:16px"><h3 data-aide="coude">La méthode du coude</h3><p class="small">L'inertie mesure la dispersion à l'intérieur des groupes : elle baisse toujours quand on ajoute des groupes. On cherche le « coude », là où l'on cesse de gagner beaucoup.</p>${courbeK('inertie', 'Inertie selon le nombre de groupes', 'inertie', '#586880', false)}</div>`;
+  }
+
+  function groupes() {
+    const p = res.profil;
+    const teinte = z => Math.abs(z) < 0.5 ? '' : z > 0 ? `background:rgba(233,135,44,${Math.min(0.45, Math.abs(z) / 3)})` : `background:rgba(88,104,128,${Math.min(0.45, Math.abs(z) / 3)})`;
+    return `<div class="card"><h3>Ce qui distingue chaque groupe</h3><p class="small">Moyenne de chaque variable dans chaque groupe (unités d'origine). Orange : nettement au-dessus de la moyenne générale ; gris-bleu : nettement en dessous.</p>
+      <div class="scroll"><table class="tbl"><tr><th>Variable</th>${res.tailles.map((_, i) => `<th>${pastille(i)}${nomG(i)}</th>`).join('')}<th>Moyenne générale</th></tr>
+      ${p.map(v => `<tr><td><b>${esc(v.nom)}</b></td>${v.centres.map((c, i) => `<td style="${teinte(v.ecarts[i])}">${nb(c)}</td>`).join('')}<td>${nb(v.moyenne)}</td></tr>`).join('')}</table></div></div>
+      <div class="card" style="margin-top:16px"><h3 data-aide="eta2">Quelles variables séparent le mieux ?</h3><p class="small">Part de la variation de chaque variable qui s'explique par l'appartenance au groupe (η²). Une barre longue : la variable distingue fortement les groupes.</p>${eta()}</div>
+      ${comparaison()}`;
+  }
+
+  let comparees = [];
+  function comparaison() {
+    const dispo = cand.comparables.filter(c => !res.variables.includes(c.nom));
+    if (!dispo.length) return '';
+    return `<div class="card" style="margin-top:16px"><h3>Comparer les groupes à une autre variable</h3>
+      <p class="small">Choisis une variable : DST regarde si les groupes trouvés se distinguent aussi sur elle. Rien n'est recalculé.</p>
+      <select class="sel" id="comparable" style="width:100%;max-width:420px"><option value="">Aucune</option>${dispo.map(c => `<option value="${esc(c.nom)}" ${comparees[0] === c.nom ? 'selected' : ''}>${esc(c.nom)} (${c.genre === 'quali' ? 'catégories' : 'nombres'})</option>`).join('')}</select>
+      <div id="comparaisons" style="margin-top:12px"></div></div>`;
+  }
+
+  function carteComparaison(c) {
+    const lien = c.p === null ? '' : c.p < 0.05 ? 'Les groupes se distinguent sur cette variable : l\'écart est mal expliqué par le hasard.' : 'Rien n\'indique que les groupes diffèrent sur cette variable.';
+    const ign = c.ignorees ? `<p class="muted small">${fr(c.ignorees)} ligne(s) ignorée(s) : valeur manquante.</p>` : '';
+    const p = c.p === null ? '—' : c.p < 0.001 ? '< 0,001' : '= ' + fr(c.p, 3);
+    if (c.genre === 'quali') return `<div class="card" style="margin-top:10px"><h4>« ${esc(c.variable)} »</h4><p class="small">Khi-deux d'indépendance : khi-deux = ${nb(c.khi2)}, ddl = ${c.ddl}, p-value ${p}, V de Cramér = ${nb(c.cramer, 3)}. ${lien}</p>
+      <div class="scroll"><table class="tbl"><tr><th>Groupe</th>${c.modalites.map(m => `<th>${esc(m)}</th>`).join('')}</tr>${c.effectifs.map((l, i) => `<tr><td>${pastille(i)}<b>${nomG(i)}</b></td>${l.map(n => `<td>${fr(n)}</td>`).join('')}</tr>`).join('')}</table></div>${ign}</div>`;
+    return `<div class="card" style="margin-top:10px"><h4>« ${esc(c.variable)} »</h4><p class="small">Test de Kruskal-Wallis : p-value ${p}, η² = ${nb(c.eta2, 3)} (part de la variation expliquée par le groupe). ${lien}</p>
+      <div class="scroll"><table class="tbl"><tr>${c.moyennes.map((_, i) => `<th>${pastille(i)}${nomG(i)}</th>`).join('')}</tr><tr>${c.moyennes.map(m => `<td>${m === null ? '—' : nb(m)}</td>`).join('')}</tr></table></div><p class="muted small">Moyenne dans chaque groupe.</p>${ign}</div>`;
+  }
+
+  async function lancerComparaisons() {
+    const zone = $('comparaisons'), choix = $('comparable'); if (!zone || !choix) return;
+    comparees = choix.value ? [choix.value] : [];
+    if (!comparees.length) { zone.innerHTML = ''; await post('/api/clustering/comparer', { variables: [] }).catch(() => {}); return; }
+    zone.innerHTML = '<span class="spin"></span>Calcul…';
+    try { zone.innerHTML = (await post('/api/clustering/comparer', { variables: comparees })).comparaisons.map(carteComparaison).join(''); }
+    catch (e) { zone.innerHTML = `<div class="alert">${esc(e.message)}</div>`; }
+  }
+  document.addEventListener('change', e => { if (e.target.id === 'comparable') lancerComparaisons(); });
+
+  function carte() {
+    return `<div class="card"><h3>Les groupes en images</h3><p class="small">Chaque point est une ligne, colorée selon son groupe ; les losanges sont les centres. Les variables sont résumées sur deux axes (une ACP), qui conservent ${fr(res.projection.part[0] + res.projection.part[1], 0)} % de l'information : des groupes qui se chevauchent ici peuvent être séparés par d'autres axes.</p>${projection()}
+      <div class="chips" style="margin-top:6px">${res.tailles.map((_, i) => `<span class="chip">${pastille(i)}${nomG(i)}</span>`).join('')}</div>
+      ${res.projection.echantillon ? `<p class="muted small">${fr(res.projection.points.length)} points tirés au hasard sont dessinés.</p>` : ''}</div>`;
+  }
+
+  const VUES = [['resume', 'Résumé', resume], ['groupes', 'Les groupes', groupes], ['carte', 'Projection', carte], ['k', 'Choix du nombre', choixK]];
+  function afficher() {
+    window.DST.exploitation.bouton($('exploit'), { type: 'kmeans', params: {}, raison: res.a_jour ? '' : 'Relance K-means : les résultats sont périmés.' });
+    if (!VUES.some(v => v[0] === vue)) vue = 'resume';
+    const perime = res.a_jour ? '' : '<div class="alert" style="margin-bottom:12px">Le jeu de données a changé depuis ce calcul : relance-le pour mettre les résultats à jour.</div>';
+    $('resultat').innerHTML = `<div class="tabs" id="tabs">${VUES.map(([k, l]) => `<button data-t="${k}" class="${k === vue ? 'on' : ''}">${l}</button>`).join('')}</div>${perime}<div>${VUES.find(v => v[0] === vue)[2]()}</div>`;
+    $('tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { vue = b.dataset.t; window.DST.memo(CLE, { vue }); afficher(); } };
+    if (comparees.length) lancerComparaisons();
+  }
+
+  $('tout').onclick = () => { document.querySelectorAll('#vars > label:not([hidden]) input:not(:disabled)').forEach(i => { i.checked = true; }); majBouton(); };
+  $('rien').onclick = () => { document.querySelectorAll('#vars input').forEach(i => { i.checked = false; }); majBouton(); };
+  $('vars').onchange = majBouton;
+  $('lancer').onclick = async () => {
+    note('');
+    let k = null;
+    if ($('k').value.trim()) { k = parseInt($('k').value, 10); if (!isFinite(k)) { note('Écris un nombre entier de groupes, ou laisse vide.'); return; } }
+    $('lancer').disabled = true; $('raison').textContent = 'Recherche en cours…';
+    try {
+      res = await post('/api/clustering/kmeans', { variables: choisies(), k }); comparees = [];
+      vue = 'resume'; window.DST.memo(CLE, { vue }); afficher();
+    } catch (e) { note(e.message); }
+    majBouton();
+  };
+
+  async function restaurer() {
+    const r = await api('/api/clustering/kmeans');
+    if (r.vide) return;
+    const dispo = new Set([...document.querySelectorAll('#vars input:not(:disabled)')].map(i => i.dataset.v));
+    if (!r.variables.every(v => dispo.has(v))) return;
+    document.querySelectorAll('#vars input').forEach(i => { i.checked = r.variables.includes(i.dataset.v); });
+    if (r.k_manuel) $('k').value = r.k;
+    majBouton(); res = r; comparees = r.comparer || []; afficher();
+  }
+
+  (async () => {
+    try {
+      const etat = await api('/api/projet');
+      if (etat.vide) { $('vide').hidden = false; return; }
+      await window.DST.reglages; cand = await api('/api/clustering/candidats');
+      if (cand.variables.filter(v => v.ok).length < 2) {
+        $('vide').hidden = false; $('videTitre').textContent = 'Pas assez de variables quantitatives';
+        $('videTexte').innerHTML = 'K-means a besoin d\'au moins 2 variables quantitatives (avec au moins 3 valeurs différentes). Vérifie les types dans l\'<a href="importer.html">Import</a>.';
+        return;
+      }
+      $('vars').innerHTML = cand.variables.map(v => `<label class="item ${v.ok ? '' : 'off'}" style="cursor:${v.ok ? 'pointer' : 'not-allowed'}"><input type="checkbox" data-v="${esc(v.nom)}" ${v.ok ? 'checked' : 'disabled'}><span style="flex:1"><b>${esc(v.nom)}</b><small>${v.ok ? esc(window.DST.typeAff(v.type)) : esc(v.raison)}</small></span>${v.na_pct > 25 ? '<span class="pill warn" title="Plus de ' + DST.seuilNa + ' % de valeurs manquantes">⚠</span>' : ''}</label>`).join('');
+      $('plein').hidden = false; majBouton(); await restaurer();
+    } catch (e) { note(e.message); }
+  })();
+})();
+</script>
+</body>
+</html>

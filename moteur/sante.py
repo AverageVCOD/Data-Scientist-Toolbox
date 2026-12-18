@@ -1,0 +1,118 @@
+"""« Bilan de santé » du projet : ce qui mérite un coup d'œil, par page du menu.
+
+Un point est signalé quand une page a quelque chose à régler : un type de colonne douteux à
+l'Import, un modèle à réentraîner (données ou découpage modifiés), un modèle cassé (une variable
+qu'il utilisait n'existe plus), un résultat de régression ou de clustering périmé.
+Rien n'est signalé tant qu'aucun jeu de données n'est importé."""
+import clustering
+import donnees
+import modeles
+import reglages as prefs
+import regression
+
+CLASSIFICATIONS = ("logreg", "mlp", "cart", "rf", "boost", "nb", "knn", "svm")
+PAGES_REGRESSION = {"lineaire": "lineaire", "ridge": "ridge", "lasso": "lasso", "mlp": "mlpreg"}
+
+
+def _manquantes(variables, cible, noms):
+    return [v for v in [*variables, cible] if v and v not in noms]
+
+
+def _indisponibles(etat):
+    """Les pages du menu qui ne peuvent rien faire avec ce jeu de données : [{"id", "texte"}]."""
+    if not prefs.lire_config()["masquer_inutiles"]:
+        return []
+    cols = [c for c in etat["colonnes"] if not c["supprimee"]]
+    fam = [(c, donnees.famille(c)) for c in cols]
+    nums = [c for c, f in fam if f == "numérique"]
+    cats = [c for c, f in fam if f == "catégorielle"]
+    dates = [c for c, f in fam if f == "date"]
+    textes = [c for c, f in fam if f == "texte"]
+    utiles = len(nums) + len(cats) + len(dates)
+    classes = [c for c in cats if 2 <= c.get("uniques", 0) <= 50]
+    manque = {
+        "univarie": (not utiles, "Il n'y a aucune colonne à décrire."),
+        "bivarie": (len(nums) + len(cats) < 2, "Il faut au moins 2 colonnes quantitatives ou "
+                                                "qualitatives."),
+        "multiples": (len(nums) + len(cats) < 3, "Il faut au moins 3 colonnes quantitatives ou "
+                                                  "qualitatives."),
+        "acp": (len(nums) < 2, "Il faut au moins 2 colonnes quantitatives."),
+        "corr": (len(nums) < 2, "Il faut au moins 2 colonnes quantitatives."),
+        "afcm": (len(cats) < 2, "Il faut au moins 2 colonnes qualitatives."),
+        "serie": (not (dates and nums), "Il faut une colonne de dates et une colonne "
+                                        "quantitative."),
+        "texte": (not textes, "Il faut une colonne de texte (des phrases, des avis…)."),
+        "kmeans": (len(nums) < 2, "Il faut au moins 2 colonnes quantitatives."),
+        "cah": (len(nums) < 2, "Il faut au moins 2 colonnes quantitatives."),
+        "archi": (not (classes and utiles > 1), "Il faut une colonne qualitative à prédire "
+                                                 "(2 à 50 modalités) et une autre colonne."),
+        "decoupage": (not utiles, "Il n'y a aucune colonne utilisable.")}
+    for k in PAGES_REGRESSION.values():
+        manque[k] = (not (nums and utiles > 1), "Il faut une colonne quantitative à prédire et "
+                                                "au moins une autre colonne.")
+    for k in CLASSIFICATIONS:
+        manque[k] = (not (classes and utiles > 1), "Il faut une colonne qualitative à prédire "
+                                                   "(2 à 50 modalités) et une autre colonne.")
+    return [{"id": k, "texte": f"Page inutilisable avec ce jeu de données : {t}"}
+            for k, (hors, t) in manque.items() if hors]
+
+
+def bilan():
+    """{"vide": bool, "points": [{"id", "bloc", "texte"}]} ; id = identifiant d'entrée du menu."""
+    etat = donnees.etat()
+    if etat["vide"]:
+        return {"vide": True, "points": [], "indisponibles": []}
+    noms = {c["nom"] for c in etat["colonnes"] if not c["supprimee"]}
+    points = []
+    if not noms:
+        points.append({"id": "verification", "bloc": "donnees",
+                       "texte": "Le jeu modifié n'a plus aucune colonne : annule une suppression "
+                                "dans la Vérification."})
+    if etat["a_verifier"]:
+        n = etat["a_verifier"]
+        points.append({"id": "import", "bloc": "donnees",
+                       "texte": f"{n} colonne{'s' if n > 1 else ''} au type à vérifier."})
+    for m in modeles.etat_modeles():
+        if m["statut"] == "jamais":
+            continue
+        if m["statut"] == "obsolete":
+            points.append({"id": m["kind"], "bloc": "analyse",
+                           "texte": f"« {m['nom']} » est à réentraîner (données, variables ou "
+                                    "découpage modifiés)."})
+        elif m["problemes"]:
+            points.append({"id": m["kind"], "bloc": "analyse",
+                           "texte": f"« {m['nom']} » est cassé : {m['problemes'][0]}"})
+    for r in regression.resumes():
+        if "cible" not in r:
+            continue
+        absentes = _manquantes(r["variables"], r["cible"], noms)
+        if absentes:
+            texte = f"{r['nom']} : « {absentes[0]} » n'existe plus dans le jeu de données."
+        elif not r["a_jour"]:
+            texte = f"{r['nom']} : résultat périmé, à relancer."
+        else:
+            continue
+        points.append({"id": PAGES_REGRESSION[r["kind"]], "bloc": "analyse", "texte": texte})
+    km = clustering.lire()
+    if km:
+        absentes = _manquantes(km["variables"], None, noms)
+        if absentes:
+            points.append({"id": "kmeans", "bloc": "analyse", "texte":
+                           f"K-means : « {absentes[0]} » n'existe plus dans le jeu de données."})
+        elif not km["a_jour"]:
+            points.append({"id": "kmeans", "bloc": "analyse",
+                           "texte": "K-means : résultat périmé, à relancer."})
+    return {"vide": False, "points": points, "indisponibles": _indisponibles(etat)}
+
+
+def gigo():
+    """Garbage In, Garbage Out : message de blocage quand le mode GIGO est actif et que des
+    colonnes attendent encore une vérification, sinon None (l'analyse peut se lancer)."""
+    if not prefs.lire_config()["gigo"]:
+        return None
+    n = donnees.etat().get("a_verifier", 0)
+    if not n:
+        return None
+    return ("Mode GIGO activé : impossible de lancer l'analyse tant que les données ne sont pas "
+            f"propres ({n} colonne{'s' if n > 1 else ''} à vérifier). Vérifie les erreurs "
+            "probables sur la page d'Accueil ou retire le mode GIGO dans les paramètres.")

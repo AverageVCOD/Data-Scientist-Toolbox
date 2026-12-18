@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modèle · DST</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="mlp" data-title="" data-sub="">
+<script>
+/* Le titre et l'entrée active du menu dépendent de la méthode choisie dans l'adresse */
+(function () {
+  const T = {
+    logreg: ['Régression logistique', 'Un modèle simple et lisible : il pèse chaque variable pour estimer la probabilité de chaque classe.'],
+    mlp: ['MLP (réseau de neurones)', 'Un réseau de neurones que tu peux regarder apprendre.'],
+    cart: ['CART (arbre de décision)', 'Une suite de questions oui/non qui mène à la classe.'],
+    rf: ['Forêt aléatoire', 'Beaucoup d\'arbres qui votent ensemble.'],
+    boost: ['Boosting', 'Des arbres construits l\'un après l\'autre, chacun corrigeant les erreurs des précédents.'],
+    nb: ['Naive Bayes', 'Un calcul de probabilités rapide qui suppose les variables indépendantes.'],
+    knn: ['KNN (plus proches voisins)', 'Chaque ligne prend la classe majoritaire de ses voisins les plus semblables.'],
+    svm: ['SVM', 'Cherche la frontière qui sépare le mieux les classes avec la plus grande marge ; elle peut être droite (linéaire) ou courbe (radiale).']
+  };
+  const k = new URLSearchParams(location.search).get('kind');
+  const kind = T[k] ? k : 'mlp';
+  document.body.dataset.page = kind;
+  document.body.dataset.kind = kind;
+  document.body.dataset.title = T[kind][0];
+  document.body.dataset.sub = T[kind][1] + ' Il range chaque ligne de ton jeu de données dans une catégorie.';
+})();
+</script>
+<main>
+  <div id="note"></div>
+
+  <section id="sansDonnees" hidden>
+    <div class="card">
+      <h2>Il faut d'abord des données</h2>
+      <p class="muted">Un MLP apprend à partir d'un tableau. Charge ton fichier, puis reviens ici.</p>
+      <a class="btn primary" href="importer.html">Aller à l'Import</a>
+    </div>
+  </section>
+
+  <section id="app" hidden>
+    <div class="split">
+      <div class="card">
+        <div class="row"><h2>Mes modèles</h2><span class="sp"></span><button class="btn sm primary" id="nouveau">+ Nouveau</button></div>
+        <div class="liste" id="liste" style="margin-top:12px"></div>
+        <p class="muted small" id="listeVide" hidden>Aucun modèle de cette méthode pour l'instant. Clique sur « Nouveau ».</p>
+      </div>
+
+      <div id="droite">
+        <div class="card" id="editeur" hidden>
+          <div class="row">
+            <div style="flex:1;min-width:200px"><label class="small muted" for="nom">Nom du modèle</label><br>
+              <input class="in" id="nom" maxlength="60" style="width:100%;max-width:340px"></div>
+            <span class="pill" id="statut"></span>
+            <span class="small muted" id="enreg" aria-live="polite"></span>
+            <button class="btn sm" id="dupli" title="Crée un second modèle avec les mêmes réglages, sans ses résultats">Dupliquer</button>
+            <button class="btn sm" id="suppr">Supprimer</button>
+          </div>
+
+          <h3 style="margin-top:18px" data-aide="cible">1. Que veux-tu prédire ?</h3>
+          <p class="muted small">Choisis la colonne dont tu veux deviner la valeur : c'est la « cible ». Le modèle apprendra à la retrouver à partir des autres colonnes.</p>
+          <select class="sel" id="cible"></select>
+
+          <h3 style="margin-top:18px" data-aide="variables">2. Avec quelles colonnes ?</h3>
+          <p class="muted small">Ce sont les « variables » : les informations dont le modèle se sert. Garde celles qui ont un lien plausible avec la cible.</p>
+          <div class="row"><button class="btn sm" id="toutes">Tout cocher</button><button class="btn sm" id="aucune">Tout décocher</button><span class="small muted" id="nbVars"></span></div>
+          <div class="var" id="vars"></div>
+          <div id="fuites"></div>
+
+          <h3 style="margin-top:18px" data-aide="reglages" id="titreReglages">3. Réglages</h3>
+          <div id="reglAuto">
+            <p style="margin:0" id="autoTxt"></p>
+            <label class="small" style="display:block;margin-top:10px"><input type="checkbox" id="optuna"> Chercher les meilleurs réglages avec Optuna <span class="muted">(entraînement plus long)</span></label>
+            <p class="muted small" id="optunaTxt" style="margin:4px 0 0"></p>
+            <div class="form" id="optunaBudget" style="margin-top:8px">
+              <label>Essais au maximum<input class="in" type="number" id="optEssais" min="2" max="100" step="1"></label>
+              <label>Temps au maximum (secondes)<input class="in" type="number" id="optSecondes" min="5" max="3600" step="1"></label>
+            </div>
+          </div>
+          <div class="adv">
+            <label class="switch" style="margin-top:10px"><input type="checkbox" id="manuel"><span></span>Régler moi-même</label>
+            <div id="manuelZone" hidden>
+              <div class="form" id="genCfg"></div>
+              <div id="mlpCfg">
+              <p class="muted small" style="margin-top:10px">Couches cachées : chaque ligne est une couche de neurones.</p>
+              <div id="couches"></div>
+              <button class="btn sm" id="ajoutCouche">+ Ajouter une couche</button>
+              <div class="form">
+                <label>Passages (époques)<input class="in" type="number" id="hpEpochs" min="1" max="1000"></label>
+                <label>Taille des paquets<input class="in" type="number" id="hpBatch" min="1" max="4096"></label>
+                <label>Vitesse d'apprentissage<input class="in" type="number" id="hpLr" min="0.00001" max="1" step="any"></label>
+                <label>Dropout (0 à 0,9)<input class="in" type="number" id="hpDropout" min="0" max="0.9" step="0.05"></label>
+                <label>Régularisation L2<input class="in" type="number" id="hpL2" min="0" max="1" step="any"></label>
+              </div>
+              </div>
+            </div>
+          </div>
+
+          <h3 style="margin-top:18px" data-aide="decoupage">4. Découpage des données</h3>
+          <div id="zoneDecoupage"></div>
+
+          <div class="row" style="margin-top:20px">
+            <button class="btn primary" id="entrainer">Entraîner</button>
+          </div>
+          <ul class="raisons" id="raisons"></ul>
+        </div>
+
+        <div id="live" hidden style="margin-top:16px"></div>
+        <div id="exploit" style="margin:0 0 10px"></div>
+      <div id="resultat" style="margin-top:16px"></div>
+        <div id="historique" style="margin-top:16px"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="layout.js"></script>
+<script src="exploitation.js"></script>
+<script src="graphes.js"></script>
+<script src="comparatif.js"></script>
+<script src="viz.js"></script>
+<script src="historique.js"></script>
+<script>
+(async function () {
+  const { api, post, esc, fr } = DST;
+  const $ = id => document.getElementById(id);
+  const kind = document.body.dataset.kind;
+  const MLP = kind === 'mlp';
+  let dernierResultat = null, optunaOk = false, METH = {}, cols = [], liste = [], cur = null, occupe = false, minuteur = null;
+  const AVANT = { jamais: ['Pas encore entraîné', ''], a_jour: ['À jour', 'ok'], obsolete: ['À réentraîner', 'warn'] };
+
+  const alerte = t => { $('note').innerHTML = t ? `<div class="alert">${esc(t)}</div>` : ''; };
+
+  async function charger() {
+    const [c, m] = await Promise.all([api('/api/colonnes'), api('/api/modeles')]);
+    cols = c.colonnes; liste = m.modeles.filter(x => x.kind === kind);
+  }
+
+  function pastilles() {
+    $('liste').innerHTML = liste.map(m => {
+      const [t, cls] = AVANT[m.statut];
+      const r = m.resume ? ` · ${VIZ.pc(m.resume.val_accuracy)}` : '';
+      return `<button class="item ${cur && cur.id === m.id ? 'on' : ''}" data-id="${esc(m.id)}"><span style="flex:1"><b>${esc(m.nom)}</b><small>${m.cible ? 'Cible : ' + esc(m.cible) : 'Cible à choisir'}</small></span><span class="pill ${cls}">${t}${r}</span></button>`;
+    }).join('');
+    $('listeVide').hidden = liste.length > 0;
+  }
+
+  function etat() {
+    const m = liste.find(x => x.id === cur.id) || cur;
+    verifierFuites(cur.cible, cur.vars, noms => { cur.vars = cur.vars.filter(v => !noms.includes(v)); dessinerVars(); sauver(); etat(); });
+    const [t, cls] = AVANT[m.statut || 'jamais'];
+    $('statut').className = 'pill ' + cls; $('statut').textContent = t;
+    const raisons = [...(m.problemes || [])];
+    if (occupe) raisons.push('Un entraînement est en cours.');
+    $('entrainer').disabled = raisons.length > 0;
+    $('raisons').innerHTML = raisons.map(r => `<li>${esc(r)}</li>`).join('');
+    $('nbVars').textContent = `${cur.vars.length} colonne(s) choisie(s)`;
+  }
+
+  const aucunModele = () => {
+    $('editeur').hidden = true; $('live').hidden = true;
+    $('resultat').innerHTML = '<div class="tip">Clique sur « + Nouveau » pour créer un modèle, le nommer, puis l\'entraîner.' + (liste.length ? ' Ou ouvre un de tes modèles dans la liste.' : '') + '</div><div id="compar" style="margin-top:14px"></div>';
+    COMPARATIF.dessiner($('compar'), 'classification', kind);
+    pastilles();
+  };
+  async function ouvrir(id) {
+    alerte('');
+    cur = JSON.parse(JSON.stringify(liste.find(x => x.id === id)));
+    $('editeur').hidden = false;
+    $('nom').value = cur.nom;
+    const cibles = cols.filter(c => c.cible_ok);
+    $('cible').innerHTML = `<option value="">— Choisis une colonne —</option>` + cols.map(c =>
+      `<option value="${esc(c.nom)}" ${c.cible_ok ? '' : 'disabled'} ${c.nom === cur.cible ? 'selected' : ''}>${esc(c.nom)}${c.cible_ok ? ` (${c.uniques} valeurs)` : ` — impossible : ${esc(c.raison_cible)}`}</option>`).join('');
+    if (!cibles.length) alerte('Aucune colonne ne peut servir de cible pour une classification (il faut une colonne de catégories ou un nombre à peu de valeurs).');
+    dessinerVars();
+    $('manuel').checked = !cur.auto; $('manuelZone').hidden = cur.auto;
+    $('mlpCfg').hidden = !MLP;
+    $('titreReglages').firstChild.textContent = MLP ? '3. Réglages du réseau' : '3. Réglages du modèle';
+    /* ce qui est utilisé quand l'utilisateur ne règle rien (et qu'Optuna ne cherche pas) */
+    const usuels = METH[kind].hp.map(h => `${h.libelle} : <b>${fr(h.defaut)}</b>`).join(' · ');
+    $('autoTxt').innerHTML = MLP ? 'DST choisit pour toi la taille du réseau et le nombre de passages, d\'après la taille de tes données : <b>deux couches (16 puis 8 neurones)</b> si l\'entraînement compte au moins 300 lignes, sinon une couche de 8 neurones ; des paquets de 32, 64 ou 256 lignes selon la taille ; entre 20 et 200 passages ; vitesse d\'apprentissage 0,003 ; pas de dropout ; régularisation L2 de 0,0001. Ces choix te seront aussi rappelés après l\'entraînement.'
+      : `DST utilise les réglages usuels de cette méthode : ${usuels}. Ils te seront aussi rappelés après l'entraînement. Si Optuna est coché, il cherche mieux autour d'eux.`;
+    dessinerReglages();
+    $('optuna').checked = cur.optuna !== false && optunaOk; $('optuna').disabled = !optunaOk || !cur.auto;
+    $('optunaBudget').hidden = !($('optuna').checked && !$('optuna').disabled);
+    $('optEssais').value = cur.optuna_essais; $('optSecondes').value = cur.optuna_secondes;
+    $('optunaTxt').textContent = !optunaOk ? 'Optuna n\'est pas installé : installe-le depuis l\'Accueil, onglet « Mon ordinateur ». En attendant, DST utilise les réglages usuels.'
+      : !cur.auto ? 'Désactivé : tu règles toi-même.'
+      : `DST essaie des combinaisons de réglages (le nombre d'essais et le temps maximum sont réglables ci-dessous${MLP ? ' ; le réseau en fait moitié moins avec 2,5 fois plus de temps' : ''}), les compare sur des lignes mises de côté dans l'entraînement, et garde la meilleure. Le détail des essais est montré dans le résultat.`;
+    etat(); pastilles();
+    await montrerResultat();
+  }
+
+
+  /* Alerte « trop beau pour être vrai » : variables presque identiques à la cible */
+  let minFuites;
+  function verifierFuites(cible, variables, retirer) {
+    clearTimeout(minFuites);
+    minFuites = setTimeout(async () => {
+      const z = $('fuites');
+      if (!cible || !variables.length) { z.innerHTML = ''; return; }
+      try {
+        const r = await post('/api/fuites', { cible, variables });
+        z.innerHTML = r.length ? `<div class="alert" style="margin-top:10px"><b>À regarder avant de calculer : le modèle risque de tricher.</b>
+          <ul class="small">${r.map(x => `<li>« ${esc(x.variable)} » : ${esc(x.texte)}.</li>`).join('')}</ul>
+          <p class="small" style="margin:0 0 8px">Une copie de la cible, une mesure prise après coup ou la même valeur dans une autre unité donnent un score magnifique, et inutile.</p>
+          <button class="btn sm" id="retirerFuites">Retirer ces variables</button></div>` : '';
+        const b = $('retirerFuites'); if (b) b.onclick = () => retirer(r.map(x => x.variable));
+      } catch (e) { z.innerHTML = ''; }
+    }, 500);
+  }
+
+  function dessinerVars() {
+    $('vars').innerHTML = cols.map(c => {
+      const ok = c.var_ok && c.nom !== cur.cible;
+      const raison = c.nom === cur.cible ? 'c\'est la cible' : c.raison_var;
+      const info = !ok ? `<small>${esc(raison)}</small>` : c.na_pct ? `<small>${fr(c.na_pct, 0)} % vides</small>` : '';
+      return `<label class="${ok ? '' : 'off'}"><input type="checkbox" data-v="${esc(c.nom)}" ${cur.vars.includes(c.nom) && ok ? 'checked' : ''} ${ok ? '' : 'disabled'}>${esc(c.nom)}${info}</label>`;
+    }).join('');
+  }
+
+  function dessinerReglages() {
+    if (!MLP) {
+      $('genCfg').innerHTML = METH[kind].hp.map(h => h.id === 'noyau' ? `<label>Frontière<select class="sel" data-g="noyau"><option value="0" ${+cur.hp.noyau ? '' : 'selected'}>Linéaire (droite)</option><option value="1" ${+cur.hp.noyau ? 'selected' : ''}>Radiale (courbe)</option></select></label>` : `<label>${esc(h.libelle)}<input class="in" type="number" data-g="${h.id}" value="${cur.hp[h.id]}" min="${h.min}" max="${h.max}" step="${h.entier ? 1 : 'any'}"></label>`).join('');
+      return;
+    }
+    $('couches').innerHTML = cur.hidden.map((h, i) => `<div class="couche"><span class="small muted" style="width:70px">Couche ${i + 1}</span>`
+      + `<input class="in" type="number" min="1" max="256" value="${h.n}" data-n="${i}" style="width:90px" aria-label="Neurones de la couche ${i + 1}"> <span class="small muted">neurones</span>`
+      + `<select class="sel" data-a="${i}" aria-label="Fonction d'activation de la couche ${i + 1}">${Object.entries(VIZ.ACT).map(([k, v]) => `<option value="${k}" ${k === h.act ? 'selected' : ''}>${v}</option>`).join('')}</select>`
+      + `<button class="btn sm" data-x="${i}" ${cur.hidden.length < 2 ? 'disabled' : ''} aria-label="Retirer la couche ${i + 1}">Retirer</button></div>`).join('');
+    $('ajoutCouche').disabled = cur.hidden.length >= 6;
+    const h = cur.hp;
+    $('hpEpochs').value = h.epochs; $('hpBatch').value = h.batch; $('hpLr').value = h.lr;
+    $('hpDropout').value = h.dropout; $('hpL2').value = h.l2;
+  }
+
+  /* Enregistrement automatique, un instant après chaque modification */
+  let enAttente = false;
+  function sauver() {
+    $('enreg').textContent = 'Modification…';
+    enAttente = true;
+    clearTimeout(minuteur);
+    minuteur = setTimeout(ecrire, 450);
+  }
+  /* Écrit tout de suite ce qui attend (appelé aussi avant un entraînement : jamais de réglage perdu) */
+  async function ecrire() {
+    if (!enAttente) return;
+    enAttente = false; clearTimeout(minuteur);
+    const corps = { id: cur.id, nom: cur.nom, cible: cur.cible, vars: cur.vars, auto: cur.auto, optuna: cur.optuna !== false, optuna_essais: cur.optuna_essais, optuna_secondes: cur.optuna_secondes, hidden: MLP ? cur.hidden : undefined, hp: cur.hp };
+    try {
+      await post('/api/modeles', corps);
+      await charger();
+      $('enreg').textContent = 'Enregistré'; alerte('');
+      etat(); pastilles();
+      if (!liste.find(x => x.id === cur.id)) return;
+      await montrerResultat();
+    } catch (e) { $('enreg').textContent = ''; alerte(e.message); }
+  }
+
+  $('resultat').onclick = e => {
+    if (!e.target.closest('[data-reprendre]')) return;
+    const r = dernierResultat.reglages;
+    cur.auto = false; cur.optuna = false;
+    if (MLP) { cur.hidden = r.hidden.map(h => ({ n: h.n, act: h.act })); cur.hp = { epochs: r.epochs, lr: r.lr, batch: r.batch, dropout: r.dropout, l2: r.l2 }; }
+    else cur.hp = { ...r.hp };
+    $('manuel').checked = true; $('manuelZone').hidden = false; $('optuna').disabled = true;
+    dessinerReglages(); sauver();
+    alerte('Réglages repris : tu peux les modifier dans « Régler moi-même », puis relancer l\'entraînement.');
+  };
+
+  async function montrerResultat() {
+    const z = $('resultat');
+    const m = liste.find(x => x.id === cur.id);
+    window.DST.exploitation.bouton($('exploit'), null);
+    $('historique').innerHTML = '';
+    if (!m || m.statut === 'jamais') { z.innerHTML = ''; return; }
+    try { HISTO.dessiner($('historique'), await api('/api/modeles/' + encodeURIComponent(m.id) + '/historique'), 'cls'); } catch (e) { /* l'historique est un plus : on continue sans */ }
+    if (m.statut === 'obsolete') {
+      z.innerHTML = '<div class="tip">Ce modèle ou tes données ont changé depuis son dernier entraînement : les anciens résultats ne sont plus valables, entraîne-le de nouveau.</div>';
+      return;
+    }
+    try { const r = await api('/api/modeles/' + encodeURIComponent(m.id) + '/resultat'); if (r && cur && cur.id === m.id) { dernierResultat = r; VIZ.resultat(z, r); window.DST.exploitation.bouton($('exploit'), { type: 'classification', params: { id: m.id } }); } }
+    catch (e) { alerte(e.message); }
+  }
+
+  /* --- Évènements --- */
+  $('liste').onclick = e => { const b = e.target.closest('[data-id]'); if (b) ouvrir(b.dataset.id); };
+  $('nouveau').onclick = async () => {
+    try { const s = await post('/api/modeles', { kind }); await charger(); await ouvrir(s.id); }
+    catch (e) { alerte(e.message); }
+  };
+  $('dupli').onclick = async () => {
+    try {
+      const { id, cree, ...reste } = cur;
+      const s = await post('/api/modeles', { ...reste, nom: `${cur.nom.slice(0, 50)} (copie)` });
+      await charger(); await ouvrir(s.id);
+    } catch (e) { alerte(e.message); }
+  };
+  $('suppr').onclick = async () => {
+    if (!confirm(`Supprimer « ${cur.nom} » ? Ses résultats seront perdus.`)) return;
+    try { await api('/api/modeles/' + encodeURIComponent(cur.id), { method: 'DELETE' }); } catch (e) { return alerte(e.message); }
+    cur = null; await charger(); pastilles(); aucunModele();
+  };
+  $('nom').oninput = e => { cur.nom = e.target.value; sauver(); };
+  $('cible').onchange = e => {
+    cur.cible = e.target.value || null;
+    cur.vars = cur.vars.filter(v => v !== cur.cible);
+    if (!cur.vars.length) cur.vars = cols.filter(c => c.var_ok && c.nom !== cur.cible).map(c => c.nom);
+    dessinerVars(); sauver(); etat();
+  };
+  $('vars').onchange = e => {
+    const v = e.target.dataset.v; if (!v) return;
+    cur.vars = e.target.checked ? [...cur.vars, v] : cur.vars.filter(x => x !== v);
+    sauver(); etat();
+  };
+  $('toutes').onclick = () => {   /* seulement les variables visibles si la liste est filtrée */
+    const visibles = [...document.querySelectorAll('#vars > label:not([hidden]) input:not(:disabled)')].map(i => i.dataset.v);
+    cur.vars = [...new Set([...cur.vars, ...visibles])]; dessinerVars(); sauver(); etat();
+  };
+  $('aucune').onclick = () => { cur.vars = []; dessinerVars(); sauver(); etat(); };
+  $('manuel').onchange = e => { cur.auto = !e.target.checked; $('manuelZone').hidden = cur.auto; $('optuna').disabled = !optunaOk || !cur.auto; sauver(); };
+  $('optuna').onchange = e => { cur.optuna = e.target.checked; $('optunaBudget').hidden = !cur.optuna; sauver(); };
+  $('optEssais').onchange = e => { cur.optuna_essais = Number(e.target.value); sauver(); };
+  $('optSecondes').onchange = e => { cur.optuna_secondes = Number(e.target.value); sauver(); };
+  $('genCfg').oninput = $('genCfg').onchange = e => { if (e.target.dataset.g) { cur.hp[e.target.dataset.g] = +e.target.value; sauver(); } };
+  $('couches').oninput = e => {
+    if (e.target.dataset.n != null) cur.hidden[+e.target.dataset.n].n = +e.target.value;
+    if (e.target.dataset.a != null) cur.hidden[+e.target.dataset.a].act = e.target.value;
+    sauver();
+  };
+  $('couches').onclick = e => {
+    const b = e.target.closest('[data-x]'); if (!b) return;
+    cur.hidden.splice(+b.dataset.x, 1); dessinerReglages(); sauver();
+  };
+  $('ajoutCouche').onclick = () => { cur.hidden.push({ n: 8, act: 'relu' }); dessinerReglages(); sauver(); };
+  [['hpEpochs', 'epochs'], ['hpBatch', 'batch'], ['hpLr', 'lr'], ['hpDropout', 'dropout'], ['hpL2', 'l2']].forEach(([id, k]) => {
+    $(id).oninput = e => { cur.hp[k] = +e.target.value; sauver(); };
+  });
+
+  function fin() {
+    occupe = false;
+    charger().then(() => { pastilles(); if (cur) { etat(); montrerResultat(); } });
+  }
+  $('entrainer').onclick = async () => {
+    await ecrire();
+    alerte(''); occupe = true; etat();
+    $('resultat').innerHTML = '';
+    try { await VIZ.entrainer($('live'), { modele: cur.id }, fin); }
+    catch (e) { occupe = false; etat(); alerte(e.message); }
+  };
+
+  /* --- Démarrage --- */
+  try {
+    METH = await api('/api/methodes');
+    optunaOk = (await api('/api/optuna')).installe;
+    await charger();
+    if (!cols) { $('sansDonnees').hidden = false; return; }
+    $('app').hidden = false;
+    pastilles();
+    VIZ.decoupage($('zoneDecoupage'));
+    aucunModele();
+    if (await VIZ.reprendre($('live'), fin)) { occupe = true; if (cur) etat(); }
+  } catch (e) { alerte(e.message); }
+})();
+</script>
+</body>
+</html>
