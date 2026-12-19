@@ -82,6 +82,9 @@ PARAMETRES_DEFAUT = {"taille_max_go": 10, "format_date": "JJ/MM/AAAA",
 LIMITES = [
     ("seuil_na_pct", "Données", "Colonne signalée au-delà de (% de valeurs vides)",
      "Une colonne avec plus de valeurs vides est marquée d'un avertissement.", 25, 1, 100, True),
+    ("perte_lignes_pct", "Analyses", "Avertir si une analyse écarte plus de (% des lignes)",
+     "Les modèles et le clustering ignorent les lignes où une valeur manque : au-delà de cette "
+     "part, un avertissement s'affiche avec les résultats.", 30, 1, 100, True),
     ("seuil_nombres_pct", "Données", "Colonne lue comme des nombres à partir de (%)",
      "Part minimale de valeurs numériques pour qu'une colonne soit proposée quantitative.",
      90, 50, 100, True),
@@ -91,6 +94,9 @@ LIMITES = [
     ("max_modalites", "Données", "Modalités d'une variable qualitative (max)",
      "Au-delà, la variable n'est plus proposée comme ordinale ou à remplacer, et les graphiques "
      "et modèles regroupent les plus rares.", 30, 5, 500, True),
+    ("max_valeurs_remplacer", "Données", "Valeurs distinctes à remplacer ou regrouper (max)",
+     "Au-delà, la colonne n'est plus proposée dans « Remplacer des valeurs » "
+     "(un identifiant n'a pas de valeurs à regrouper).", 200, 30, 5000, True),
     ("similarite_min_pct", "Données", "Deux colonnes « se ressemblent » à partir de (%)",
      "Part de lignes ayant la même valeur dans les deux colonnes (Vérification).", 90, 50, 100,
      True),

@@ -84,6 +84,7 @@
         <p class="muted small">Une valeur comme « 10m » ou « 5.5m » est lue comme du texte. DST peut retirer l'unité pour en faire un vrai nombre (la colonne devient quantitative continue). Les valeurs qui ne contiennent pas de nombre deviennent des valeurs manquantes.</p>
         <p class="muted small"><b>Ce que DST sait convertir :</b> un nombre suivi d'une unité ou d'un symbole (« 10m », « 12,5 kg », « 40 % », « 21°C »), et les milliers séparés par une espace, un point ou une virgule (« 1 200 € », « 1.234,5 », « 1,234,567 »). Hypothèse : un seul séparateur suivi de trois chiffres (« 1,200 ») est lu comme une virgule décimale. <b>Pas encore :</b> les durées (« 1h30 »), les fractions et les nombres écrits en lettres. Pour les valeurs de ce genre, utilise « Remplacer des valeurs ».</p>
         <div id="listeNombre"></div>
+        <div id="listeForce" style="margin-top:14px"></div>
       </div>
     </section>
 
@@ -92,6 +93,7 @@
         <h2 data-aide="centrer-reduire">Échelle et unités</h2>
         <p class="muted small">Change l'échelle d'une variable quantitative : une conversion d'unité (m → cm, g → kg, °C → K…), ou un <b>centrage</b> (on retire la moyenne) / <b>centrage-réduction</b> (on retire la moyenne puis on divise par l'écart-type), souvent utile avant une ACP ou une régression régularisée. Le fichier d'origine n'est jamais modifié ; l'étape s'ajoute à la liste des opérations et se retrouve dans le code R.</p>
         <p class="muted small adv">Conversion linéaire : nouvelle valeur = ancienne × a + b. Centrage-réduction : (x − moyenne) / écart-type, comme <code>scale()</code> en R.</p>
+        <p class="muted small">Le nom de la colonne ne change pas : si l'unité y figure (« longueur_m »), pense à la renommer dans l'<a href="importer.html">Import</a>.</p>
         <div id="listeEchelle" style="overflow-x:auto"></div>
       </div>
     </section>
@@ -142,18 +144,20 @@
     c.type === 'identifiant' ? ['Identifiant'] : [],
     c.type === 'texte' ? ['Texte libre, non utilisé par les modèles'] : []);
   const COMBLER = { 'numérique': ['mediane', 'moyenne', 'tirage', 'valeur'], 'catégorielle': ['frequente', 'tirage', 'valeur'], 'texte': ['valeur'] };
-  const ACTIONS = [['', 'Choisir…'], ['x100', '× 100'], ['x1000', '× 1 000'], ['d100', '÷ 100'], ['d1000', '÷ 1 000'], ['ck', '°C → K'], ['kc', 'K → °C'],
-    ['fc', '°F → °C'], ['cf', '°C → °F'], ['perso', 'Personnalisé (a × x + b)'], ['centrer', 'Centrer'], ['standardiser', 'Centrer-réduire']];
-  const LIN = { x100: [100, 0], x1000: [1000, 0], d100: [0.01, 0], d1000: [0.001, 0], ck: [1, 273.15], kc: [1, -273.15], fc: [5 / 9, -160 / 9], cf: [1.8, 32] };
+  const ACTIONS = [['', 'Choisir…'], ['mcm', 'm → cm (× 100)'], ['cmm', 'cm → m (÷ 100)'], ['mmcm', 'mm → cm (÷ 10)'], ['cmmm', 'cm → mm (× 10)'],
+    ['kmm', 'km → m (× 1 000)'], ['mkm', 'm → km (÷ 1 000)'], ['kgg', 'kg → g (× 1 000)'], ['gkg', 'g → kg (÷ 1 000)'], ['lml', 'L → mL (× 1 000)'], ['mll', 'mL → L (÷ 1 000)'],
+    ['hmin', 'h → min (× 60)'], ['minh', 'min → h (÷ 60)'], ['pct', '% → proportion (÷ 100)'], ['ck', '°C → K'], ['kc', 'K → °C'],
+    ['fc', '°F → °C'], ['cf', '°C → °F'], ['x100', 'Autre : × 100'], ['x1000', 'Autre : × 1 000'], ['d100', 'Autre : ÷ 100'], ['d1000', 'Autre : ÷ 1 000'], ['perso', 'Personnalisé (a × x + b)'], ['centrer', 'Centrer'], ['standardiser', 'Centrer-réduire']];
+  const LIN = { mcm: [100, 0], cmm: [0.01, 0], mmcm: [0.1, 0], cmmm: [10, 0], kmm: [1000, 0], mkm: [0.001, 0], kgg: [1000, 0], gkg: [0.001, 0], lml: [1000, 0], mll: [0.001, 0], hmin: [60, 0], minh: [1 / 60, 0], pct: [0.01, 0], x100: [100, 0], x1000: [1000, 0], d100: [0.01, 0], d1000: [0.001, 0], ck: [1, 273.15], kc: [1, -273.15], fc: [5 / 9, -160 / 9], cf: [1.8, 32] };
   const z0 = v => Math.abs(v) < 1e-9 ? 0 : v;
   const nombreSaisi = v => Number(String(v).trim().replace(/\s/g, '').replace(',', '.'));
   const apercuEchelle = (c, act, a, b) => {
     if (!act) return '';
-    if (act === 'centrer') return `moyenne → 0 · min ${fr(c.min - c.moy, c.dec)} · max ${fr(c.max - c.moy, c.dec)}`;
+    if (act === 'centrer') return `moyenne → 0 · min ${fr(c.min - c.moy, Math.max(c.dec, 2))} · max ${fr(c.max - c.moy, Math.max(c.dec, 2))}`;
     if (act === 'standardiser') return c.ecart ? `moyenne → 0 · écart-type → 1 · min ${fr((c.min - c.moy) / c.ecart, 2)} · max ${fr((c.max - c.moy) / c.ecart, 2)}` : '—';
     if (!isFinite(a) || !isFinite(b) || a === 0) return 'Écris deux nombres (a différent de 0).';
     const u = [c.min * a + b, c.max * a + b].sort((p, q) => p - q);
-    return `min ${fr(z0(u[0]), c.dec)} · moyenne ${fr(z0(c.moy * a + b), c.dec)} · max ${fr(z0(u[1]), c.dec)}`;
+    return `min ${fr(z0(u[0]), c.dec)} · moyenne ${fr(z0(c.moy * a + b), Math.max(c.dec, 2))} · max ${fr(z0(u[1]), c.dec)}`;
   };
   const coefs = ligne => {
     const act = ligne.querySelector('[data-act]').value;
@@ -165,7 +169,7 @@
     : e.op === 'supprimer' ? `Colonne « ${esc(e.col)} » supprimée`
     : e.op === 'remplacer' ? `« ${esc(e.col)} » : ` + Object.entries(e.table).filter(([a, b]) => a !== b).map(([a, b]) => `${esc(a)} → ${esc(b)}`).join(', ')
     : e.op === 'doublons' ? 'Lignes en double retirées (identifiants ignorés)'
-    : e.op === 'nombre' ? `« ${esc(e.col)} » : converti en nombre (${e.unite ? 'unité « ' + esc(e.unite) + ' » retirée' : 'séparateurs de milliers retirés'})`
+    : e.op === 'nombre' ? `« ${esc(e.col)} » : converti en nombre (${e.force ? 'forcé : les valeurs illisibles deviennent vides' : e.unite ? 'unité « ' + esc(e.unite) + ' » retirée' : 'séparateurs de milliers retirés'})`
     : e.op === 'retirer_na' ? `Lignes sans valeur pour « ${esc(e.col)} » retirées`
     : e.op === 'retirer_atypiques' ? `Lignes à valeur atypique pour « ${esc(e.col)} » retirées`
     : e.op === 'valider' ? `« ${esc(e.col)} » : ${e.valeurs.length} valeur(s) atypique(s) validée(s) (${e.valeurs.slice(0, 4).map(v => fr(v, decDe(e.col))).join(' ; ')}${e.valeurs.length > 4 ? '…' : ''})`
@@ -234,8 +238,7 @@
       if (reste[b.dataset.t]) b.insertAdjacentHTML('beforeend', ` <span class="cpt pill warn">${reste[b.dataset.t]}</span>`);
     });
     const tronq = diag.dec_tronquees.length ? ` Affichage limité à ${diag.dec_limite} décimales pour : ${diag.dec_tronquees.slice(0, 5).join(', ')}${diag.dec_tronquees.length > 5 ? '…' : ''} (réglable dans les Paramètres).` : '';
-    const total = reste.na + reste.atyp + reste.doub;
-    $('expJeu').textContent += total ? ` Il reste ${total} point${total > 1 ? 's' : ''} à regarder (nombres sur les onglets).` : ' Rien à signaler pour l\'instant.';
+    $('expJeu').textContent += ' Les nombres sur les onglets disent ce qu\'il reste à regarder ; le bandeau du haut dit si les données sont prêtes à analyser.';
     $('expJeu').textContent += tronq;
     $('statsNa').innerHTML = `<div class="stat"><b>${fr(diag.lignes)}</b><span>lignes</span></div>`
       + `<div class="stat ${diag.incompletes ? 'warn' : ''}"><b>${fr(diag.incompletes)}</b><span>lignes avec au moins une valeur manquante</span></div>`
@@ -261,13 +264,17 @@
     }).join('');
     const nums = diag.colonnes.filter(c => c.type === 'numérique' && c.moy != null);
     $('listeEchelle').innerHTML = nums.length ? '<table class="tbl"><tr><th>Variable</th><th>Minimum</th><th>Moyenne</th><th>Maximum</th><th>Écart-type</th><th>Action</th><th>Après</th><th></th></tr>'
-      + nums.map(c => `<tr data-col="${esc(c.nom)}"><td><b>${esc(c.nom)}</b></td><td>${fr(z0(c.min), c.dec)}</td><td>${fr(z0(c.moy), c.dec)}</td><td>${fr(z0(c.max), c.dec)}</td><td>${fr(z0(c.ecart), c.dec)}</td>
+      + nums.map(c => `<tr data-col="${esc(c.nom)}"><td><b>${esc(c.nom)}</b></td><td>${fr(z0(c.min), c.dec)}</td><td>${fr(z0(c.moy), Math.max(c.dec, 2))}</td><td>${fr(z0(c.max), c.dec)}</td><td>${fr(z0(c.ecart), Math.max(c.dec, 2))}</td>
         <td><select class="sel" data-act aria-label="Action sur ${esc(c.nom)}">${ACTIONS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
           <span data-perso hidden> a <input class="in" data-a style="width:70px" placeholder="1"> b <input class="in" data-b style="width:70px" placeholder="0"></span></td>
         <td class="small muted" data-apres></td><td><button class="btn sm primary" data-echelle="${esc(c.nom)}" disabled>Appliquer</button></td></tr>`).join('') + '</table>'
       : '<p class="muted">Aucune variable quantitative.</p>';
     $('listeNombre').innerHTML = diag.convertibles.length ? diag.convertibles.map(c => `<div class="kv" style="align-items:center"><span style="flex:1"><b>${esc(c.nom)}</b> <span class="muted small">${c.unite ? 'unité « ' + esc(c.unite) + ' »' : 'séparateurs de milliers'}</span><div class="small muted">${c.exemples.map(x => esc(x[0]) + ' → ' + esc(x[1])).join(' · ')}</div></span><button class="btn sm primary" data-nombre="${esc(c.nom)}">Convertir en nombre</button></div>`).join('')
       : '<p class="muted">Aucune colonne ne ressemble à des nombres suivis d\'une unité.</p>';
+    $('listeForce').innerHTML = !diag.forcables.length ? '' : !diag.forcer_actif
+      ? `<div class="tip small"><b>${diag.forcables.length} autre(s) colonne(s) ressemblent à des nombres</b> (${diag.forcables.map(c => esc(c.nom)).join(', ')}) mais contiennent aussi d'autres valeurs. Pour les convertir quand même, active « Forcer les types » dans les <a href="parametres.html">Paramètres</a> : DST te dira alors combien de valeurs deviendraient vides.</div>`
+      : `<h3 style="margin:0 0 6px">Forcer en nombre (avancé)</h3><p class="muted small">Ces colonnes sont surtout des nombres, mais certaines valeurs ne le sont pas : elles deviendraient <b>vides</b>. Regarde les exemples avant de forcer.</p>`
+        + diag.forcables.map(c => `<div class="kv" style="align-items:center"><span style="flex:1"><b>${esc(c.nom)}</b> <span class="pill warn">${fr(c.perdues)} valeur(s) sur ${fr(c.total)} deviendraient vides</span>${c.exemples.length ? `<div class="small muted">Par exemple : ${c.exemples.map(x => '« ' + esc(x) + ' »').join(' · ')}</div>` : ''}</span><button class="btn sm" data-force="${esc(c.nom)}">Forcer en nombre</button></div>`).join('');
     $('listeAtyp').innerHTML = diag.atypiques.length ? diag.atypiques.map(a => `<details class="atyp" data-cle="atyp:${esc(a.nom)}" data-atyp="${esc(a.nom)}" style="margin-top:10px" ${ouvert['atyp:' + a.nom] ? 'open' : ''}>
         <summary><b>${esc(a.nom)}</b> : ${fr(a.n)} valeur(s) atypique(s) (${fr(a.pct, 1)} %)${a.extremes ? ` <span class="pill warn">${fr(a.extremes)} extrême(s)</span>` : ''}
           <span class="muted small">· intervalle usuel ${fr(a.bas, a.dec)} à ${fr(a.haut, a.dec)} · les plus éloignées : ${a.exemples.map(v => fr(v, a.dec)).join(' ; ')}</span></summary>
@@ -352,6 +359,7 @@
     }
     if (b.dataset.retirer != null) envoyer('/api/verification/retirer', { indice: +b.dataset.retirer });
     if (b.dataset.doublons) envoyer('/api/verification/operation', { op: 'doublons', col: '*' });
+    if (b.dataset.force) envoyer('/api/verification/operation', { op: 'nombre', col: b.dataset.force, force: true });
     if (b.dataset.nombre) envoyer('/api/verification/operation', { op: 'nombre', col: b.dataset.nombre });
     if (b.dataset.combler) envoyer('/api/verification/operation', { op: 'combler', col: b.dataset.combler, methode: document.querySelector(`[data-m="${CSS.escape(b.dataset.combler)}"]`).value,
       valeur: (document.querySelector(`[data-v="${CSS.escape(b.dataset.combler)}"]`) || {}).value });

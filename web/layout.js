@@ -155,6 +155,12 @@
     document.getElementById('rienTrouve').hidden = !q || trouve > 0;
   };
 
+  /* Écran peu haut (moins de 800 px) : un seul bloc du menu ouvert à la fois, pour que les trois
+     titres (Données, Analyse, Exploitation) restent visibles sans faire défiler */
+  document.querySelectorAll('.carte details.grp').forEach(d => d.addEventListener('toggle', () => {
+    if (d.open && window.innerHeight < 800) document.querySelectorAll('.carte details.grp').forEach(o => { if (o !== d) o.open = false; });
+  }));
+
   /* Paragraphes d'explication longs : une phrase par ligne, pour rester lisibles. */
   const aerer = racine => racine.querySelectorAll('main p:not([data-aere])').forEach(p => {
     p.dataset.aere = '1';
@@ -320,6 +326,33 @@
     return data;
   }
 
+  /* La jauge unique « prêt à analyser », sur l'Accueil, l'Import et la Vérification */
+  if (['home', 'import', 'verification'].includes(document.body.dataset.page)) {
+    const dessinerPret = () => fetch('/api/preparation').then(r => r.json()).then(p => {
+      document.getElementById('pretBandeau')?.remove();
+      if (p.vide) return;
+      const liste = l => l.map(x => `<a href="${x.href}">${esc(x.texte)}</a> <span class="muted">(${esc(x.page)})</span>`).join(' · ');
+      const b = document.createElement('div'); b.id = 'pretBandeau';
+      b.className = p.pret ? 'tip' : 'alert'; b.setAttribute('role', 'status');
+      b.innerHTML = (p.pret ? '<b>✓ Prêt à analyser.</b> Aucun point bloquant.' : `<b>Pas encore prêt à analyser</b> : ${liste(p.bloquants)}.`)
+        + (p.conseils.length ? `<div class="small" style="margin-top:6px">À regarder, sans bloquer : ${liste(p.conseils)}.</div>` : '');
+      document.querySelector('main > header.top').insertAdjacentElement('afterend', b);
+    }).catch(() => {});
+    dessinerPret();
+    window.addEventListener('dst-sante', dessinerPret);
+  }
+
+  /* Pages du réseau de neurones : prévenir tout de suite si PyTorch manque */
+  if (['mlp', 'mlpreg'].includes(document.body.dataset.page)) {
+    fetch('/api/env').then(r => r.json()).then(e => {
+      const t = (e.outils || []).find(o => o.id === 'torch');
+      if (!t || t.installe) return;
+      const b = document.createElement('div'); b.className = 'alert'; b.setAttribute('role', 'alert');
+      b.innerHTML = 'PyTorch n\'est pas installé : le réseau de neurones ne pourra pas s\'entraîner. Installe-le depuis l\'<a href="index.html#ordi:torch">Accueil, onglet « Mon ordinateur »</a>.';
+      document.querySelector('main > header.top').insertAdjacentElement('afterend', b);
+    }).catch(() => {});
+  }
+
   /* Mode GIGO : le message du serveur, avec des liens vers l'Accueil et vers l'interrupteur */
   function bandeauGigo(texte) {
     let b = document.getElementById('gigoBandeau');
@@ -327,7 +360,8 @@
       b = document.createElement('div'); b.id = 'gigoBandeau'; b.className = 'alert'; b.setAttribute('role', 'alert');
       document.querySelector('main > header.top').insertAdjacentElement('afterend', b);
     }
-    b.innerHTML = esc(texte).replace('Accueil', '<a href="index.html">Accueil</a>')
+    b.innerHTML = esc(texte).replace('page Import', '<a href="importer.html">page Import</a>')
+      .replace('Vérification et nettoyage', '<a href="verification.html">Vérification et nettoyage</a>')
       .replace('paramètres', '<a href="parametres.html#gigo">paramètres</a>');
   }
 
@@ -369,7 +403,15 @@
     } catch (e) { /* stockage indisponible : on continue sans */ }
     return null;
   };
-  let seuilNa = 25;
-  reglages.then(v => { seuilNa = v.seuil_na_pct; });
-  window.DST = { api, post, esc, fr, onglets, memo, sante, carte: CARTE, reglages, typeAff, get seuilNa() { return seuilNa; } };
+  let seuilNa = 25, seuilPerte = 30;
+  reglages.then(v => { seuilNa = v.seuil_na_pct; seuilPerte = v.perte_lignes_pct; });
+  /* Avertissement quand une analyse écarte beaucoup de lignes (valeurs manquantes) */
+  const perte = (ignorees, utilisees) => {
+    const total = ignorees + utilisees;
+    if (!total || 100 * ignorees / total <= seuilPerte) return '';
+    return `<div class="alert" role="alert"><b>${fr(100 * ignorees / total, 0)} % des lignes sont écartées</b> (${fr(ignorees)} sur ${fr(total)}) parce qu'une des variables choisies est vide. Le résultat ne parle que des ${fr(utilisees)} lignes restantes. Retire les variables très incomplètes ou comble-les dans la <a href="verification.html">Vérification</a>.</div>`;
+  };
+  /* Textes du serveur : le passage entouré de ‹‹ ›› n'est montré qu'en mode avancé */
+  const txt = s => String(s).replace(/‹‹(.*?)››/gs, (m, t) => document.body.classList.contains('simple') ? '' : t);
+  window.DST = { txt, perte, api, post, esc, fr, onglets, memo, sante, carte: CARTE, reglages, typeAff, get seuilNa() { return seuilNa; } };
 })();

@@ -172,12 +172,27 @@ def _exemples(serie):
     return vus
 
 
-def _jour_avant(textes):
+def _jour_avant():
     """Dates ambiguës lues jour/mois/année (usage français) ou mois/jour/année selon les
-    paramètres ; une date qui commence par l'année (2024-03-05) est lue année-mois-jour."""
-    if bool(textes.str.match(r"^\s*\d{4}").mean() > 0.5):
-        return False
+    paramètres (`lire_dates` lit à part celles qui commencent par l'année)."""
     return CHOIX["lecture_dates"][lire_config()["lecture_dates"]]
+
+
+def lire_dates(serie, jour_avant):
+    """Lit des dates écrites de façons mélangées : chaque valeur qui commence par l'année
+    (2024-03-05) est lue année-mois-jour, les autres selon `jour_avant` (jour/mois/année ou
+    mois/jour/année). Une valeur illisible devient vide."""
+    pd = _pandas()
+    textes = serie.astype("string").str.strip()
+    iso = textes.str.match(r"^\d{4}")
+    resultat = pd.Series(pd.NaT, index=serie.index, dtype="datetime64[ns]")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for masque, jour in ((iso.fillna(False), False), (~iso.fillna(True), jour_avant)):
+            if masque.any():
+                resultat[masque] = pd.to_datetime(textes[masque], errors="coerce",
+                                                  dayfirst=jour, format="mixed")
+    return resultat
 
 
 def _quanti(nombres):
@@ -255,7 +270,7 @@ def _type(serie, nom, pd):
     if echant.map(lambda v: bool(RE_DATE.match(v))).mean() >= 0.9:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            lues = pd.to_datetime(echant, errors="coerce", dayfirst=_jour_avant(echant))
+            lues = lire_dates(echant, _jour_avant())
         if lues.notna().mean() >= 0.9:
             avec_heure = bool((lues.dropna() != lues.dropna().dt.normalize()).any())
             return "date", "Dates et heures reconnues" if avec_heure else "Dates reconnues", ""

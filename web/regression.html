@@ -56,7 +56,7 @@
             <input class="in" id="alpha" type="text" inputmode="decimal" placeholder="automatique" style="width:100%;max-width:340px">
           </div>
           <div id="blocOptuna" hidden>
-            <label class="small"><input type="checkbox" id="optuna"> Laisser DST chercher les meilleurs réglages (Optuna, jusqu'à 1,5 minute)</label>
+            <label class="small adv"><input type="checkbox" id="optuna"> Laisser DST chercher les meilleurs réglages (Optuna, jusqu'à 1,5 minute)</label>
             <p class="muted small" id="optunaAide" style="margin:4px 0 0"></p>
           </div>
           <div class="adv" id="blocMlp" hidden>
@@ -137,7 +137,7 @@
     const c = $('cible').value;
     $('vars').innerHTML = cand.colonnes.filter(v => v.nom !== c).map(v => {
       const info = !v.var_ok ? `<small>${esc(v.raison_var)}</small>` : v.na_pct ? `<small>${fr(v.na_pct, 0)} % vides</small>` : '';
-      return `<label class="${v.var_ok ? '' : 'off'}"><input type="checkbox" data-v="${esc(v.nom)}" ${v.var_ok ? (cochees ? (cochees.includes(v.nom) ? 'checked' : '') : 'checked') : 'disabled'}>${esc(v.nom)}${info}</label>`;
+      return `<label class="${v.var_ok ? '' : 'off'}"><input type="checkbox" data-v="${esc(v.nom)}" ${v.var_ok ? (cochees && cochees.includes(v.nom) ? 'checked' : '') : 'disabled'}>${esc(v.nom)}${info}</label>`;
     }).join('');
     majBouton();
   }
@@ -216,6 +216,7 @@
     const ignorees = n.cible_vides + n.incompletes;
     return `<div class="card"><div class="stats" style="margin-top:0">${tuile(nb(t.r2), 'R² sur le test (1 = parfait, 0 = comme la moyenne)')}${tuile(nb(t.rmse), 'erreur typique (RMSE) sur le test')}${tuile(nb(ref.rmse), 'erreur si on prédisait toujours la moyenne')}${tuile(fr(n.utilisees), 'lignes utilisées', ignorees ? '' : '')}</div>
       <p class="small" style="margin-top:14px">Sur des lignes que le modèle n'a jamais vues, <b>${esc(res.cible)}</b> est prédit avec une erreur typique de <b>${nb(t.rmse)}</b> (en moyenne ${nb(t.mae)} d'écart), contre ${nb(ref.rmse)} si l'on prédisait toujours la moyenne${gain != null && gain > 0 ? ` : l'erreur est réduite de ${fr(100 * gain, 0)} %` : ''}. Le R² de ${nb(t.r2)} se lit ainsi : ${t.r2 > 0 ? `le modèle explique environ ${fr(100 * t.r2, 0)} % de la variation de <b>${esc(res.cible)}</b> sur ces lignes de test` : 'le modèle ne fait pas mieux que de prédire toujours la moyenne'}.</p>
+      ${DST.perte(ignorees, n.utilisees)}
       ${ignorees ? `<p class="small muted">${fr(ignorees)} ligne(s) ignorée(s) car une valeur manque${n.cible_vides ? ` (dont ${fr(n.cible_vides)} sans « ${esc(res.cible)} »)` : ''}. Tu peux les combler dans la <a href="verification.html">Vérification</a>.</p>` : ''}
       ${res.avis.map(a => `<div class="tip" style="margin-top:8px">${esc(a)}</div>`).join('')}</div>
       ${res.kind === 'mlp' ? reseauCarte() : `<div class="card" style="margin-top:16px"><h3>La formule</h3><p class="small" style="font-family:ui-monospace,Consolas,monospace;line-height:1.6">${esc(res.equation)}</p>

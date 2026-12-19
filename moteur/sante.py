@@ -105,14 +105,61 @@ def bilan():
     return {"vide": False, "points": points, "indisponibles": _indisponibles(etat)}
 
 
+_PREP = {}
+
+
+def preparation():
+    """La jauge unique « prêt à analyser » (Accueil, Import, Vérification, mode GIGO).
+    `bloquants` : ce qui empêche d'analyser en mode GIGO (types non confirmés, lignes en double,
+    valeurs extrêmes non regardées). `conseils` : ce qui mérite un coup d'œil sans bloquer (valeurs
+    manquantes, valeurs atypiques moins extrêmes)."""
+    etat = donnees.etat()
+    if etat.get("vide"):
+        return {"vide": True}
+    cle = (donnees.signature(), etat.get("a_verifier", 0))
+    if _PREP.get("cle") != cle:
+        _PREP.update(cle=cle, val=_preparation(etat))
+    return _PREP["val"]
+
+
+def _preparation(etat):
+    bloquants, conseils = [], []
+    n = etat.get("a_verifier", 0)
+    if n:
+        bloquants.append({"texte": f"le type de {n} colonne{'s' if n > 1 else ''} n'est pas "
+                                   "confirmé", "page": "Import", "href": "importer.html"})
+    diag = donnees.diagnostic()
+    doublons = diag["doublons"]["n"]
+    if doublons:
+        bloquants.append({"texte": f"{doublons} ligne(s) en double",
+                          "page": "Vérification et nettoyage", "href": "verification.html#doub"})
+    avec_extremes = [a for a in diag["atypiques"] if a["extremes"]]
+    if avec_extremes:
+        extremes = sum(a["extremes"] for a in avec_extremes)
+        bloquants.append({"texte": f"{len(avec_extremes)} variable(s) avec des valeurs extrêmes "
+                                   f"({extremes} valeurs) à corriger, retirer ou valider",
+                          "page": "Vérification et nettoyage", "href": "verification.html#atyp"})
+    autres = sum(a["n"] - a["extremes"] for a in diag["atypiques"])
+    if autres:
+        conseils.append({"texte": f"{autres} valeur(s) atypique(s) non extrêmes",
+                         "page": "Vérification et nettoyage", "href": "verification.html#atyp"})
+    na = sum(1 for c in diag["colonnes"] if c["na"])
+    if na:
+        conseils.append({"texte": f"{na} colonne(s) avec des valeurs manquantes (chaque analyse "
+                                  "ignore seulement les lignes incomplètes dans ses propres "
+                                  "variables)", "page": "Vérification et nettoyage",
+                         "href": "verification.html#na"})
+    return {"vide": False, "pret": not bloquants, "bloquants": bloquants, "conseils": conseils}
+
+
 def gigo():
-    """Garbage In, Garbage Out : message de blocage quand le mode GIGO est actif et que des
-    colonnes attendent encore une vérification, sinon None (l'analyse peut se lancer)."""
+    """Garbage In, Garbage Out : message de blocage quand le mode GIGO est actif et que les données
+    ne sont pas prêtes, sinon None (l'analyse peut se lancer)."""
     if not prefs.lire_config()["gigo"]:
         return None
-    n = donnees.etat().get("a_verifier", 0)
-    if not n:
+    prep = preparation()
+    if prep.get("vide") or prep["pret"]:
         return None
-    return ("Mode GIGO activé : impossible de lancer l'analyse tant que les données ne sont pas "
-            f"propres ({n} colonne{'s' if n > 1 else ''} à vérifier). Vérifie les erreurs "
-            "probables sur la page d'Accueil ou retire le mode GIGO dans les paramètres.")
+    restes = [f"{b['texte']} ({b['page']})" for b in prep["bloquants"]]
+    return ("Mode GIGO activé : impossible de lancer l'analyse tant que " + " ; ".join(restes)
+            + ". Tu peux aussi retirer le mode GIGO dans les paramètres.")

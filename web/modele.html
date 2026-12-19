@@ -71,7 +71,7 @@
           <h3 style="margin-top:18px" data-aide="reglages" id="titreReglages">3. Réglages</h3>
           <div id="reglAuto">
             <p style="margin:0" id="autoTxt"></p>
-            <label class="small" style="display:block;margin-top:10px"><input type="checkbox" id="optuna"> Chercher les meilleurs réglages avec Optuna <span class="muted">(entraînement plus long)</span></label>
+            <label class="small adv" style="display:block;margin-top:10px"><input type="checkbox" id="optuna"> Chercher les meilleurs réglages avec Optuna <span class="muted">(entraînement plus long)</span></label>
             <p class="muted small" id="optunaTxt" style="margin:4px 0 0"></p>
             <div class="form" id="optunaBudget" style="margin-top:8px">
               <label>Essais au maximum<input class="in" type="number" id="optEssais" min="2" max="100" step="1"></label>
@@ -179,7 +179,7 @@
     /* ce qui est utilisé quand l'utilisateur ne règle rien (et qu'Optuna ne cherche pas) */
     const usuels = METH[kind].hp.map(h => `${h.libelle} : <b>${fr(h.defaut)}</b>`).join(' · ');
     $('autoTxt').innerHTML = MLP ? 'DST choisit pour toi la taille du réseau et le nombre de passages, d\'après la taille de tes données : <b>deux couches (16 puis 8 neurones)</b> si l\'entraînement compte au moins 300 lignes, sinon une couche de 8 neurones ; des paquets de 32, 64 ou 256 lignes selon la taille ; entre 20 et 200 passages ; vitesse d\'apprentissage 0,003 ; pas de dropout ; régularisation L2 de 0,0001. Ces choix te seront aussi rappelés après l\'entraînement.'
-      : `DST utilise les réglages usuels de cette méthode : ${usuels}. Ils te seront aussi rappelés après l'entraînement. Si Optuna est coché, il cherche mieux autour d'eux.`;
+      : `DST utilise les réglages usuels de cette méthode : ${usuels}. Ils te seront rappelés après l'entraînement. <span class="adv">${cur.optuna !== false && optunaOk ? 'Optuna est activé : DST part de ces réglages puis cherche mieux autour d\'eux, et montre ceux qu\'il a retenus.' : ''}</span>`;
     dessinerReglages();
     $('optuna').checked = cur.optuna !== false && optunaOk; $('optuna').disabled = !optunaOk || !cur.auto;
     $('optunaBudget').hidden = !($('optuna').checked && !$('optuna').disabled);
@@ -305,7 +305,6 @@
   $('cible').onchange = e => {
     cur.cible = e.target.value || null;
     cur.vars = cur.vars.filter(v => v !== cur.cible);
-    if (!cur.vars.length) cur.vars = cols.filter(c => c.var_ok && c.nom !== cur.cible).map(c => c.nom);
     dessinerVars(); sauver(); etat();
   };
   $('vars').onchange = e => {

@@ -52,12 +52,19 @@ def _identifiant(nom, existants):
     return final
 
 
+RESERVES_WINDOWS = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} \
+    | {f"LPT{i}" for i in range(1, 10)}
+
+
 def _nom_propre(nom):
     nom = " ".join(str(nom or "").split())
     if not nom:
         raise ErreurProjet("Donne un nom au projet.")
     if len(nom) > 60:
         raise ErreurProjet("Ce nom est trop long (60 caractères au maximum).")
+    if nom.split(".")[0].strip().upper() in RESERVES_WINDOWS:
+        raise ErreurProjet("Ce nom est réservé par Windows (CON, PRN, AUX, NUL, COM1…) : "
+                           "choisis-en un autre.")
     return nom
 
 
@@ -183,7 +190,7 @@ def exporter(ident, destination):
         z.writestr(FICHIER_PROJET, json.dumps({"format": 1, "nom": nom}, ensure_ascii=False))
         for base in contenu:
             for f in ([base] if base.is_file() else base.rglob("*")):
-                if f.is_file():
+                if f.is_file() and f.suffix != ".pkl":   # caches recalculables, jamais exportés
                     z.write(f, f.relative_to(racine))
     return nom
 
@@ -201,7 +208,8 @@ def importer(chemin_zip):
         except (KeyError, ValueError):
             raise ErreurProjet("Ce .zip n'a pas été créé par DST (il manque « "
                                f"{FICHIER_PROJET} »).")
-        membres = [m for m in z.infolist() if m.filename != FICHIER_PROJET and not m.is_dir()]
+        membres = [m for m in z.infolist() if m.filename != FICHIER_PROJET and not m.is_dir()
+                   and not m.filename.lower().endswith(".pkl")]   # caches : jamais lus
         if sum(m.file_size for m in membres) > 2 * prefs.taille_max_octets():
             raise ErreurProjet("Ce projet est trop volumineux pour la taille maximale réglée "
                                "dans les Paramètres.")

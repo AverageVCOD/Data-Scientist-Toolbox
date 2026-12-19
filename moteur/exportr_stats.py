@@ -187,7 +187,14 @@ def bivarie_analyse(a, b, elements=None):
         code += ["", f"tab <- table(d[[{va}]], d[[{vb}]])", "print(tab)"]
         if "test" in choix:
             appel = "fisher.test(tab)" if "Fisher" in fin else "chisq.test(tab)"
+            if "Spearman" in fin:   # ordinales : les colonnes contiennent déjà les rangs
+                appel = (f"cor.test(d[[{va}]], d[[{vb}]], method = \"spearman\", "
+                         "exact = FALSE)")
             code += [f"# {fin}", f"print({appel})"]
+        if "complementaires" in choix and "Spearman" in fin:
+            code += ["", "# Tau-b de Kendall (adapté aux nombreux ex æquo)",
+                     f"print(cor.test(d[[{va}]], d[[{vb}]], method = \"kendall\", "
+                     "exact = FALSE))"]
         if "complementaires" in choix:
             code += ["", "# Effectifs attendus (le khi-deux est peu fiable sous 5) et V de Cramér",
                      "print(round(chisq.test(tab)$expected, 1))",
@@ -349,6 +356,8 @@ def multiples_analyse(variables, elements=None):
             "\"pearson\"),",
             "    \"Corrélation de Spearman\" = function() cor.test(d[[a]], d[[b]], method = "
             "\"spearman\", exact = FALSE),",
+            "    \"Corrélation de Spearman (ordinales)\" = function() cor.test(d[[a]], d[[b]], "
+            "method = \"spearman\", exact = FALSE),",
             "    \"Test exact de Fisher\" = function() fisher.test(table(d[[a]], d[[b]])),",
             "    \"Khi-deux d'indépendance\" = function() chisq.test(table(d[[a]], d[[b]])),",
             "    \"Test t de Student\" = function() t.test(y ~ g, data = z, var.equal = TRUE),",
@@ -369,7 +378,8 @@ def multiples_analyse(variables, elements=None):
             "  stringsAsFactors = FALSE)",
             "paires$p_brute <- mapply(pv, paires$a, paires$b, paires$test)",
             "paires$p_bonferroni <- p.adjust(paires$p_brute, method = \"bonferroni\")",
-            "paires$p_holm <- p.adjust(paires$p_brute, method = \"holm\")"]
+            "paires$p_holm <- p.adjust(paires$p_brute, method = \"holm\")",
+            "paires$p_bh <- p.adjust(paires$p_brute, method = \"BH\")   # Benjamini-Hochberg"]
     if "tableau" in choix:
         code += ["print(paires, digits = 3)"]
     if "graphique" in choix:

@@ -3,10 +3,10 @@ modifié servi aux analyses. Voir aussi `reglages.py` (préférences) et `lectur
 import hashlib
 import json
 import shutil
-import warnings
+import threading
 from pathlib import Path
 from lecture import (
-    DEBUT_PROCHES, RE_UNITE, _cle, _compter_lignes, _jour_avant,
+    DEBUT_PROCHES, RE_UNITE, _cle, _compter_lignes, _jour_avant, lire_dates,
     _partiel, decrire, detecter_csv, feuilles_excel, lien_indice, lire, proposer_ordre,
     texte_vers_nombre, types_refuses, unite_dominante)
 import reglages as prefs
@@ -443,10 +443,10 @@ def valeurs_colonne(nom):
     if nom not in df.columns:
         raise ErreurImport("Cette colonne n'existe pas.")
     comptes = df[nom].map(_etiq).value_counts()
-    if len(comptes) > lim('max_modalites'):
+    if len(comptes) > lim('max_valeurs_remplacer'):
         raise ErreurImport(f"Cette colonne a {len(comptes)} valeurs différentes : au-delà de "
-                           f"{lim('max_modalites')}, remplacer les valeurs une à une n'a pas "
-                           "de sens.")
+                           f"{lim('max_valeurs_remplacer')}, remplacer les valeurs une à une "
+                           "n'a pas de sens.")
     # « cle » : la valeur sans majuscules, accents ni espaces autour ; deux valeurs de même clé
     # sont probablement deux écritures d'une même modalité (Carnivore / carnivore)
     return [{"valeur": v, "n": int(n), "cle": _cle(v)} for v, n in comptes.items()]
@@ -551,8 +551,14 @@ def ajouter_operation(corps):
         part, unite = unite_dominante(df[nom]) if types[nom] in ("catégorielle", "texte") \
             else (0.0, "")
         if part < 0.8:
-            raise ErreurImport("Cette colonne ne ressemble pas à des nombres suivis d'une unité.")
-        etape["unite"] = unite
+            if not corps.get("force"):
+                raise ErreurImport("Cette colonne ne ressemble pas à des nombres suivis d'une "
+                                   "unité.")
+            if not lire_config()["forcer_types"]:
+                raise ErreurImport("Pour forcer une colonne en nombres, active d'abord « Forcer "
+                                   "les types » dans les Paramètres.")
+            etape["force"] = True
+        etape["unite"] = unite if part >= 0.8 else ""
     elif op != "supprimer":
         raise ErreurImport("Opération inconnue.")
     ops = lire_operations()
@@ -814,7 +820,43 @@ def exporter(chemin):
 _CACHE_LIENS = {}   # empreinte du jeu -> liens entre valeurs manquantes (calcul de ~3 s)
 
 
+def _forcables(df, types, deja):
+    """Colonnes texte dont au moins la moitié des valeurs se lisent comme un nombre sans que DST
+    les propose en conversion sûre : on peut les forcer en nombres (« Forcer les types »), les
+    valeurs illisibles deviennent vides et sont comptées d'avance."""
+    res = []
+    for nom in df.columns:
+        if types[nom] not in ("catégorielle", "texte") or nom in deja:
+            continue
+        valeurs = df[nom].dropna().astype(str)
+        if valeurs.empty:
+            continue
+        essai = valeurs.head(300).str.extract(RE_UNITE)[0].map(texte_vers_nombre)
+        if essai.notna().mean() < 0.5:
+            continue
+        lus = valeurs.str.extract(RE_UNITE)[0].map(texte_vers_nombre)
+        perdues = valeurs[lus.isna()]
+        res.append({"nom": nom, "total": int(len(valeurs)), "perdues": int(len(perdues)),
+                    "exemples": [str(v) for v in perdues.drop_duplicates().head(3)]})
+    return res
+
+
+_DIAG = {}
+_VERROU_DIAG = threading.Lock()
+
+
 def diagnostic():
+    """Le bilan de la Vérification, gardé en mémoire tant que le jeu, les opérations et les
+    réglages ne changent pas (l'Accueil, l'Import et la Vérification le demandent ensemble)."""
+    cle = (signature(), json.dumps(lire_config(), sort_keys=True, default=str),
+           json.dumps(lire_operations(), sort_keys=True))
+    with _VERROU_DIAG:
+        if _DIAG.get("cle") != cle:
+            _DIAG.update(cle=cle, val=_diagnostic())
+        return _DIAG["val"]
+
+
+def _diagnostic():
     """Synthèse de la Vérification : valeurs manquantes par colonne et liens entre elles."""
     pd = _pandas()
     df, types, _ = jeu()
@@ -844,8 +886,11 @@ def diagnostic():
                     .map(texte_vers_nombre).tolist()
                 convertibles.append({"nom": nom, "unite": unite,
                                      "exemples": list(zip(avant, apres))})
+    deja = {c["nom"] for c in convertibles}
     return {"lignes": len(df), "incompletes": int(df.isna().any(axis=1).sum()),
-            "colonnes": cols, "convertibles": convertibles, "operations": lire_operations(),
+            "colonnes": cols, "convertibles": convertibles,
+            "forcables": _forcables(df, types, deja),
+            "forcer_actif": lire_config()["forcer_types"], "operations": lire_operations(),
             "corrections": corrections(),
             "doublons": doublons(df, types), "atypiques": atypiques(df, types),
             "dec_limite": lire_config()["decimales_max"],
@@ -951,10 +996,7 @@ def jeu(garder_lignes=False):
             texte = texte.str.replace(",", ".", regex=False)
             df[nom] = pd.to_numeric(texte, errors="coerce")
         elif type_ == "date" and not pd.api.types.is_datetime64_any_dtype(s):
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                df[nom] = pd.to_datetime(s, errors="coerce",
-                                         dayfirst=_jour_avant(s.dropna().astype(str)))
+            df[nom] = lire_dates(s, _jour_avant())
     for e in actives:
         if e["op"] == "doublons" or e["col"] in df.columns:
             df = _appliquer(df, types, e, pd)

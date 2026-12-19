@@ -29,6 +29,19 @@ def holm(ps):
     return ajustees
 
 
+def benjamini_hochberg(ps):
+    """Benjamini-Hochberg : contrôle la part de fausses découvertes (et non la probabilité
+    d'en faire une seule). p ajustée = plus petit des p × m / rang, pour les rangs au-dessus."""
+    m = len(ps)
+    ordre = sorted(range(m), key=lambda i: ps[i], reverse=True)
+    ajustees, mini = [0.0] * m, 1.0
+    for place, i in enumerate(ordre):
+        rang = m - place
+        mini = min(mini, ps[i] * m / rang)
+        ajustees[i] = mini
+    return ajustees
+
+
 def analyser(variables):
     if not isinstance(variables, list) or len(variables) < 3:
         raise ErreurImport("Choisis au moins 3 variables : avec 2, il n'y a qu'un test, rien à "
@@ -54,14 +67,16 @@ def analyser(variables):
     if len(paires) < 2:
         raise ErreurImport("Moins de 2 paires ont pu être testées : il n'y a rien à corriger.")
     ps = [x["p"] for x in paires]
-    for x, pb, ph in zip(paires, bonferroni(ps), holm(ps)):
-        x["p_bonferroni"], x["p_holm"] = _f(pb), _f(ph)
+    for x, pb, ph, pj in zip(paires, bonferroni(ps), holm(ps), benjamini_hochberg(ps)):
+        x["p_bonferroni"], x["p_holm"], x["p_bh"] = _f(pb), _f(ph), _f(pj)
         alpha = lim('seuil_alpha')
         x["brut"], x["bonferroni"], x["holm"] = x["p"] < alpha, pb < alpha, ph < alpha
+        x["bh"] = pj < alpha
     paires.sort(key=lambda x: x["p"])
     return {"alpha": lim('seuil_alpha'), "m": len(paires), "paires": paires, "ecartees": ecartees,
             "seuil_bonferroni": round(lim('seuil_alpha') / len(paires), 6),
             "synthese": {"brut": sum(x["brut"] for x in paires),
                          "bonferroni": sum(x["bonferroni"] for x in paires),
-                         "holm": sum(x["holm"] for x in paires)},
+                         "holm": sum(x["holm"] for x in paires),
+                         "bh": sum(x["bh"] for x in paires)},
             "hasard": round(lim('seuil_alpha') * len(paires), 2)}

@@ -28,8 +28,8 @@
    "texte": "Après l'import, DST propose un <b>type</b> pour chaque colonne (nombre, catégorie, date, texte…). Vérifie-les : c'est de là que dépend le choix des tests et des graphiques.",
    "image": "guide/03-types.png",
    "legende": [
-    "Le résumé de ton fichier : lignes, colonnes, taille.",
-    "Le type deviné pour chaque colonne. Tu peux le corriger."
+    "Le type deviné pour chaque colonne. Tu peux le corriger.",
+    "Une ligne par colonne de ton fichier : nom, type, valeurs manquantes…"
    ]
   },
   {
@@ -55,7 +55,7 @@
   {
    "id": "06-bivariee",
    "titre": "6. Relier deux variables (Bivariée)",
-   "texte": "Choisis deux variables : DST détermine leurs types, choisit le test adapté (et te dit pourquoi), puis affiche le résultat, un graphique et la taille de l'effet. Les <b>Tests multiples</b> (sous Bivariée) corrigent les p-values quand tu compares beaucoup de paires.",
+   "texte": "Choisis deux variables : DST détermine leurs types, choisit le test adapté (et te dit pourquoi), puis affiche le résultat, un graphique et la taille de l'effet. L'onglet <b>Tests multiples</b> (dans Bivariée) corrige les p-values quand tu compares beaucoup de paires.",
    "image": "guide/06-bivariee.png",
    "legende": [
     "Première variable.",

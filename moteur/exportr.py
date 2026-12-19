@@ -112,6 +112,35 @@ decouper <- function(d, cible, part_test = 0.2, part_val = 0, graine = 123, stra
 }'''
 
 
+DECOUPER_FIXE = '''
+# Le découpage exact de DST : les numéros de ligne de `d` viennent de l'entraînement fait dans DST
+# (le tirage de R serait différent, donc les chiffres aussi). `d` doit être le tableau complet.
+decoupe_dst <- function(d, test, val = integer(0)) {
+  hors <- c(test, val)
+  list(train = d[-hors, , drop = FALSE], val = d[val, , drop = FALSE],
+       test = d[test, , drop = FALSE])
+}'''
+
+
+def plages_r(nombres):
+    """[1, 2, 3, 7, 9, 10] -> « c(1:3, 7, 9:10) » : une liste de numéros de ligne lisible."""
+    morceaux, debut, prec = [], None, None
+    for n in sorted(nombres) + [None]:
+        if debut is not None and (n is None or n != prec + 1):
+            morceaux.append(str(debut) if debut == prec else f"{debut}:{prec}")
+            debut = None
+        if n is not None and debut is None:
+            debut = n
+        prec = n
+    return "c(" + ", ".join(morceaux) + ")"
+
+
+def lignes_decoupage(split):
+    """Appel R `decoupe_dst(...)` pour les numéros de ligne enregistrés par DST."""
+    val = f", val = {plages_r(split['val'])}" if split.get("val") else ""
+    return f"parts <- decoupe_dst(d, test = {plages_r(split['test'])}{val})"
+
+
 # ------------------------------------------------------------------ import et nettoyage
 FORMATS_LECTURE = [("%Y-%m-%d", r"^\d{4}-\d{1,2}-\d{1,2}"), ("%Y/%m/%d", r"^\d{4}/\d{1,2}/\d{1,2}"),
                    ("%d/%m/%Y", r"^\d{1,2}/\d{1,2}/\d{4}"), ("%d-%m-%Y", r"^\d{1,2}-\d{1,2}-\d{4}"),
@@ -137,6 +166,27 @@ def _format_date(textes):
                 return fmt + sep + ("%H:%M:%S" if secondes else "%H:%M")
             return fmt
     return None
+
+
+FONCTION_DATE = '''# Lit des dates écrites de plusieurs façons : chaque valeur essaie les formats
+dst_date <- function(x, formats) {
+  x <- trimws(as.character(x))
+  r <- as.Date(rep(NA_character_, length(x)))
+  for (f in formats) {
+    k <- which(is.na(r) & !is.na(x))
+    r[k] <- as.Date(x[k], format = f)
+  }
+  r
+}'''
+
+
+def _formats_presents(textes):
+    """Formats de date (sans heure) vus dans les valeurs, dans l'ordre d'essai."""
+    echant = [t.strip() for t in textes if isinstance(t, str)][:3000]
+    gauche = FORMATS_LECTURE
+    if not prefs.CHOIX["lecture_dates"][prefs.lire_config()["lecture_dates"]]:
+        gauche = [("%m/%d/%Y", r"^\d{1,2}/\d{1,2}/\d{4}")] + FORMATS_LECTURE
+    return [fmt for fmt, motif in gauche if any(re.match(motif, t) for t in echant)]
 
 
 def _lecture(proj, noms_orig):
@@ -167,7 +217,7 @@ dst_nombre <- function(x) {
   motif <- "^-?([0-9]{1,3}([ .,][0-9]{3})+([.,][0-9]+)?|[0-9]+([.,][0-9]+)?)"
   m <- regmatches(x, regexpr(motif, x))
   txt <- rep(NA_character_, length(x))
-  txt[regexpr(motif, x) > 0] <- m
+  txt[which(regexpr(motif, x) > 0)] <- m
   txt <- gsub("[[:space:]]", "", txt)
   both <- grepl(",", txt) & grepl("\\\\.", txt)
   txt[both] <- ifelse(
@@ -204,14 +254,19 @@ def _types_colonnes(proj, resume, source_brute):
         elif fam == "date":
             fmt = _format_date(source_brute[c["orig"]].tolist() if c["orig"] in source_brute
                                else [])
-            dates.append((nom, fmt))
+            brutes = source_brute[c["orig"]].tolist() if c["orig"] in source_brute else []
+            plusieurs = _formats_presents(brutes) if not (fmt and ":" in fmt) else []
+            dates.append((nom, plusieurs if len(plusieurs) > 1 else fmt))
     lignes = ordinales
     if nombres:
         lignes.append(f"for (v in {rv(nombres)}) {{\n  if (!is.numeric(df[[v]])) df[[v]] <- "
                       "suppressWarnings(as.numeric(\n    gsub(\",\", \".\", "
                       "gsub(\"[[:space:]]\", \"\", df[[v]]))))\n}")
     for nom, fmt in dates:
-        if fmt and ":" in fmt:
+        if isinstance(fmt, list):
+            lignes.append(f"if (is.character({col(nom)})) {col(nom)} <- dst_date("
+                          f"{col(nom)}, {rv(fmt)})   # dates écrites de plusieurs façons")
+        elif fmt and ":" in fmt:
             lignes.append(f"if (is.character({col(nom)})) {col(nom)} <- as.POSIXct("
                           f"{col(nom)}, format = {rs(fmt)}, tz = \"UTC\")")
         elif fmt:
@@ -219,7 +274,7 @@ def _types_colonnes(proj, resume, source_brute):
                           f"{col(nom)}, format = {rs(fmt)})")
         else:
             lignes.append(f"{col(nom)} <- as.Date({col(nom)})   # vérifie le format des dates")
-    avec_heure = {nom for nom, fmt in dates if fmt and ":" in fmt}
+    avec_heure = {nom for nom, fmt in dates if isinstance(fmt, str) and ":" in fmt}
     return lignes, finaux, avec_heure
 
 
@@ -248,7 +303,7 @@ def _operation(e, ids):
         table = {a: b for a, b in e["table"].items() if a != b}
         cles = ", ".join(f"{rs(a)} = {rs(b)}" for a, b in table.items())
         return (f"# Valeurs remplacées dans « {nom} »\nrec <- c({cles})\n"
-                f"v <- as.character({col(nom)})\n"
+                f"v <- trimws(as.character({col(nom)}))   # DST ignore les espaces autour\n"
                 f"{col(nom)} <- ifelse(is.na(v) | !(v %in% names(rec)), v, unname(rec[v]))")
     if op == "combler":
         m = e["methode"]
@@ -312,9 +367,11 @@ def importer(mode_propre=False, decoupage=False):
     retirees = {e["col"] for e in ops if e["op"] == "supprimer"}
     code = [UTILITAIRES]
     if decoupage:
-        code.append(DECOUPER)
+        code += [DECOUPER, DECOUPER_FIXE]
     if any(e["op"] == "nombre" for e in ops):
         code += ["", FONCTION_NOMBRE]
+    if any("dst_date(" in ligne for ligne in lignes_types):
+        code += ["", FONCTION_DATE]
     code.append("")
     if mode_propre:
         code += _lecture_propre(finaux, retirees, avec_heure)

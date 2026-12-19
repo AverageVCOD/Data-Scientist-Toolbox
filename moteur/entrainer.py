@@ -629,6 +629,8 @@ def traiter(el, i, total, df, types, y, libelles, idx, vides, partiel, mode):
            "diagnostics": diagnostics(spec["kind"], der, courbes, val, baseline,
                                       comptes.tolist(), len(va), jeu),
            "decoupage": mode,
+           "split": {"test": [int(i) + 1 for i in te],
+                     **({"val": [int(i) + 1 for i in va]} if mode == "tvt" else {})},
            "kind": spec["kind"],
            "duree": round(time.time() - t0, 1), "oof": bool(el["besoin_oof"])}
     json.dump(res, open(d / "resultat.json", "w", encoding="utf-8"), ensure_ascii=False)

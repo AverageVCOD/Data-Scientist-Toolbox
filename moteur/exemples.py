@@ -6,6 +6,7 @@ combler les vides relèvent du regard du data scientist)."""
 import difflib
 
 import reglages as prefs
+from lecture import lire_dates
 
 ORDRES = {"periode": ["Trias", "Jurassique", "Crétacé"],
           "etat_conservation": ["mauvais", "moyen", "bon", "excellent"],
@@ -46,7 +47,7 @@ def dinosaures_propre(brut, sortie):
     df["espece"] = df["espece"].map(lambda e: (difflib.get_close_matches(e, sures, 1, 0.8)
                                                or [e])[0])
     # dates écrites de deux façons -> JJ/MM/AAAA
-    dates = pd.to_datetime(df["date_decouverte"], format="mixed", dayfirst=True, errors="coerce")
+    dates = lire_dates(df["date_decouverte"], True)
     df["date_decouverte"] = dates.dt.strftime("%d/%m/%Y")
     # les colonnes de nombres (parfois écrites avec une virgule) deviennent de vrais nombres
     for c in df.columns:

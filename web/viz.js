@@ -181,7 +181,7 @@
       + `<div class="scroll"><table class="tbl"><tr><th>Variable</th><th>Type</th><th>Traitement</th></tr>${res.entrees.variables.map(x => `<tr><td>${esc(x.col)}</td><td>${esc(x.type)}</td><td>${esc(x.traitement)}</td></tr>`).join('')}</table></div>`
       + (res.entrees.amont.length ? `<p style="margin-top:10px">Ce modèle reçoit aussi les prédictions de : ${res.entrees.amont.map(a => '<b>' + esc(a.nom) + '</b>').join(', ')} (calculées « hors-plis » : chaque ligne est prédite par un modèle qui ne l'a pas vue).</p>` : '')
       + `<div class="stats"><div class="stat"><b>${res.entrees.n}</b><span>entrées du réseau</span></div><div class="stat"><b>${res.n.train} / ${tt ? '' : res.n.val + ' / '}${res.n.test}</b><span>lignes entraînement / ${tt ? 'test' : 'validation / test'}</span></div>`
-      + (res.n.cible_vide ? `<div class="stat warn"><b>${res.n.cible_vide}</b><span>lignes sans cible, écartées</span></div>` : '')
+      + DST.perte(res.n.cible_vide + res.n.incompletes, res.n.total) + (res.n.cible_vide ? `<div class="stat warn"><b>${res.n.cible_vide}</b><span>lignes sans cible, écartées</span></div>` : '')
       + (res.n.incompletes ? `<div class="stat warn"><b>${res.n.incompletes}</b><span>lignes avec une valeur manquante, ignorées</span></div>` : '') + `</div>`
       + (res.partiel ? '<div class="tip">Le fichier est très gros : seule une partie a été utilisée.</div>' : '') + `</div>`;
     const onglets = [['synth', 'Synthèse', synth], ['det', 'Détail', det]].concat(res.viz ? [['res', 'Le réseau', reseauTab]] : [], [['don', 'Données utilisées', donn]]);

@@ -91,6 +91,7 @@
     return `<div class="card"><div class="stats" style="margin-top:0">${tuile(res.k, res.k_manuel ? 'groupes (choisis par toi)' : 'groupes (choisis par DST)')}${tuile(nb(sil), 'silhouette : ' + lect)}${tuile(nb(res.stabilite), 'stabilité (1 = identique si on relance)')}${tuile(fr(res.n.utilisees), 'lignes utilisées')}</div>
       <div class="tip" style="margin-top:14px"><b>Nombre de groupes conseillé : ${res.k_auto}</b> (meilleure silhouette)${res.k_coude !== res.k_auto ? `. La méthode du coude suggère plutôt ${res.k_coude} : quand les deux avis diffèrent, regarde les profils et choisis le découpage que tu sais interpréter` : `, et la méthode du coude suggère le même nombre`}.${res.k_manuel ? ` Tu as gardé ${res.k} groupes.` : ''}</div>
       <p class="small" style="margin-top:14px">DST a testé de 2 à ${res.courbe[res.courbe.length - 1].k} groupes et gardé celui qui a la meilleure <b>silhouette</b> (de −1 à 1 : plus elle est haute, plus chaque ligne est proche de son groupe et loin des autres). Avec ${res.k} groupes, elle vaut ${nb(sil)}.</p>
+      ${DST.perte(res.n.ignorees, res.n.utilisees)}
       ${res.n.ignorees ? `<p class="small muted">${fr(res.n.ignorees)} ligne(s) ignorée(s) car une valeur manque. Tu peux les combler dans la <a href="verification.html">Vérification</a>.</p>` : ''}
       ${res.avis.map(a => `<div class="tip" style="margin-top:8px">${esc(a)}</div>`).join('')}</div>
       <div class="card" style="margin-top:16px"><h3>Taille des groupes</h3>${tailles()}</div>`;
@@ -192,7 +193,7 @@
         $('videTexte').innerHTML = 'K-means a besoin d\'au moins 2 variables quantitatives (avec au moins 3 valeurs différentes). Vérifie les types dans l\'<a href="importer.html">Import</a>.';
         return;
       }
-      $('vars').innerHTML = cand.variables.map(v => `<label class="item ${v.ok ? '' : 'off'}" style="cursor:${v.ok ? 'pointer' : 'not-allowed'}"><input type="checkbox" data-v="${esc(v.nom)}" ${v.ok ? 'checked' : 'disabled'}><span style="flex:1"><b>${esc(v.nom)}</b><small>${v.ok ? esc(window.DST.typeAff(v.type)) : esc(v.raison)}</small></span>${v.na_pct > 25 ? '<span class="pill warn" title="Plus de ' + DST.seuilNa + ' % de valeurs manquantes">⚠</span>' : ''}</label>`).join('');
+      $('vars').innerHTML = cand.variables.map(v => `<label class="item ${v.ok ? '' : 'off'}" style="cursor:${v.ok ? 'pointer' : 'not-allowed'}"><input type="checkbox" data-v="${esc(v.nom)}" ${v.ok ? '' : 'disabled'}><span style="flex:1"><b>${esc(v.nom)}</b><small>${v.ok ? esc(window.DST.typeAff(v.type)) : esc(v.raison)}</small></span>${v.na_pct > 25 ? '<span class="pill warn" title="Plus de ' + DST.seuilNa + ' % de valeurs manquantes">⚠</span>' : ''}</label>`).join('');
       $('plein').hidden = false; majBouton(); await restaurer();
     } catch (e) { note(e.message); }
   })();

@@ -111,8 +111,8 @@
   function tests(r) {
     const p = r.principal;
     const ligne = t => `<tr><td>${esc(t.nom)}</td><td>${fr(t.stat, 4)}</td><td>${t.p == null ? '—' : pv(t.p)}</td></tr>`;
-    return `<div class="card"><h3 data-aide="test-statistique">Le test</h3><p class="small">${esc(r.choix)}</p>
-      <div class="tip" style="margin:10px 0"><b>${esc(r.phrase)}</b></div>
+    return `<div class="card"><h3 data-aide="test-statistique">Le test</h3><p class="small">${esc(DST.txt(r.choix))}</p>
+      <div class="tip" style="margin:10px 0"><b>${esc(DST.txt(r.phrase))}</b></div>
       <p class="small muted">${fr(r.n)} lignes utilisées${r.ignorees ? `, ${fr(r.ignorees)} ignorée(s) car une des deux valeurs manque` : ''}. Seuil : p-value < 0,05.</p>
       ${r.autres.length ? `<div class="adv"><h4 style="margin:12px 0 4px">Autres mesures</h4><div class="scroll"><table class="tbl"><tr><th>Mesure</th><th>Valeur</th><th>p-value</th></tr>${r.autres.map(ligne).join('')}</table></div></div>` : ''}
       <p class="small muted">${esc(r.attention)}</p></div>`;
@@ -188,7 +188,7 @@
 
   function dessiner(r) {
     let h = tests(r) + arbre(r);
-    if (r.cas === 'qq') h += `<div class="card" style="margin-top:16px"><h3 data-aide="correlation">Nuage de points</h3><p class="small">Chaque point est une ligne. La droite orange est la droite des moindres carrés : ${esc(r.b)} ≈ ${nb(r.droite.origine)} ${r.droite.pente >= 0 ? '+' : '−'} ${nb(Math.abs(r.droite.pente))} × ${esc(r.a)} (R² = ${nb(r.r2)}).${r.ic ? ` Intervalle de confiance à 95 % de r : [${nb(r.ic[0])} ; ${nb(r.ic[1])}].` : ''}</p>${nuage(r)}${r.echantillon ? `<p class="muted small">${fr(r.points.length)} points tirés au hasard sont dessinés.</p>` : ''}</div>`;
+    if (r.cas === 'qq') h += `<div class="card" style="margin-top:16px"><h3 data-aide="correlation">Nuage de points</h3><p class="small">Chaque point est une ligne. La droite orange est la droite des moindres carrés : ${esc(r.b)} ≈ ${nb(r.droite.origine)} ${r.droite.pente >= 0 ? '+' : '−'} ${nb(Math.abs(r.droite.pente))} × ${esc(r.a)} (${r.r2_nom} = ${nb(r.r2)}).${r.ic ? ` Intervalle de confiance à 95 % de ${r.ic_nom}, la mesure retenue : [${nb(r.ic[0])} ; ${nb(r.ic[1])}].` : ''}</p>${nuage(r)}${r.echantillon ? `<p class="muted small">${fr(r.points.length)} points tirés au hasard sont dessinés.</p>` : ''}</div>`;
     else if (r.cas === 'll') h += `<div class="card" style="margin-top:16px"><h3>Répartition</h3>${barresEmpilees(r)}</div>${tableauCroise(r)}`;
     else h += `<div class="card" style="margin-top:16px"><h3>Les groupes en images</h3><p class="small">${esc(r.a)} selon ${esc(r.b)}.</p>${boites(r)}</div>${resumeGroupes(r)}`;
     $('resultat').innerHTML = '<div id="exploitBiv" style="margin-bottom:10px"></div>' + h;
@@ -260,16 +260,18 @@
       <div class="kvs">
         <div class="kv"><span>Significatives sans correction</span><b>${s.brut}</b></div>
         <div class="kv"><span>Après Holm</span><b>${s.holm}</b></div>
-        <div class="kv"><span>Après Bonferroni</span><b>${s.bonferroni}</b></div></div>
+        <div class="kv"><span>Après Bonferroni</span><b>${s.bonferroni}</b></div>
+        <div class="kv"><span>Après Benjamini-Hochberg</span><b>${s.bh}</b></div></div>
       <p class="small" style="margin-bottom:0">Avec ${r.m} tests au seuil de ${fr(r.alpha * 100, 0)} %, on s'attend à environ <b>${fr(r.hasard, 1)}</b> fausse(s) alerte(s) même si aucune variable n'est liée. ${s.brut > s.holm ? `Ici, <b>${s.brut - s.holm}</b> résultat(s) ne survivent pas à la correction : ils pouvaient venir du hasard.` : 'Ici, tous les résultats significatifs résistent à la correction.'}</p></div>
       <div class="card" style="margin-top:16px"><h3>Détail par paire</h3>
-      <div class="scroll"><table class="tbl"><tr><th>Paire</th><th>Test</th><th>p-value brute</th><th>Bonferroni</th><th>Holm</th><th>Conclusion</th></tr>
-      ${r.paires.map(x => `<tr><td><b>${esc(x.a)}</b> × <b>${esc(x.b)}</b></td><td>${esc(x.test)}</td><td>${pv(x.p)}</td><td>${pv(x.p_bonferroni)}</td><td>${pv(x.p_holm)}</td>
+      <div class="scroll"><table class="tbl"><tr><th>Paire</th><th>Test</th><th>p-value brute</th><th>Bonferroni</th><th>Holm</th><th>Benjamini-Hochberg</th><th>Conclusion</th></tr>
+      ${r.paires.map(x => `<tr><td><b>${esc(x.a)}</b> × <b>${esc(x.b)}</b></td><td>${esc(x.test)}</td><td>${pv(x.p)}</td><td>${pv(x.p_bonferroni)}</td><td>${pv(x.p_holm)}</td><td>${pv(x.p_bh)}</td>
         <td>${x.holm ? oui(true) : x.brut ? '<span class="pill warn">significatif seulement sans correction</span>' : '<span class="muted small">non</span>'}</td></tr>`).join('')}</table></div>
       ${r.ecartees.length ? `<details style="margin-top:10px"><summary class="small">${r.ecartees.length} paire(s) non testée(s)</summary><ul class="small">${r.ecartees.map(e => `<li><b>${esc(e.a)}</b> × <b>${esc(e.b)}</b> : ${esc(e.raison)}</li>`).join('')}</ul></details>` : ''}</div>
       <details class="card" style="margin-top:16px"><summary><b>Comment ça marche ?</b></summary>
         <p class="small"><b>Bonferroni</b> : chaque p-value est multipliée par le nombre de tests (${r.m}), puis plafonnée à 1. C'est équivalent à exiger p &lt; ${fr(r.seuil_bonferroni, 4)} au lieu de ${fr(r.alpha, 2)}. Simple et prudent, mais parfois trop sévère : il peut laisser passer de vrais effets.</p>
         <p class="small"><b>Holm</b> : on trie les p-values de la plus petite à la plus grande. La plus petite est multipliée par ${r.m}, la suivante par ${r.m - 1}, et ainsi de suite (la suite ne peut jamais redescendre). Holm est toujours au moins aussi puissant que Bonferroni, avec la même garantie : la probabilité d'au moins une fausse alerte reste sous ${fr(r.alpha * 100, 0)} %.</p>
+        <p class="small"><b>Benjamini-Hochberg</b> : une autre idée. Au lieu d'éviter toute fausse alerte, on accepte qu'une petite part (${fr(r.alpha * 100, 0)} %) des résultats déclarés significatifs en soit une. Moins sévère que Holm : adapté quand on explore beaucoup de paires et qu'on vérifiera ensuite les plus intéressantes. La colonne « Conclusion » reste fondée sur Holm.</p>
         <p class="small muted" style="margin-bottom:0">Un résultat qui résiste à la correction n'est pas « prouvé » : il est seulement difficile à expliquer par le hasard. Un résultat qui ne résiste pas n'est pas « faux » : on ne peut simplement pas écarter le hasard.</p></details>`;
     window.DST.exploitation.bouton($('mtExploitMult'), { type: 'multiples', params: { variables: r.variables || choisies() } });
   }

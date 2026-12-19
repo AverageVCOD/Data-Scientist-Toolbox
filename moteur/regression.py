@@ -359,7 +359,12 @@ def _equation(cible, intercept, coefs, noms, echelles):
 
 
 def _nb(x):
-    return f"{x:.4g}".replace(".", ",")
+    """4 chiffres significatifs, jamais en notation scientifique (−5,537e+04)."""
+    import numpy as np
+    if x == 0:
+        return "0"
+    return np.format_float_positional(x, precision=4, unique=False, fractional=False,
+                                      trim="-").replace(".", ",")
 
 
 def _echantillon(n):
@@ -477,6 +482,7 @@ def entrainer(mid, cible, variables, alpha=None, reglages=None, optuna=False):
            "variables": D["variables"], "alpha": _f(alpha, 8) if alpha else None,
            "alpha_manuel": False, "donnees": donnees.signature(),
            "part_test": part_test(), "graine": prefs.graine(),
+           "split": {"test": [int(i) + 1 for i in te]},
            "n": {"utilisees": int(len(y)), "cible_vides": D["vides"][0],
                  "incompletes": D["vides"][1], **{k: int(len(v)) for k, v in parts.items()}},
            "metriques": mets, "reference": base, "intercept": origine, "equation": texte,

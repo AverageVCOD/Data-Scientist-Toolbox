@@ -167,6 +167,16 @@
       : `La différence est trop petite ou trop incertaine pour être distinguée du hasard (p ajustée = ${fr(c.p_ajuste, 3)}, ε² = ${fr(c.effet, 3)}).`;
     return `<p>C'est dans le groupe ${dit(haut[0], haut[1])} que cette mesure est la plus haute ; dans le groupe ${dit(bas[0], bas[1])} qu'elle est la plus basse. ${verdict}</p>`;
   };
+  /* TTR et Guiraud dépendent de la longueur : prévenir quand les groupes n'ont pas la même */
+  const alerteLongueur = (c, tri) => {
+    if (!['ttr', 'guiraud'].includes(c.id)) return '';
+    const mots = tri.find(x => x.id === 'mots');
+    if (!mots) return '';
+    const l = Object.entries(mots.groupes).map(([gp, v]) => [gp, v.moyenne]);
+    const max = Math.max(...l.map(x => x[1])), min = Math.min(...l.map(x => x[1]));
+    if (!(min > 0) || max / min < 1.5) return '';
+    return `<div class="tip small"><b>Attention : les groupes n'ont pas la même longueur</b> (${l.map(([gp, v]) => `« ${esc(gp)} » : ${fr(v, 0)} mots en moyenne`).join(' ; ')}). Cette mesure change simplement parce qu'un texte s'allonge : un texte court a presque toujours un TTR plus haut. Pour comparer des textes de longueurs différentes, regarde plutôt la richesse glissante (MATTR).</div>`;
+  };
   function vueComparer() {
     const g = res.groupe;
     if (!g) return '<div class="card"><p class="small">Pour comparer, choisis une variable dans « Comparer selon » (par exemple le profil de l\'auteur, un genre, une catégorie) puis relance l\'analyse. DST classera alors les mesures de la plus à la moins <b>discriminante</b>.</p></div>';
@@ -178,7 +188,7 @@
       <p class="small"><b>${fr(nets.length)}</b> mesure${nets.length > 1 ? 's' : ''} sur ${fr(tri.length)} sépare${nets.length > 1 ? 'nt' : ''} nettement les groupes « ${g.groupes.map(esc).join(' », « ')} » (test de Kruskal-Wallis, p ajustée par la méthode de Benjamini-Hochberg &lt; ${fr(cand.alpha, 2)}, effet au moins faible). Les barres mesurent la taille de l'effet ; une barre grise n'est pas distinguable du hasard. Clique une mesure pour la détailler.</p>
       ${g.ignores ? `<p class="small muted">${fr(g.ignores)} texte(s) appartiennent à un groupe trop petit et sont ignorés.</p>` : ''}
       ${tri.slice(0, 15).map(x => `<div class="barre ${x.net ? '' : 'gris'}"><button data-m="${esc(x.id)}" ${x.id === metrique ? 'style="font-weight:800"' : ''}>${esc(meta(x.id).nom)}</button><span><i style="width:${(100 * x.effet / max).toFixed(1)}%"></i></span><span class="small muted">${x.net ? esc(x.force) : 'pas net'}</span></div>`).join('')}</div>
-      ${c ? `<div class="card" style="margin-top:12px"><h3>${esc(m.nom)}</h3><p class="small muted">${esc(m.aide)}</p>${pillsDiviseur()}
+      ${c ? `<div class="card" style="margin-top:12px"><h3>${esc(m.nom)}</h3><p class="small muted">${esc(m.aide)}</p>${alerteLongueur(c, tri)}${pillsDiviseur()}
         ${boites(m, Object.entries(c.groupes))}
         <p class="small muted" style="margin:2px 0 8px">Boîte : les 50 % de textes du milieu · trait : médiane · rond : moyenne.</p>${phrase(m, c, g)}</div>` : ''}`;
   }

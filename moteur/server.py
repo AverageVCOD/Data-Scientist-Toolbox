@@ -76,9 +76,9 @@ OUTILS = [
     _outil("sklearn", "scikit-learn", "scikit-learn", "Les modèles classiques", True,
            ["Régression logistique, CART, forêt aléatoire, boosting, Naive Bayes, KNN",
             "Découpage des données, métriques, matrice de confusion"],
-           "Seul le MLP reste utilisable, et sans ses métriques."),
+           "Les modèles, les analyses et les métriques ne démarrent pas."),
     _outil("scipy", "scipy", "SciPy", "Calculs scientifiques et tests statistiques", True,
-           ["Nécessaire à scikit-learn", "Les futurs tests statistiques (analyse univariée)"],
+           ["Nécessaire à scikit-learn", "Les tests statistiques (univariée, bivariée…)"],
            "scikit-learn ne démarre pas."),
     _outil("openpyxl", "openpyxl", "openpyxl", "Ouvrir les fichiers Excel", False,
            ["Importer un fichier .xlsx"],
@@ -600,6 +600,24 @@ ANALYSES_POST = ("/api/multivarie/", "/api/clustering/kmeans", "/api/cah", "/api
                  "/api/exploitation/ajouter", "/api/exploitation/maj")
 
 
+HOTES_LOCAUX = {"127.0.0.1", "localhost", "[::1]"}
+
+
+@app.middleware("http")
+async def garde_locale(requete: Request, suite):
+    """DST ne répond qu'à ce qui vient de cet ordinateur et de sa propre page : un autre site
+    ouvert dans le navigateur ne peut ni lire ni modifier les projets (rebinding DNS, requêtes
+    envoyées depuis une autre origine)."""
+    hote = requete.headers.get("host", "")
+    if hote.rsplit(":", 1)[0] not in HOTES_LOCAUX:
+        return JSONResponse({"detail": "DST ne répond qu'à cet ordinateur."}, status_code=403)
+    origine = requete.headers.get("origin")
+    if origine is not None and origine.split("://", 1)[-1] != hote:
+        return JSONResponse({"detail": "Requête refusée : elle ne vient pas de la page de DST."},
+                            status_code=403)
+    return await suite(requete)
+
+
 @app.middleware("http")
 async def mode_gigo(requete: Request, suite):
     """Refuse de lancer une analyse tant que le mode GIGO est actif et que les données ne sont
@@ -835,6 +853,11 @@ def api_colonnes():
 @app.get("/api/sante")
 def api_sante():
     return _importe(sante.bilan)
+
+
+@app.get("/api/preparation")
+def api_preparation():
+    return _importe(sante.preparation)
 
 
 @app.get("/api/optuna")

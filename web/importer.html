@@ -164,7 +164,7 @@
     $('stats').innerHTML = `<div class="stat"><b>${lignes}</b><span>lignes</span></div>
       <div class="stat"><b>${visibles().length}</b><span>colonnes${origine() ? '' : (etat.colonnes.length > visibles().length ? ` (sur ${etat.colonnes.length} à l'origine)` : '')}</span></div>
       <div class="stat"><b>${fr(m.cellules)}</b><span>valeurs manquantes (${fr(m.lignes)} ligne${m.lignes > 1 ? 's' : ''} concernée${m.lignes > 1 ? 's' : ''})</span></div>
-      <div class="stat ${etat.a_verifier ? 'warn' : ''}"><b>${etat.a_verifier}</b><span>colonne${etat.a_verifier > 1 ? 's' : ''} à vérifier</span></div>`;
+      <div class="stat ${etat.a_verifier ? 'warn' : ''}"><b>${etat.a_verifier}</b><span>colonne${etat.a_verifier > 1 ? 's' : ''} au type à confirmer</span></div>`;
     const f = etat.fusion;
     const liste = l => l.map(c => `« ${esc(c)} »`).join(', ');
     $('fusionInfo').innerHTML = !f ? '' : `<div class="tip"><b>Fichiers empilés :</b> ${f.sources.map(esc).join(' + ')} (${f.lignes.map(x => fr(x)).join(' + ')} lignes dans les deux derniers). La colonne « ${esc(f.colonne)} » indique le fichier d'origine de chaque ligne.`

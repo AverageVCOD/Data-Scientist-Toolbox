@@ -64,8 +64,9 @@ goto pause_fin
 
 :erreur
 echo.
-echo  Un probleme est survenu. Verifie que le port 8000 n'est pas deja utilise
-echo  (DST est peut-etre deja ouvert), puis relance lancer.bat.
+echo  Un probleme est survenu. Lis le message d'erreur juste au-dessus : il dit
+echo  la vraie cause (bibliotheque manquante, port 8000 deja utilise parce que DST
+echo  est peut-etre deja ouvert, etc.). Si tu ne le comprends pas, envoie-le tel quel.
 goto pause_fin
 
 :pause_fin

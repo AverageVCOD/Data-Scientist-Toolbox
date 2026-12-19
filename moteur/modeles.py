@@ -560,7 +560,12 @@ def resultat(mid, a=None):
     """Résultat complet (+ visualisation) du modèle `mid` dans ce contexte, ou None."""
     sig = signatures(a, [mid])[mid]
     res = lire_resultat(sig)
-    return {**res, "viz": lire_viz(sig), "statut": "a_jour"} if res else None
+    if not res:
+        return None
+    # deux modèles aux réglages identiques partagent le même calcul : on rend à chacun son nom
+    propre = next((s for s in liste_modeles() if s["id"] == mid), {})
+    return {**res, "id": mid, "nom": propre.get("nom", res["nom"]),
+            "viz": lire_viz(sig), "statut": "a_jour"}
 
 
 def live():

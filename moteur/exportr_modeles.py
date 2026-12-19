@@ -8,7 +8,7 @@ import regression
 import serie
 import univarie
 from reglages import ErreurImport
-from exportr import col, paquets, rs, rv
+from exportr import col, lignes_decoupage, paquets, rs, rv
 from exportr_stats import ORANGE, _choisis
 
 FORMULE = ('formule <- reformulate(paste0("`", vars, "`"), response = paste0("`", cible, "`"))')
@@ -53,8 +53,9 @@ def regression_modele(mid, elements=None):
     code = [f"cible <- {rs(cible)}", f"vars <- {rv(variables)}", FORMULE,
             "d <- df[, c(cible, vars)]",
             "d <- d[complete.cases(d), ]   # lignes incomplètes ignorées",
-            f"parts <- decouper(d, cible, part_test = {part}, graine = {graine},\n"
-            "  stratifie = FALSE)",
+            (lignes_decoupage(res["split"]) if res.get("split") else
+             f"parts <- decouper(d, cible, part_test = {part}, graine = {graine},\n"
+             "  stratifie = FALSE)"),
             "train <- parts$train; test <- parts$test", ""]
     if kind == "lineaire":
         code += ["fit <- lm(formule, data = train)", "print(summary(fit))",
@@ -184,6 +185,7 @@ def classification_modele(mid, elements=None):
     if not choix:
         raise ErreurImport("Coche au moins un élément à ajouter.")
     df = univarie.jeu_actif()[0]
+    res = modeles.resultat(mid)
     cible, variables = spec["cible"], spec["vars"]
     k = int(df[cible].dropna().nunique())
     hp, optuna = _hp(spec, mid)
@@ -193,8 +195,9 @@ def classification_modele(mid, elements=None):
             "d <- df[, c(cible, vars)]",
             "d <- d[complete.cases(d), ]   # lignes incomplètes ignorées",
             "d[[cible]] <- factor(d[[cible]])",
-            f"parts <- decouper(d, cible, part_test = {dec['test']}, "
-            f"part_val = {dec['val'] if avec_val else 0}, graine = {dec['graine']})",
+            (lignes_decoupage(res["split"]) if res and res.get("split") else
+             f"parts <- decouper(d, cible, part_test = {dec['test']}, "
+             f"part_val = {dec['val'] if avec_val else 0}, graine = {dec['graine']})"),
             "train <- parts$train; test <- parts$test", ""]
     if optuna:
         code.insert(0, "# Réglages retenus par la recherche automatique (Optuna) de DST.")

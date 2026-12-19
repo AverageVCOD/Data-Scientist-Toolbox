@@ -17,7 +17,7 @@
  },
  "variance": {
   "titre": "Variance",
-  "html": "<p>Moyenne des carrés des écarts à la moyenne : elle mesure la dispersion. Son unité est le carré de celle de la variable, d'où l'écart-type.</p><div class=\"formule\">s² = (1/(n−1)) · Σ (xᵢ − x̄)²</div><p>Le diviseur n−1 (correction de Bessel) rend l'estimateur sans biais de la variance de la population : une fois la moyenne estimée, il ne reste que n−1 écarts indépendants (<i>degrés de liberté</i>).</p>"
+  "html": "<p>Somme des carrés des écarts à la moyenne divisée par n−1 : elle mesure la dispersion. Son unité est le carré de celle de la variable, d'où l'écart-type.</p><div class=\"formule\">s² = (1/(n−1)) · Σ (xᵢ − x̄)²</div><p>Le diviseur n−1 (correction de Bessel) rend l'estimateur sans biais de la variance de la population : une fois la moyenne estimée, il ne reste que n−1 écarts indépendants (<i>degrés de liberté</i>).</p>"
  },
  "ecart-type": {
   "titre": "Écart-type",
@@ -233,7 +233,7 @@
  },
  "test-statistique": {
   "titre": "Choisir un test",
-  "html": "<p>DST choisit le test selon : le type des variables, le nombre de groupes, la normalité (Shapiro-Wilk), l'égalité des variances (Levene) et les effectifs.</p><ul><li>2 groupes, normal : Student ou Welch ; sinon Mann-Whitney.</li><li>3 groupes ou plus, normal : ANOVA ; sinon Kruskal-Wallis.</li><li>2 qualitatives : khi-deux (Fisher si effectifs trop faibles).</li><li>2 quantitatives : Pearson ou Spearman.</li></ul>"
+  "html": "<p>DST choisit le test selon : le type des variables, le nombre de groupes, la normalité (Shapiro-Wilk) ou la taille de l'échantillon (au-delà du seuil « gros groupe », la normalité compte moins), l'égalité des variances (Levene) et les effectifs.</p><ul><li>2 groupes, normal : Student ou Welch ; sinon Mann-Whitney.</li><li>3 groupes ou plus, normal : ANOVA ; sinon Kruskal-Wallis.</li><li>2 qualitatives : khi-deux (Fisher si effectifs trop faibles) ; si les deux sont ordinales, Spearman (et tau-b de Kendall), qui respectent l'ordre.</li><li>2 quantitatives : Pearson si les deux variables sont compatibles avec une loi normale ou si l'échantillon est grand ; sinon Spearman. Les deux sont affichées.</li></ul>"
  },
  "autocorrelation": {
   "titre": "Autocorrélation",

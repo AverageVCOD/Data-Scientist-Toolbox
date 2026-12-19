@@ -84,7 +84,7 @@ V1.5 premières fonctions de nettoyage (V2 selon ton souvenir, Q2) · V2 ajout m
 - À faire : régression et clustering calqués sur la classification (avec historique) ; pistes pour le texte : sentiment (nécessite un lexique), plusieurs colonnes concaténées, ajouter les mesures comme colonnes du jeu de données pour les utiliser dans les modèles, autres langues.
 
 ## 6. Retours des premiers testeurs (19/12)
-- **Linux** : DST est pour Windows seulement. Un portage (lanceur, installation des outils) est à garder en tête, pas pour maintenant.
+- **Linux** : DST est pour Windows seulement. **Portage prévu en V2, après l'export Python** (lanceur `.sh`, installation des outils, locale UTF-8 pour le code R).
 - **Trop d'informations pour la L1** : le mode simple cache déjà les réglages techniques ; à étudier : moins de texte d'aide visible par défaut, parcours guidé, pages avancées repliées.
 - **PC personnels sans Python** : `lancer.bat` propose de l'installer par `winget` ; à tester sur de vrais PC, et à rendre plus simple si `winget` manque (installeur autonome ?).
 - **Licence** : MIT (code) et CC BY 4.0 (cours, lexique, guide) proposées ; en attente de la réponse du propriétaire, et de l'accord de l'artiste pour l'identité visuelle.

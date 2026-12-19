@@ -272,7 +272,7 @@
    "id": "variance",
    "terme": "variance",
    "categorie": "donnees",
-   "def": "La moyenne des carrés des écarts à la moyenne : elle mesure l'étalement des valeurs."
+   "def": "La somme des carrés des écarts à la moyenne, divisée par n − 1 (n = nombre de valeurs) : elle mesure l'étalement des valeurs. Sa racine carrée est l'écart-type."
   },
   {
    "id": "ecart-type",
@@ -326,7 +326,7 @@
    "id": "wilcoxon",
    "terme": "Wilcoxon",
    "categorie": "tests",
-   "def": "Un test sur les rangs qui compare la médiane d'un échantillon à une valeur, sans supposer de loi normale."
+   "def": "Un test sur les rangs : il compare la médiane d'un échantillon à une valeur (ou deux séries appariées), sans supposer de loi normale. Pour deux groupes indépendants, voir Mann-Whitney."
   },
   {
    "id": "khi-deux",
@@ -342,9 +342,9 @@
   },
   {
    "id": "fisher",
-   "terme": "Fisher",
+   "terme": "Fisher (test exact)",
    "categorie": "tests",
-   "def": "Un test qui compare les variances de deux groupes."
+   "def": "Un test exact pour deux variables qualitatives (tableau 2×2) quand les effectifs sont trop petits pour le khi-deux. Ne pas confondre avec le test F de Fisher, qui compare des variances."
   },
   {
    "id": "tukey",
@@ -374,13 +374,13 @@
    "id": "bartlett",
    "terme": "Bartlett",
    "categorie": "tests",
-   "def": "Un test qui vérifie si les variables sont assez corrélées pour qu'une ACP ait un sens."
+   "def": "Un test qui vérifie si les variables sont assez corrélées pour qu'une ACP ait un sens. (Pas encore proposé dans DST.)"
   },
   {
    "id": "kmo",
    "terme": "KMO",
    "categorie": "tests",
-   "def": "L'indice de Kaiser-Meyer-Olkin : entre 0 et 1, il dit si les corrélations entre variables sont assez solides pour une ACP (au-dessus de 0,6, c'est correct)."
+   "def": "L'indice de Kaiser-Meyer-Olkin : entre 0 et 1, il dit si les corrélations entre variables sont assez solides pour une ACP (au-dessus de 0,6, c'est correct). (Pas encore proposé dans DST.)"
   },
   {
    "id": "vif",
@@ -566,7 +566,7 @@
    "id": "benjamini-hochberg",
    "terme": "Benjamini-Hochberg",
    "categorie": "tests",
-   "def": "Correction des p-values quand on fait beaucoup de tests : elle limite la part de faux positifs parmi les résultats déclarés significatifs."
+   "def": "Correction des p-values quand on fait beaucoup de tests : elle limite la part de faux positifs parmi les résultats déclarés significatifs. DST l'affiche à côté de Holm et Bonferroni dans les tests multiples."
   },
   {
    "id": "taux-diviseur",
@@ -705,6 +705,12 @@
    "terme": "git / GitHub",
    "categorie": "technos",
    "def": "Git garde l'historique des versions d'un dossier ; GitHub l'héberge pour le partager. DST s'en sert seulement pour se mettre à jour."
+  },
+  {
+   "id": "fisher-f",
+   "terme": "Fisher (test F)",
+   "categorie": "tests",
+   "def": "Un test qui compare les variances de deux groupes (rapport des deux variances). Ne pas confondre avec le test exact de Fisher, pour deux variables qualitatives."
   }
  ]
 }

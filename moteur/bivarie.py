@@ -12,6 +12,9 @@ from reglages import ErreurImport
 from univarie import _f, nb, pval
 
 lim = prefs.limite
+# Les passages techniques d'une phrase sont entourés de ces repères : la page les masque en mode
+# simple et les affiche en mode avancé (layout.js, DST.txt)
+AVANCE = ("‹‹", "››")
 
 GENRES = {"quanti": "quantitative", "quali": "qualitative"}
 
@@ -96,32 +99,41 @@ def analyse(a, b, forcer=False):
 def _qq(a, b, sous, discrete=False):
     from scipy import stats
     x, y = sous[a].astype(float).to_numpy(), sous[b].astype(float).to_numpy()
+    n_lignes = len(x)
     if np.ptp(x) == 0 or np.ptp(y) == 0:
         raise ErreurImport("Une des deux variables est constante : pas de corrélation à mesurer.")
     nx, ny = _normal(x, discrete), _normal(y, discrete)
     normaux = bool(nx and ny and nx["normale"] and ny["normale"])
+    gros = n_lignes >= lim('gros_groupe')
     pear = stats.pearsonr(x, y)
     spear = stats.spearmanr(x, y)
     n = len(x)
     pente, origine = np.polyfit(x, y, 1)
     r = float(pear.statistic)
-    ic = None
-    if n > 3 and abs(r) < 1:
-        z, se = np.arctanh(r), 1 / np.sqrt(n - 3)
-        ic = [_f(np.tanh(z - 1.96 * se)), _f(np.tanh(z + 1.96 * se))]
-    if normaux:
+    lineaire = normaux or gros
+    if lineaire:
         choix = ("Les deux variables ont une forme compatible avec une loi normale (test de "
-                 "Shapiro-Wilk) : DST utilise la corrélation de Pearson, qui mesure une relation "
-                 "en ligne droite.")
+                 "Shapiro-Wilk)" if normaux else
+                 f"Il y a au moins {lim('gros_groupe')} lignes : le test de la corrélation reste "
+                 "fiable même si la forme s'écarte de la loi normale")
+        choix += (" : DST utilise la corrélation de Pearson, qui mesure une relation en ligne "
+                  "droite. La corrélation de Spearman (sur les rangs) est affichée à côté.")
         principal = {"nom": "Corrélation de Pearson", "stat_nom": "r", "stat": _f(r),
                      "p": _f(pear.pvalue)}
     else:
         pourquoi = ("Une des variables est discrète (un comptage) : DST ne suppose pas de loi "
-                    "normale" if discrete else "Au moins une variable s'écarte d'une loi normale")
+                    "normale" if discrete else "Au moins une variable s'écarte d'une loi normale "
+                    f"et il y a moins de {lim('gros_groupe')} lignes")
         choix = (f"{pourquoi} : DST utilise la corrélation de Spearman (sur les rangs), qui "
                  "mesure une relation qui monte ou descend sans exiger une droite.")
         principal = {"nom": "Corrélation de Spearman", "stat_nom": "ρ",
                      "stat": _f(spear.statistic), "p": _f(spear.pvalue)}
+    ic = None
+    centre = r if lineaire else float(spear.statistic)
+    if n > 3 and abs(centre) < 1:
+        marge = (1.96 if lineaire else 1.96 * 1.06) / np.sqrt(n - 3)
+        z = np.arctanh(centre)
+        ic = [_f(np.tanh(z - marge)), _f(np.tanh(z + marge))]
     force = abs(principal["stat"])
     mot = "très faible" if force < 0.2 else "faible" if force < 0.4 else \
         "modérée" if force < 0.6 else "forte" if force < 0.8 else "très forte"
@@ -136,16 +148,19 @@ def _qq(a, b, sous, discrete=False):
     ech = np.arange(n) if n <= lim('points_max') else np.sort(
         np.random.RandomState(prefs.graine()).choice(n, lim('points_max'), replace=False))
     arbre = {"depart": "Deux variables quantitatives", "fin": principal["nom"], "etapes": [
-        _etape("Les deux variables ont-elles une forme compatible avec une loi normale "
-               "(Shapiro-Wilk) ?", "Corrélation de Pearson (lien en ligne droite)",
-               "Corrélation de Spearman (lien de rang)", normaux)]}
+        _etape("Les deux variables sont-elles compatibles avec une loi normale (Shapiro-Wilk), "
+               f"ou y a-t-il au moins {lim('gros_groupe')} lignes ?",
+               "Corrélation de Pearson (lien en ligne droite)",
+               "Corrélation de Spearman (lien de rang)", lineaire)]}
     return {"cas": "qq", "arbre": arbre, "choix": choix, "principal": principal,
             "phrase": phrase,
             "autres": [{"nom": "Corrélation de Pearson", "stat": _f(r), "p": _f(pear.pvalue)},
                        {"nom": "Corrélation de Spearman", "stat": _f(spear.statistic),
                         "p": _f(spear.pvalue)}],
-            "ic": ic, "droite": {"pente": _f(pente), "origine": _f(origine)},
-            "r2": _f(r * r), "echantillon": bool(n > lim('points_max')),
+            "ic": ic, "ic_nom": "r" if lineaire else "ρ",
+            "droite": {"pente": _f(pente), "origine": _f(origine)},
+            "r2": _f(r * r), "r2_nom": "R² de la droite (r²)",
+            "echantillon": bool(n > lim('points_max')),
             "points": [[_f(x[i]), _f(y[i])] for i in ech],
             "attention": "Une corrélation n'est pas une cause. Regarde le nuage : quelques "
                          "valeurs atypiques peuvent créer ou cacher une liaison."}
@@ -170,7 +185,20 @@ def _ll(a, b, sous, ordres):
     faibles = float((attendu < 5).mean())
     v = float(np.sqrt(khi / (n * (min(obs.shape) - 1))))
     tests = []
-    if obs.shape == (2, 2) and (attendu < 5).any():
+    ordinales = a in ordres and b in ordres
+    if ordinales:
+        rang_a, rang_b = sous[a].astype(float).to_numpy(), sous[b].astype(float).to_numpy()
+        spear, kend = stats.spearmanr(rang_a, rang_b), stats.kendalltau(rang_a, rang_b)
+        principal = {"nom": "Corrélation de Spearman (ordinales)", "stat_nom": "ρ",
+                     "stat": _f(spear.statistic), "p": _f(spear.pvalue)}
+        choix = ("Les deux variables sont ordinales : leurs modalités ont un ordre. Le khi-deux "
+                 "l'ignorerait, DST utilise donc la corrélation de Spearman (sur les rangs). Le "
+                 "tau-b de Kendall, mieux adapté quand il y a beaucoup d'ex æquo, et le khi-deux "
+                 "sont affichés à côté.")
+        tests += [{"nom": "Tau-b de Kendall", "stat": _f(kend.statistic), "p": _f(kend.pvalue)},
+                  {"nom": "Khi-deux d'indépendance (ordre ignoré)", "stat": _f(khi),
+                   "p": _f(p)}]
+    elif obs.shape == (2, 2) and (attendu < 5).any():
         odds, pf = stats.fisher_exact(obs)
         principal = {"nom": "Test exact de Fisher", "stat_nom": "odds ratio", "stat": _f(odds),
                      "p": _f(pf)}
@@ -188,13 +216,24 @@ def _ll(a, b, sous, ordres):
     force = "très faible" if v < 0.1 else "faible" if v < 0.3 else "modérée" if v < 0.5 else "forte"
     sig = principal["p"] < lim('seuil_alpha')
     phrase = f"{principal['nom']} : "
-    phrase += (f"khi-deux = {nb(khi)}, ddl = {int(ddl)}, " if principal["nom"].startswith("Khi")
+    phrase += (f"khi-deux = {nb(khi)}, {AVANCE[0]}ddl = {int(ddl)}, {AVANCE[1]}"
+               if principal["nom"].startswith("Khi")
+               else f"{principal['stat_nom']} = {nb(principal['stat'])}, " if ordinales
                else f"odds ratio = {nb(principal['stat'])}, ")
     phrase += f"p-value {pval(principal['p'])}. "
-    phrase += (f"Les deux variables sont liées (V de Cramér = {nb(v, 3)} : liaison {force})."
-               if sig else "Rien n'indique que les deux variables soient liées.")
+    if ordinales:
+        sens = "elles montent ensemble" if principal["stat"] > 0 else \
+            "quand l'une monte, l'autre baisse"
+        phrase += (f"Les deux variables sont liées ({sens}) ; V de Cramér = {nb(v, 3)}."
+                   if sig else "Rien n'indique que les deux variables soient liées.")
+    else:
+        phrase += (f"Les deux variables sont liées (V de Cramér = {nb(v, 3)} : liaison {force})."
+                   if sig else "Rien n'indique que les deux variables soient liées.")
     residus = (obs - attendu) / np.sqrt(attendu)
     arbre = {"depart": "Deux variables qualitatives", "fin": principal["nom"], "etapes": [
+        _etape("Les deux variables sont-elles ordinales (modalités ordonnées) ?",
+               "Corrélation de Spearman (et tau-b de Kendall)", "Khi-deux ou test exact de Fisher",
+               ordinales),
         _etape("Le tableau est-il 2 × 2 avec des effectifs attendus inférieurs à 5 ?",
                "Test exact de Fisher", "Khi-deux d'indépendance",
                obs.shape == (2, 2) and bool((attendu < 5).any()),
@@ -283,7 +322,7 @@ def _ql(a, b, sous, ordres, discrete=False, forcer=False):
         raisons.append("Au moins un groupe s'écarte d'une loi normale et les effectifs sont "
                        "petits")
     raisons.append("les variances sont " + ("comparables" if egales else "différentes")
-                   + f" (Levene, p-value {pval(lev.pvalue)})")
+                   + f"{AVANCE[0]} (Levene, p-value {pval(lev.pvalue)}){AVANCE[1]}")
     post = None
     if k == 2:
         g1, g2 = gs
@@ -346,8 +385,8 @@ def _ql(a, b, sous, ordres, discrete=False, forcer=False):
     phrase = f"{principal['nom']} : {principal['stat_nom']} = {nb(principal['stat'])}, "
     ddl = principal.get("ddl")
     if ddl is not None:
-        phrase += "ddl = " + (" et ".join(nb(d) for d in ddl) if isinstance(ddl, list)
-                              else nb(ddl)) + ", "
+        phrase += (f"{AVANCE[0]}ddl = " + (" et ".join(nb(d) for d in ddl) if isinstance(ddl, list)
+                                           else nb(ddl)) + f", {AVANCE[1]}")
     phrase += f"p-value {pval(principal['p'])}. "
     phrase += (f"Les {q} diffèrent entre les groupes : l'écart observé est mal expliqué par le "
                "hasard." if sig else f"Rien n'indique que les {q} diffèrent entre les groupes.")
