@@ -4,6 +4,10 @@ from exportr import col, paquets, rs, rv
 from exportr_stats import ORANGE, _choisis, _retouche
 from reglages import ErreurImport
 
+CONTINENTS_R = {"Africa": "Afrique", "Antarctica": "Antarctique", "Asia": "Asie",
+                "Europe": "Europe", "North America": "Amérique du Nord",
+                "South America": "Amérique du Sud", "Oceania": "Océanie",
+                "Seven seas (open ocean)": "Îles océaniques"}
 ELEMENTS_CARTE = [("carte", "Carte des points", True)]
 TITRE = "Carte des points"
 
@@ -41,6 +45,25 @@ def _couleurs_r(res, sp, code):
     return True
 
 
+def _calcul_r(couleur):
+    """Pays ou continent de chaque point d'après ses coordonnées, avec les contours de DST."""
+    quoi = "name_fr" if couleur == "@pays" else "continent"
+    code = [paquets("sf", "rnaturalearth", "rnaturalearthdata"),
+            "# Pays ou continent d'après les coordonnées (contours Natural Earth 50 m, comme DST).",
+            "# Un point en mer à plus de 200 km d'un pays reste sans valeur (DST : 2°).",
+            "pays <- st_make_valid(ne_countries(scale = 50, returnclass = \"sf\"))",
+            "pts <- st_as_sf(d, coords = c(\"lon\", \"lat\"), crs = 4326, remove = FALSE)",
+            "proche <- st_nearest_feature(pts, pays)",
+            "loin <- as.numeric(st_distance(pts, pays[proche, ], by_element = TRUE)) > 220000"]
+    if couleur == "@pays":
+        code.append(f"d$groupe <- ifelse(loin, NA, pays${quoi}[proche])")
+    else:
+        paires = ", ".join(f"{rs(k)} = {rs(v)}" for k, v in CONTINENTS_R.items())
+        code += [f"traduction <- c({paires})",
+                 f"d$groupe <- ifelse(loin, NA, unname(traduction[pays${quoi}[proche]]))"]
+    return code
+
+
 def carte_r(params, elements=None):
     p = params or {}
     if not p.get("lat") or not p.get("lon"):
@@ -54,7 +77,8 @@ def carte_r(params, elements=None):
     lx = '""' if m.get("x") else rs(sp["x"]) if "x" in sp else rs(p["lon"])
     ly = '""' if m.get("y") else rs(sp["y"]) if "y" in sp else rs(p["lat"])
     colonnes = [f"lon = {col(p['lon'])}", f"lat = {col(p['lat'])}"]
-    if p.get("couleur"):
+    calculee = str(p.get("couleur") or "").startswith("@")
+    if p.get("couleur") and not calculee:
         colonnes.append(f"groupe = {col(p['couleur'])}")
     if p.get("taille"):
         colonnes.append(f"taille = {col(p['taille'])}")
@@ -66,6 +90,8 @@ def carte_r(params, elements=None):
     if res["echantillon"]:
         code.append(f"# DST n'en dessine que {res['n_affiches']} (tirage au hasard, limite "
                     "réglable) ; ce code les dessine toutes.")
+    if calculee:
+        code += _calcul_r(p["couleur"])
     echelle = _couleurs_r(res, sp, code)
     aes = "aes(x = lon, y = lat"
     point_fixe = "" if p.get("taille") else ", size = 1.8"
@@ -82,7 +108,7 @@ def carte_r(params, elements=None):
              f"  geom_point(data = d, mapping = {aes}, alpha = 0.55{point_fixe}) +"]
     if echelle:
         code.append(f"  scale_colour_manual(values = couleurs, na.value = {rs(carte.GRIS)}, "
-                    f"name = {rs(p['couleur'])}) +")
+                    f"name = {rs(res['nom_couleur'])}) +")
     if p.get("taille"):
         code.append(f"  scale_size(range = c(1, 5), name = {rs(p['taille'])}) +"
                     "   # approximation de la taille de DST")

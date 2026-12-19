@@ -41,7 +41,6 @@ Les nouveautés sont publiées sur GitHub ; **chaque modification y est inscrite
 | `DECISIONS.md` | Le journal daté des décisions et des modifications |
 | `ROADMAP.md` | Ce qui est fait et ce qui est prévu |
 | `CONTEXTE_PROJET.md` | La vision et les principes du projet |
-| `archive/` | Historique d'un ancien projet (jamais chargé par DST) |
 
 ## Limites actuelles
 - Windows uniquement (Linux et macOS : pas encore).
@@ -54,9 +53,11 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 ## Changelog depuis le dernier commit
 *(Cette section est remplacée à chaque livraison : elle ne décrit que ce qui a changé depuis le dernier commit.)*
 
-- **Nouvelle page « Carte »** (menu Analyse › Analyses spécialisées) : tes lignes en points sur une carte du monde, à partir d'une colonne de latitude et d'une colonne de longitude. Couleur et taille selon une variable, zoom (molette, glisser, + / −), cadrage sur tes points, un continent ou un pays, infobulle, légende, échelle en km, téléchargement SVG/PNG, « Modifier le graphique » et ajout au code R.
-- **Limites de la carte** (écrites dans la page) : seulement deux colonnes de nombres (pas de GeoJSON ni de Shapefile), seulement des points, fond limité aux contours des pays, projection simple. Rien ne sort de l'ordinateur : le fond est embarqué (`web/carte-monde*.json`, licence dans `web/carte-LICENCE.txt`).
-- **Correctif de démarrage** : DST ne se lançait pas sous Python 3.11 (erreur « f-string expression part cannot include a backslash » dans `exportr_carte.py`). Corrigé.
+- **Nouvelle page « Carte »** (menu Analyse › Analyses spécialisées) : tes lignes en points sur une carte du monde, à partir d'une colonne de latitude et d'une colonne de longitude. Couleur et taille selon une variable, zoom (molette, glisser, + / −), cadrage sur tes points, le monde, un continent ou un pays, infobulle, légende, échelle en km, téléchargement SVG/PNG, « Modifier le graphique » et ajout au code R.
+- **Carte : pays et continent calculés** d'après les coordonnées (contours Natural Earth embarqués) : même si ton jeu n'a pas ces colonnes, les points peuvent être colorés par pays ou par continent.
+- **Carte : limites** (écrites dans la page) : seulement deux colonnes de nombres (pas de GeoJSON ni de Shapefile), seulement des points, fond limité aux contours des pays, projection simple. Rien ne sort de l'ordinateur (`web/carte-monde*.json`, licence dans `web/carte-LICENCE.txt`).
+- **Carte : navigation** limitée au monde (on ne peut plus s'en éloigner), hauteur de la carte adaptée à la région affichée, plus de bandes horizontales (Russie, Fidji).
+- **Fix** : DST ne démarrait pas sous Python 3.11 (« f-string expression part cannot include a backslash », dans `exportr_carte.py`) ; un test vérifie désormais la compatibilité.
 - **Paramètres** : deux nouvelles limites (points affichés sur la carte, couleurs distinctes).
-- **Tests** : 11 nouveaux tests (`tests/test_carte.py`, `tests/test_syntaxe.py` qui vérifie la compatibilité Python 3.11) ; le jeu d'exemple est rouvert pour chaque fichier de tests.
-- **Documentation** : DECISIONS.md (T237 à T244) et ROADMAP.md (§8 : ce qui reste possible pour la carte).
+- **Tests** : 14 nouveaux tests (`test_carte.py`, `test_syntaxe.py`) ; le jeu d'exemple est rouvert pour chaque fichier de tests.
+- **Documentation** : DECISIONS.md (T237 à T247), ROADMAP.md (§8) ; la ligne `archive/` n'apparaît plus dans le tableau du contenu.

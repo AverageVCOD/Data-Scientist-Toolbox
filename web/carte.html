@@ -38,6 +38,7 @@
         <details class="plus" style="margin-top:14px"><summary class="small"><b>Ce que cette carte fait, et ce qu'elle ne fait pas</b></summary>
           <ul class="small" style="margin:8px 0 0;padding-left:18px">
             <li>Elle ne lit que <b>deux colonnes de nombres : la latitude et la longitude</b>, en degrés décimaux (par exemple 48,85 et 2,35). Elle ne lit ni GeoJSON, ni Shapefile, ni adresses, ni polygones.</li>
+            <li>« Pays » et « Continent » sont <b>calculés d'après les coordonnées</b>, avec les contours embarqués (Natural Earth) : un point en mer à moins de 200 km d'une côte est rattaché au pays le plus proche, plus loin il reste gris. Le continent suit Natural Earth (la Russie est en Europe, la Turquie en Asie). Les frontières contestées ou récentes peuvent différer de ce que tu attends.</li>
             <li>Elle ne dessine que des <b>points</b> : pas de zones colorées, de routes ni de trajets.</li>
             <li>Le fond est un <b>contour des pays du monde</b>, embarqué dans DST : pas de villes, de routes, de relief ni de régions. À l'échelle d'une ville, tu vois tes points sur un fond presque vide.</li>
             <li>La projection est simple (un degré de longitude est raccourci selon la latitude) : elle convient pour regarder où sont les points, pas pour mesurer des distances précises ni des surfaces.</li>
@@ -58,7 +59,8 @@
   const { nb, ticks, svg: figure } = GRAPHES;
   const note = (t, cls) => { $('note').innerHTML = t ? `<div class="${cls || 'alert'}">${esc(t)}</div>` : ''; };
   const CLE = 'carte', TITRE = 'Carte des points';
-  const W = 900, PH = 460, G = 52, D = 12, T = 8, B = 36, H = T + PH + B;
+  const W = 900, G = 52, D = 12, T = 8, B = 36;
+  let PH = 460, H = T + PH + B;
   let PW = W - G - D;       /* largeur de la zone de carte : elle rétrécit quand une légende s'affiche à droite */
   const RAD = Math.PI / 180;
   const CONTINENTS = { 'Europe': [-25, 34, 45, 72], 'Afrique': [-20, -36, 52, 38], 'Asie': [30, -11, 150, 60],
@@ -71,24 +73,30 @@
   function decoder(topo) {
     const { scale: [sx, sy], translate: [tx, ty] } = topo.transform;
     const arcs = topo.arcs.map(a => { let x = 0, y = 0; return a.map(([dx, dy]) => { x += dx; y += dy; return [x * sx + tx, y * sy + ty]; }); });
-    const anneau = idx => { const out = []; idx.forEach(i => { const p = i >= 0 ? arcs[i] : arcs[~i].slice().reverse(); out.push(...(out.length ? p.slice(1) : p)); }); return out; };
+    /* Un contour qui traverse la ligne de changement de date (la Russie jusqu'à la Tchoukotka, les Fidji)
+       saute de +180 à −180 : on le « déroule » (longitudes continues, parfois au-delà de 180) et on le
+       dessine aussi décalé de 360°. Un contour qui entoure un pôle (l'Antarctique) reste tel quel. */
+    const derouler = r => {
+      let dec = 0, saut = false; const o = [r[0]];
+      for (let i = 1; i < r.length; i++) { const d = r[i][0] - r[i - 1][0]; if (d > 180) { dec -= 360; saut = true; } else if (d < -180) { dec += 360; saut = true; } o.push([r[i][0] + dec, r[i][1]]); }
+      return saut && dec === 0 ? o : r;
+    };
+    const anneau = idx => { const out = []; idx.forEach(i => { const p = i >= 0 ? arcs[i] : arcs[~i].slice().reverse(); out.push(...(out.length ? p.slice(1) : p)); }); return derouler(out); };
     return topo.objects.p.geometries.map(g => {
       const polys = (g.type === 'Polygon' ? [g.arcs] : g.arcs).map(rings => rings.map(anneau)).map(rings => {
         let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
         rings[0].forEach(([x, y]) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); });
         return { rings, box: [a, b, c, d], aire: (c - a) * (d - b) };
       });
-      return { nom: g.properties.n, iso: g.properties.i, polys };
+      return { nom: g.properties.f || g.properties.n, iso: g.properties.i, polys };
     });
   }
   async function chargerFond() {
     const lire = f => fetch(f).then(r => { if (!r.ok) throw new Error('fond'); return r.json(); }).then(decoder);
     try { [fond.petit, fond.grand] = await Promise.all([lire('carte-monde110.json'), lire('carte-monde50.json')]); }
     catch (e) { note('Le fond de carte n\'a pas pu être lu : les points s\'affichent sans contours de pays.'); return; }
-    const noms = new Intl.DisplayNames(['fr'], { type: 'region' });
     pays = fond.grand.filter(c => c.iso).map(c => {
-      let nom = c.nom; try { nom = noms.of(c.iso) || c.nom; } catch (e) { /* code inconnu : nom d'origine */ }
-      const grand = c.polys.reduce((m, p) => p.aire > m.aire ? p : m, c.polys[0]);
+      const nom = c.nom, grand = c.polys.reduce((m, p) => p.aire > m.aire ? p : m, c.polys[0]);
       return { iso: c.iso, nom, box: grand.box };
     }).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   }
@@ -96,15 +104,28 @@
   /* ------------------------------------------------------------- la vue (centre + échelle) */
   const kx = () => Math.max(0.2, Math.cos(vue.cy * RAD));
   const boite = () => { const k = kx(), dx = PW / 2 / (vue.s * k), dy = PH / 2 / vue.s; return [vue.cx - dx, vue.cy - dy, vue.cx + dx, vue.cy + dy]; };
+  const sMin = () => Math.max(PW / 360, PH / 180);       /* plus loin, on verrait au-delà du monde */
+  /* La vue ne sort jamais du monde : latitude entre −90 et 90, longitude entre −180 et 180. */
+  function contenir() {
+    vue.s = Math.min(3000, Math.max(sMin(), vue.s));
+    const dy = PH / 2 / vue.s;
+    vue.cy = dy >= 90 ? 0 : Math.max(-90 + dy, Math.min(90 - dy, vue.cy));
+    const dx = PW / 2 / (vue.s * kx());
+    vue.cx = dx >= 180 ? 0 : Math.max(-180 + dx, Math.min(180 - dx, vue.cx));
+  }
   function cadrer(b) {
     const [x0, y0, x1, y1] = b, cy = (y0 + y1) / 2, k = Math.max(0.2, Math.cos(cy * RAD));
-    vue = { cx: (x0 + x1) / 2, cy, s: Math.min(3000, Math.max(1.5, Math.min(PW / ((x1 - x0) * k), PH / (y1 - y0)))) };
+    /* la zone prend la forme de la région : pas de grands vides en haut et en bas du monde */
+    PH = Math.round(Math.max(300, Math.min(520, PW * (y1 - y0) / ((x1 - x0) * k))));
+    H = T + PH + B;
+    vue = { cx: (x0 + x1) / 2, cy, s: Math.min(PW / ((x1 - x0) * k), PH / (y1 - y0)) };
+    contenir();
   }
   function boiteChoisie() {
-    if (cadrage === 'monde') return [-180, -60, 180, 85];
+    if (cadrage === 'monde') return [-180, -58, 180, 84];
     if (cadrage.startsWith('c:')) return CONTINENTS[cadrage.slice(2)];
     if (cadrage.startsWith('p:')) { const p = pays.find(x => x.iso === cadrage.slice(2)); if (p) { const [a, b, c, d] = p.box, mx = (c - a) * .06 + .3, my = (d - b) * .06 + .3; return [a - mx, b - my, c + mx, d + my]; } }
-    return res ? res.cadre : [-180, -60, 180, 85];
+    return res ? res.cadre : [-180, -58, 180, 84];
   }
   const remettre = () => { deplace = false; cadrer(boiteChoisie()); dessiner(); };
 
@@ -113,23 +134,26 @@
   function chemin(pays_, bx, px, py) {
     const [x0, y0, x1, y1] = bx; let d = '';
     pays_.forEach(c => c.polys.forEach(p => {
-      const [a, b, e, f] = p.box; if (e < x0 || a > x1 || f < y0 || b > y1) return;
-      p.rings.forEach(r => { d += 'M' + r.map(([x, y]) => px(x).toFixed(1) + ',' + py(y).toFixed(1)).join('L') + 'Z'; });
+      const [a, b, e, f] = p.box; if (f < y0 || b > y1) return;
+      [-360, 0, 360].forEach(dec => {
+        if (e + dec < x0 || a + dec > x1) return;
+        p.rings.forEach(r => { d += 'M' + r.map(([x, y]) => px(x + dec).toFixed(1) + ',' + py(y).toFixed(1)).join('L') + 'Z'; });
+      });
     }));
     return d;
   }
   function lignesLegende() {
     if (!res.couleur || (!res.legende.length && !res.manquants)) return [];
     const l = res.legende.map(e => [e.couleur, `${e.nom} (${fr(e.n)})`]);
-    if (res.manquants) l.push([res.gris, `Sans valeur (${fr(res.manquants)})`]);
+    if (res.manquants) l.push([res.gris, `${res.calculee ? 'Hors des contours' : 'Sans valeur'} (${fr(res.manquants)})`]);
     return l;
   }
-  const largeurLegende = () => { const l = lignesLegende(); return l.length ? Math.min(250, Math.max(res.couleur.length, ...l.map(x => x[1].length)) * 6.6 + 34) : 0; };
+  const largeurLegende = () => { const l = lignesLegende(); return l.length ? Math.min(250, Math.max(res.nom_couleur.length, ...l.map(x => x[1].length)) * 6.6 + 34) : 0; };
   const majLargeur = () => { const l = largeurLegende(); PW = W - G - D - (l ? l + 10 : 0); };
   function legendeSvg() {
     const lignes = lignesLegende(); if (!lignes.length) return '';
     const larg = largeurLegende(), x = G + PW + 10, y = T;
-    let s = `<text x="${x}" y="${y + 12}" style="font-weight:600">${esc(res.couleur)}</text>`;
+    let s = `<text x="${x}" y="${y + 12}" style="font-weight:600">${esc(res.nom_couleur)}</text>`;
     lignes.forEach(([c, t], i) => { s += `<rect x="${x}" y="${y + 22 + i * 17}" width="11" height="11" rx="2" fill="${c}"/><text x="${x + 17}" y="${y + 32 + i * 17}">${esc(t)}</text>`; });
     return s;
   }
@@ -160,7 +184,7 @@
     g += `<g transform="translate(${G + 14},${T + PH - 22})"><rect width="${bon / kmPx}" height="5" fill="#242424"/><text x="0" y="19">${fr(bon)} km</text></g>`;
     g += legendeSvg();
     const ouvert = !!$('zone').querySelector('.figedit');
-    $('zone').innerHTML = figure(g, TITRE, H, W, ' style="max-width:none;cursor:grab;touch-action:none"').replace('<figure class="fig">', '<figure class="fig carte">');
+    $('zone').innerHTML = figure(g, TITRE, H, W, ' style="max-width:none;cursor:grab;touch-action:none;user-select:none"').replace('<figure class="fig">', '<figure class="fig carte">');
     if (ouvert) setTimeout(() => { const b = $('zone').querySelector('[data-edit]'); if (b && !$('zone').querySelector('.figedit')) b.click(); }, 60);
     exploit.cadre = cadrage === 'auto' && !deplace ? null : boite().map(v => +v.toFixed(3));
   }
@@ -171,19 +195,19 @@
   const plus_tard = () => { if (planifie) return; planifie = true; requestAnimationFrame(() => { planifie = false; dessiner(); }); };
   function zoom(facteur, mx = G + PW / 2, my = T + PH / 2) {
     const k = kx(), lon = vue.cx + (mx - G - PW / 2) / (vue.s * k), lat = vue.cy - (my - T - PH / 2) / vue.s;
-    deplace = true; vue.s = Math.min(3000, Math.max(1.5, vue.s * facteur));
-    vue.cx = lon - (mx - G - PW / 2) / (vue.s * k); vue.cy = Math.max(-85, Math.min(85, lat + (my - T - PH / 2) / vue.s));
+    deplace = true; vue.s *= facteur; contenir();
+    vue.cx = lon - (mx - G - PW / 2) / (vue.s * k); vue.cy = lat + (my - T - PH / 2) / vue.s; contenir();
     plus_tard();
   }
   let glisse = null;
   window.addEventListener('mousemove', e => {
     const tip = $('tip');
-    if (glisse) { const [mx, my] = pos(e), k = kx(); vue.cx -= (mx - glisse[0]) / (vue.s * k); vue.cy = Math.max(-85, Math.min(85, vue.cy + (my - glisse[1]) / vue.s)); glisse = [mx, my]; deplace = true; plus_tard(); return; }
+    if (glisse) { const [mx, my] = pos(e), k = kx(); vue.cx -= (mx - glisse[0]) / (vue.s * k); vue.cy += (my - glisse[1]) / vue.s; contenir(); glisse = [mx, my]; deplace = true; plus_tard(); return; }
     const c = e.target.closest && e.target.closest('circle[data-i]');
     if (!tip) return;
     if (!c || !res) { tip.hidden = true; return; }
-    const i = +c.dataset.i, cl = res.c[i], leg = cl >= 0 && res.legende[cl] ? res.legende[cl].nom : (res.couleur ? 'sans valeur' : '');
-    tip.innerHTML = `<b>ligne ${fr(res.l[i])}</b><br>${esc(res.lat)} ${nb(res.y[i])}, ${esc(res.lon)} ${nb(res.x[i])}${leg ? `<br>${esc(res.couleur)} : ${esc(leg)}` : ''}`;
+    const i = +c.dataset.i, cl = res.c[i], leg = cl >= 0 && res.legende[cl] ? res.legende[cl].nom : (res.couleur ? (res.calculee ? 'hors des contours' : 'sans valeur') : '');
+    tip.innerHTML = `<b>ligne ${fr(res.l[i])}</b><br>${esc(res.lat)} ${nb(res.y[i])}, ${esc(res.lon)} ${nb(res.x[i])}${leg ? `<br>${esc(res.nom_couleur)} : ${esc(leg)}` : ''}`;
     const r = $('boite').getBoundingClientRect(); tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 190) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px'; tip.hidden = false;
   });
   window.addEventListener('mouseup', () => { glisse = null; });
@@ -199,14 +223,14 @@
       + (retire ? `<br>Écartées : ${lignes.join(' ; ')}.` : '<br>Aucune ligne écartée : toutes ont des coordonnées valides.')
       + (res.echantillon ? `<br>La carte en montre ${fr(res.n_affiches)} tirés au hasard sur ${fr(res.n_bons)} (limite réglable dans les <a href="parametres.html">Paramètres</a>).` : '')
       + (res.taille && res.sans_taille ? `<br>${fr(res.sans_taille)} point(s) sans valeur de taille sont dessinés en petit.` : '')
-      + (res.manquants ? `<br>${fr(res.manquants)} point(s) sans valeur de couleur sont en gris.` : '') + '</div>'
+      + (res.manquants ? `<br>${fr(res.manquants)} point(s) ${res.calculee ? 'à plus de 200 km d\'un pays (en mer, loin des côtes)' : 'sans valeur de couleur'} sont en gris.` : '') + '</div>'
       + res.avis.map(a => `<div class="tip" style="margin-top:8px">${esc(a)}</div>`).join('');
   }
   function menus() {
     $('lat').innerHTML = '<option value="">— choisir —</option>' + cand.nums.map(n => `<option>${esc(n.nom)}</option>`).join('');
     $('lon').innerHTML = $('lat').innerHTML;
     const tous = [...cand.nums, ...cand.cats].sort((a, b) => cand.ordre.indexOf(a.nom) - cand.ordre.indexOf(b.nom));
-    $('couleur').innerHTML = '<option value="">— aucune —</option><option disabled>──────────</option>' + tous.map(n => `<option>${esc(n.nom)}</option>`).join('');
+    $('couleur').innerHTML = '<option value="">— aucune —</option>' + cand.calculees.map(c => `<option value="${c.id}">${esc(c.nom)}</option>`).join('') + '<option disabled>──────────</option>' + tous.map(n => `<option>${esc(n.nom)}</option>`).join('');
     $('taille').innerHTML = '<option value="">— aucune —</option><option disabled>──────────</option>' + cand.nums.map(n => `<option>${esc(n.nom)}</option>`).join('');
     const monde = '<option value="auto">Tous mes points</option><option value="monde">Le monde entier</option>';
     $('cadrer').innerHTML = monde + '<optgroup label="Un continent">' + Object.keys(CONTINENTS).map(c => `<option value="c:${esc(c)}">${esc(c)}</option>`).join('') + '</optgroup>'
@@ -240,7 +264,7 @@
   function rebrancher() { /* les zones sont recréées avec le résultat : on y rattache la souris */
     const z = $('zone'), t = $('tip');
     z.addEventListener('wheel', e => { if (!res || !e.target.closest('svg')) return; e.preventDefault(); const [mx, my] = pos(e); zoom(Math.exp(-e.deltaY * 0.0016), mx, my); }, { passive: false });
-    z.addEventListener('mousedown', e => { if (!res || e.button || !e.target.closest('svg') || e.target.closest('svg.figclic')) return; glisse = pos(e); });
+    z.addEventListener('mousedown', e => { if (!res || e.button || !e.target.closest('svg') || e.target.closest('svg.figclic')) return; e.preventDefault(); glisse = pos(e); });
     z.addEventListener('mouseleave', () => { t.hidden = true; });
     $('commandes').onclick = e => { const b = e.target.closest('[data-z]'); if (!b || !res) return; if (b.dataset.z === 'tout') remettre(); else zoom(b.dataset.z === '+' ? 1.5 : 1 / 1.5); };
   }

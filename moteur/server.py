@@ -1105,7 +1105,8 @@ def api_carte_candidats():
 
 @app.post("/api/carte")
 async def api_carte(corps: dict = Body(default={})):
-    _exiger({"pandas", "numpy"})
+    _exiger({"pandas", "numpy", "scipy"} if str(corps.get("couleur") or "").startswith("@")
+            else {"pandas", "numpy"})
     _champs(corps, "lat", "lon")
     return await run_in_threadpool(_importe, carte.points, corps.get("lat"), corps.get("lon"),
                                    corps.get("couleur") or None, corps.get("taille") or None)

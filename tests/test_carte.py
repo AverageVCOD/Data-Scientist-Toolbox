@@ -102,3 +102,32 @@ def test_code_r_exige_les_deux_colonnes(client, dinosaures):
     from reglages import ErreurImport
     with pytest.raises(ErreurImport):
         exploitation.generer("carte", {"lat": "latitude"}, None)
+
+
+def test_pays_et_continent_calcules_d_apres_les_coordonnees(client, dinosaures):
+    r = client.post("/api/carte", json={"lat": "latitude", "lon": "longitude",
+                                        "couleur": "@pays"}).json()
+    noms = {e["nom"] for e in r["legende"]}
+    assert {"États-Unis", "Canada", "Mongolie", "Allemagne", "Maroc"} <= noms
+    assert r["calculee"] and r["nom_couleur"].startswith("Pays")
+    r = client.post("/api/carte", json={"lat": "latitude", "lon": "longitude",
+                                        "couleur": "@continent"}).json()
+    noms = {e["nom"] for e in r["legende"]}
+    assert noms == {"Amérique du Nord", "Amérique du Sud", "Europe", "Asie", "Afrique", "Océanie"}
+    assert sum(e["n"] for e in r["legende"]) + r["manquants"] == r["n_affiches"]
+
+
+def test_pays_points_connus():
+    import carte
+    pays = carte._fond_pays()["pays"]
+    numero = carte._quel_pays([2.35, 178.4, 170.0, -30.0], [48.85, -17.7, 66.0, 0.0])
+    assert [pays[i]["nom"] if i >= 0 else None for i in numero] == ["France", "Fidji", "Russie",
+                                                                    None]
+
+
+def test_code_r_pays_calcule(client, dinosaures):
+    import exploitation
+    code = exploitation.generer("carte", {"lat": "latitude", "lon": "longitude",
+                                          "couleur": "@continent"}, None)["code"]
+    assert "ne_countries(scale = 50" in code and "st_nearest_feature" in code
+    assert "groupe = df" not in code and '"Africa" = "Afrique"' in code

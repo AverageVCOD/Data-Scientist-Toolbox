@@ -291,6 +291,9 @@
 | T242 | Carte, code R | Code R de la carte (ggplot2 + maps) : mêmes points écartés, mêmes classes et couleurs (retouches comprises), même fenêtre ; contours de `maps` un peu différents ; jamais exécuté dans R (S11) | 19/12 |
 | T243 | Tests | `tests/test_carte.py` (10 tests) ; le jeu « dinosaures » est rouvert pour chaque fichier de tests (un test dépendait de l'ordre) ; 32 tests | 19/12 |
 | T244 | Compatibilité | Python 3.11 refuse un antislash dans les accolades d'une f-string : l'export R de la carte plantait au démarrage sur le PC de l'utilisateur (le bac à sable avait Python 3.13) ; corrigé, et `tests/test_syntaxe.py` vérifie désormais tous les fichiers | 19/12 |
+| T245 | Carte, fond | Les contours qui traversent la ligne de changement de date (Russie, Fidji) sont « déroulés » puis dessinés aussi décalés de 360° : plus de bandes horizontales sur la carte du monde ; un contour qui entoure un pôle (Antarctique) reste inchangé | 19/12 |
+| T246 | Carte, couleurs calculées | « Pays » et « Continent » sont proposés dans « Couleur selon » même si le jeu n'a pas ces colonnes : calculés d'après les coordonnées (point dans un contour Natural Earth 50 m ; un point en mer à moins de 2° est rattaché au pays le plus proche, sinon gris) ; noms français et continents tirés de Natural Earth ; code R avec sf et rnaturalearth (jamais exécuté dans R) | 19/12 |
+| T247 | Carte, vue | Navigation limitée au monde (latitude −90 à 90, longitude −180 à 180, zoom minimum = monde entier) ; la hauteur de la carte suit la forme de la région affichée (plus de grands vides en haut et en bas) | 19/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
@@ -395,4 +398,4 @@
 
 - 19/12 (15:xx) : revue sans relecteur traitée (T215 à T223), dont le clustering sur le modèle « liste de modèles + historique » (désormais fait). À vérifier : correctif Windows, code R jamais exécuté dans R.
 - 19/12 (soir) : relecture externe ae4911c traitée (T225 à T236). Mis de côté : voir ROADMAP §7 (versions figées, propositions non retenues, pickle, X14).
-- 19/12 (nuit) : page Carte construite après maquette validée (T237 à T244) ; limites de la feature écrites dans la page et dans ROADMAP §8.
+- 19/12 (nuit) : page Carte construite après maquette validée (T237 à T247) ; limites de la feature écrites dans la page et dans ROADMAP §8.

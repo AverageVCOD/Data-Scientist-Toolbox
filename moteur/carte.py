@@ -4,8 +4,12 @@ Elle ne lit que deux colonnes numériques, la latitude et la longitude (en degr�
 GeoJSON, de Shapefile ni de polygones : c'est voulu (DECISIONS). Le fond (contours de pays) est un
 fichier de l'application : rien n'est demandé à internet.
 """
+import json
+from pathlib import Path
+
 import numpy as np
 
+import donnees
 import univarie
 import reglages as prefs
 from reglages import ErreurImport
@@ -20,6 +24,10 @@ PALETTE = ["#e9872c", "#3f6fb5", "#4a9a73", "#8a5fb0", "#8c6a3f", "#1f9bb0", "#c
            "#7f8c3a", "#d2639b", "#5a6c7d", "#b8a21a", "#2b4b7a"]
 DEGRADE = ["#f6e3c8", "#f2c08b", "#ee9e50", "#e9872c", "#bd681b", "#8a4a10", "#552c08"]
 GRIS = "#b8b8b8"
+FOND = Path(__file__).resolve().parent.parent / "web" / "carte-monde50.json"
+CALCULEES = [{"id": "@continent", "nom": "Continent (calculé d'après les coordonnées)"},
+             {"id": "@pays", "nom": "Pays (calculé d'après les coordonnées)"}]
+PROCHE_DEG = 2.0       # un point en mer est rattaché au pays le plus proche à moins de 2°
 N_CLASSES = len(DEGRADE)
 
 
@@ -45,7 +53,7 @@ def candidats():
                 lon = nom
         elif genre == "quali":
             cats.append({"nom": nom, "n": int(df[nom].nunique())})
-    return {"nums": nums, "cats": cats, "lat": lat, "lon": lon,
+    return {"nums": nums, "cats": cats, "calculees": CALCULEES, "lat": lat, "lon": lon,
             "max_points": lim('max_points_carte'), "max_modalites": lim('max_modalites_carte'),
             "palette": PALETTE, "degrade": DEGRADE, "gris": GRIS}
 
@@ -87,13 +95,122 @@ def _fmt(v):
     return f"{v:.4g}".replace(".", ",")
 
 
-def _couleurs(df, ligne, couleur, types, ordres):
+# ------------------------------------------------- pays et continent d'après les coordonnées
+_fond = {}
+
+
+def _derouler(r):
+    """Longitudes continues pour un contour qui traverse la ligne de changement de date."""
+    x = r[:, 0].copy()
+    saut = np.diff(x)
+    pas = np.where(saut > 180, -360, np.where(saut < -180, 360, 0))
+    dec = np.concatenate([[0], np.cumsum(pas)])
+    if dec[-1] == 0 and dec.any():
+        return np.column_stack([x + dec, r[:, 1]])
+    return r
+
+
+def _fond_pays():
+    """Les contours de pays (Natural Earth 50 m) lus dans le fichier de l'application."""
+    if _fond:
+        return _fond
+    topo = json.loads(FOND.read_text(encoding="utf-8"))
+    sx, sy = topo["transform"]["scale"]
+    tx, ty = topo["transform"]["translate"]
+    arcs = []
+    for a in topo["arcs"]:
+        pts = np.cumsum(np.array(a, dtype=float), axis=0)
+        arcs.append(np.column_stack([pts[:, 0] * sx + tx, pts[:, 1] * sy + ty]))
+
+    def anneau(idx):
+        morceaux = [arcs[i] if i >= 0 else arcs[~i][::-1] for i in idx]
+        sortie = [morceaux[0]] + [m[1:] for m in morceaux[1:]]
+        return _derouler(np.concatenate(sortie))
+
+    pays, sommets, noms = [], [], []
+    for g in topo["objects"]["p"]["geometries"]:
+        polys = [g["arcs"]] if g["type"] == "Polygon" else g["arcs"]
+        morceaux = []
+        for poly in polys:
+            rings = [anneau(r) for r in poly]
+            ext = rings[0]
+            morceaux.append(((ext[:, 0].min(), ext[:, 1].min(), ext[:, 0].max(), ext[:, 1].max()),
+                             rings))
+            sommets.append(ext)
+            noms.append(np.full(len(ext), len(pays)))
+        pr = g["properties"]
+        pays.append({"nom": pr.get("f") or pr["n"], "continent": pr.get("k"), "morceaux": morceaux})
+    v = np.concatenate(sommets)
+    _fond.update(pays=pays, sommets=v, de=np.concatenate(noms))
+    return _fond
+
+
+def _vecteurs(lon, lat):
+    """Points sur la sphère de rayon 1 : leur distance est la corde de leur angle."""
+    lo, la = np.radians(lon), np.radians(lat)
+    return np.column_stack([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)])
+
+
+def _dans(rings, px, py):
+    """Les points (px, py) sont-ils dans le polygone (parité des croisements, trous compris) ?"""
+    dedans = np.zeros(len(px), dtype=bool)
+    for r in rings:
+        x1, y1 = r[:-1, 0][None, :], r[:-1, 1][None, :]
+        x2, y2 = r[1:, 0][None, :], r[1:, 1][None, :]
+        for d in range(0, len(px), 400):
+            X, Y = px[d:d + 400, None], py[d:d + 400, None]
+            croise = (y1 > Y) != (y2 > Y)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                xc = (x2 - x1) * (Y - y1) / (y2 - y1) + x1
+            dedans[d:d + 400] ^= (croise & (X < xc)).sum(axis=1) % 2 == 1
+    return dedans
+
+
+def _quel_pays(lon, lat):
+    """Numéro du pays de chaque point (-1 : hors contours). Un point en mer à moins de 2° d'un
+    pays est rattaché au plus proche."""
+    fond = _fond_pays()
+    lon, lat = np.asarray(lon, dtype=float), np.asarray(lat, dtype=float)
+    res = np.full(len(lon), -1)
+    for num, c in enumerate(fond["pays"]):
+        for (x0, y0, x1, y1), rings in c["morceaux"]:
+            for dec in (-360, 0, 360):
+                cand = np.where((res < 0) & (lon + dec >= x0) & (lon + dec <= x1)
+                                & (lat >= y0) & (lat <= y1))[0]
+                if len(cand):
+                    res[cand[_dans(rings, lon[cand] + dec, lat[cand])]] = num
+    reste = np.where(res < 0)[0]
+    if len(reste):
+        from scipy.spatial import cKDTree
+        if "arbre" not in fond:
+            fond["arbre"] = cKDTree(_vecteurs(fond["sommets"][:, 0], fond["sommets"][:, 1]))
+        dist, proche = fond["arbre"].query(_vecteurs(lon[reste], lat[reste]))
+        ok = dist <= 2 * np.sin(np.radians(PROCHE_DEG) / 2)       # longueur de corde de 2°
+        res[reste[ok]] = fond["de"][proche[ok]]
+    return res
+
+
+_geo = {}
+
+
+def noms_calcules(genre, ligne, df, lat, lon):
+    """Pays ou continent (texte, ou None) de chaque ligne d'après ses coordonnées."""
+    cle = (donnees.signature(), lat, lon, tuple(ligne[:3]), len(ligne))
+    if cle not in _geo:
+        _geo.clear()
+        _geo[cle] = _quel_pays(df.loc[ligne, lon].to_numpy(), df.loc[ligne, lat].to_numpy())
+    pays = _fond_pays()["pays"]
+    champ = "nom" if genre == "pays" else "continent"
+    return [None if i < 0 else pays[i][champ] for i in _geo[cle]]
+
+
+def _couleurs(df, ligne, couleur, types, ordres, calcul=None):
     """Numéro de couleur de chaque point, légende, et ce qu'il faut pour le code R."""
     n = len(ligne)
     if not couleur:
         return np.zeros(n, dtype=int), [], 0, None
-    genre = univarie.genre_de(couleur, types, ordres)
-    brut = df.loc[ligne, couleur]
+    genre = "quali" if calcul else univarie.genre_de(couleur, types, ordres)
+    brut = df.loc[ligne, couleur] if not calcul else None
     if genre == "quanti":
         x = brut.astype(float).to_numpy()
         valides = ~np.isnan(x)
@@ -105,7 +222,7 @@ def _couleurs(df, ligne, couleur, types, ordres):
                     "n": int((idx == i).sum()), "couleur": DEGRADE[i]}
                    for i in range(len(bornes) - 1)]
         return idx, legende, int((~valides).sum()), {"genre": "numerique", "bornes": bornes}
-    texte = brut.astype("object").where(brut.notna(), None).tolist()
+    texte = calcul if calcul else brut.astype("object").where(brut.notna(), None).tolist()
     vc = {}
     for t in texte:
         if t is not None:
@@ -173,7 +290,11 @@ def points(lat, lon, couleur=None, taille=None):
         choix = np.sort(np.random.default_rng(0).choice(n_bons, lim('max_points_carte'),
                                                         replace=False))
         ligne = ligne[choix]
-    idx, legende, manquants, detail = _couleurs(df, ligne, couleur, types, ordres)
+    calcul, nom_couleur = None, couleur
+    if couleur in ("@continent", "@pays"):
+        calcul = noms_calcules(couleur[1:], ligne, df, lat, lon)
+        nom_couleur = next(c["nom"] for c in CALCULEES if c["id"] == couleur)
+    idx, legende, manquants, detail = _couleurs(df, ligne, couleur, types, ordres, calcul)
     t, sans_taille = _tailles(df, ligne, taille, types, ordres) if taille else \
         (np.full(len(ligne), 0.4), 0)
     lats, lons = la.loc[ligne].round(5).tolist(), lo.loc[ligne].round(5).tolist()
@@ -187,7 +308,8 @@ def points(lat, lon, couleur=None, taille=None):
         avis.append(f"{ecartes['zero']} ligne(s) valent exactement (0 ; 0), le point de la mer "
                     "au large de l'Afrique : c'est presque toujours une valeur manquante "
                     "remplie par un zéro. Elles sont écartées.")
-    return {"lat": lat, "lon": lon, "couleur": couleur, "taille": taille, "n_total": len(df),
+    return {"lat": lat, "lon": lon, "couleur": couleur, "nom_couleur": nom_couleur,
+            "calculee": bool(calcul), "taille": taille, "n_total": len(df),
             "n_bons": n_bons, "n_affiches": len(ligne), "echantillon": echantillon,
             "ecartes": ecartes, "x": lons, "y": lats, "c": idx.tolist(),
             "l": [int(i) + 1 for i in ligne], "gris": GRIS, "palette": PALETTE,

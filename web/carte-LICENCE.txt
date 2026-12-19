@@ -2,7 +2,8 @@ Fonds de carte de la page Carte (fichiers carte-monde110.json et carte-monde50.j
 
 Données : Natural Earth (domaine public, https://www.naturalearthdata.com), contours de pays,
 mises sous forme TopoJSON par le paquet « world-atlas » de Mike Bostock (licence ISC, ci-dessous).
-Le champ « i » (code pays à deux lettres) a été ajouté à partir de la norme ISO 3166-1.
+Les champs ajoutés : « i » (code pays à deux lettres, ISO 3166-1), « f » (nom français) et « k » (continent),
+tirés des attributs de Natural Earth (ne_50m_admin_0_countries).
 Ces fichiers sont lus sur ton ordinateur : la carte n'appelle aucun service en ligne.
 
 Copyright 2013-2019 Michael Bostock
