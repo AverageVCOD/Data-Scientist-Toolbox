@@ -21,6 +21,17 @@ def _retouche(page, titre):
     return graphiques.lire().get(f"{page}|{titre}", {})
 
 
+FORMES_R = [16, 17, 15, 18, 3, 6, 8, 4, 1, 2]   # rond, triangle, carré, losange, croix, ... (pch)
+
+
+def formes_actives(sp):
+    """Vrai si les formes en plus des couleurs (daltonisme) sont voulues : choix du graphique,
+    sinon réglage général des Paramètres."""
+    if "formes" in sp:
+        return bool(sp["formes"])
+    return bool(prefs.lire_config().get("graphiques_formes"))
+
+
 def _arguments(sp, variable, defaut_titre, defaut_y, couleur_defaut=ORANGE):
     """Titre, libellés et couleur d'un graphique R, d'après la retouche."""
     m = sp.get("masquer", {})

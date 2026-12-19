@@ -1,442 +1,446 @@
 {
- "p-value": {
-  "titre": "p-value",
-  "html": "<h4>Définition</h4><p>La p-value est la probabilité, <i>si l'hypothèse nulle H₀ est vraie</i>, d'observer un résultat au moins aussi extrême que celui de ton échantillon. Ce n'est <b>pas</b> la probabilité que H₀ soit vraie.</p><div class=\"formule\">p = P( T ≥ t_obs | H₀ )  (test unilatéral) ; p = P( |T| ≥ |t_obs| | H₀ )  (bilatéral)</div><h4>Comment la lire</h4><ul><li>p &lt; α (souvent 0,05) : on rejette H₀, l'écart est dit <i>statistiquement significatif</i>.</li><li>p ≥ α : on ne rejette pas H₀. Ce n'est pas une preuve que H₀ est vraie : le test manque peut-être de puissance.</li><li>Avec beaucoup de lignes, une différence minuscule devient significative : regarde aussi la taille d'effet (η², V de Cramér, d de Cohen).</li></ul><h4>Pièges</h4><ul><li>Multiplier les tests augmente le risque de faux positifs (voir « Tests multiples »).</li><li>Un seuil de 0,05 est une convention, pas une loi.</li></ul>"
- },
- "hypothese-nulle": {
-  "titre": "Hypothèse nulle (H₀)",
-  "html": "<p>H₀ est l'hypothèse de « rien de particulier » : pas de différence entre groupes, pas de lien entre variables, coefficient nul. Un test mesure à quel point tes données sont surprenantes <i>si H₀ était vraie</i>.</p><div class=\"formule\">H₀ : μ₁ = μ₂      contre      H₁ : μ₁ ≠ μ₂</div><p>Le vocabulaire est asymétrique : on « rejette H₀ » ou on « ne la rejette pas », on ne la « prouve » jamais.</p>"
- },
- "moyenne": {
-  "titre": "Moyenne",
-  "html": "<p>Somme des valeurs divisée par leur nombre. Elle est sensible aux valeurs extrêmes.</p><div class=\"formule\">x̄ = (1/n) · Σ xᵢ</div><p>Propriété : Σ (xᵢ − x̄) = 0. La moyenne est le point d'équilibre des données ; c'est aussi la valeur qui minimise Σ (xᵢ − a)².</p><p>Si la distribution est très asymétrique ou contient des valeurs atypiques, préfère la médiane.</p>"
- },
- "mediane": {
-  "titre": "Médiane",
-  "html": "<p>Valeur qui coupe les données ordonnées en deux moitiés égales : 50 % des lignes en dessous, 50 % au-dessus. Pour n pair, c'est la moyenne des deux valeurs centrales.</p><p>Elle est <b>robuste</b> : une valeur extrême ne la déplace presque pas. Moyenne ≫ médiane signale une distribution étirée vers la droite.</p>"
- },
- "variance": {
-  "titre": "Variance",
-  "html": "<p>Somme des carrés des écarts à la moyenne divisée par n−1 : elle mesure la dispersion. Son unité est le carré de celle de la variable, d'où l'écart-type.</p><div class=\"formule\">s² = (1/(n−1)) · Σ (xᵢ − x̄)²</div><p>Le diviseur n−1 (correction de Bessel) rend l'estimateur sans biais de la variance de la population : une fois la moyenne estimée, il ne reste que n−1 écarts indépendants (<i>degrés de liberté</i>).</p>"
- },
- "ecart-type": {
-  "titre": "Écart-type",
-  "html": "<p>Racine carrée de la variance, dans la même unité que la variable. Si la distribution est proche d'une loi normale, environ 68 % des valeurs sont à moins d'un écart-type de la moyenne, 95 % à moins de deux.</p><div class=\"formule\">s = √[ (1/(n−1)) · Σ (xᵢ − x̄)² ]</div><p>Centrer-réduire une variable, c'est calculer z = (x − x̄) / s : la nouvelle variable a pour moyenne 0 et écart-type 1. DST le fait avant l'ACP, K-means, la CAH et les réseaux.</p>"
- },
- "loi-normale": {
-  "titre": "Loi normale",
-  "html": "<p>Loi en cloche symétrique, définie par sa moyenne μ et son écart-type σ.</p><div class=\"formule\">f(x) = 1 / (σ√(2π)) · exp( −(x−μ)² / (2σ²) )</div><p>Beaucoup de tests (Student, ANOVA, Pearson) supposent la normalité des données ou des résidus. Avec un grand échantillon, le théorème central limite rend la moyenne approximativement normale même si les données ne le sont pas.</p>"
- },
- "shapiro-wilk": {
-  "titre": "Test de Shapiro-Wilk",
-  "html": "<p>Teste H₀ : « l'échantillon vient d'une loi normale ». Il compare les valeurs ordonnées à celles attendues sous la loi normale.</p><div class=\"formule\">W = ( Σ aᵢ x₍ᵢ₎ )² / Σ (xᵢ − x̄)²</div><p>W proche de 1 : cohérent avec la normalité. p &lt; 0,05 : on rejette la normalité. Attention : avec plusieurs milliers de lignes, il rejette pour des écarts sans importance pratique ; regarde aussi l'histogramme.</p>"
- },
- "student": {
-  "titre": "Test t de Student",
-  "html": "<p>Compare les moyennes de deux groupes (ou une moyenne à une valeur) sous hypothèses de normalité et de variances égales.</p><div class=\"formule\">t = (x̄₁ − x̄₂) / ( s_p · √(1/n₁ + 1/n₂) )    avec    s_p² = [ (n₁−1)s₁² + (n₂−1)s₂² ] / (n₁+n₂−2)</div><p>Degrés de liberté : n₁ + n₂ − 2. Si les variances diffèrent, DST utilise le test de Welch.</p>"
- },
- "welch": {
-  "titre": "Test de Welch",
-  "html": "<p>Variante du test t qui n'exige pas des variances égales.</p><div class=\"formule\">t = (x̄₁ − x̄₂) / √( s₁²/n₁ + s₂²/n₂ )</div><div class=\"formule\">ddl ≈ ( s₁²/n₁ + s₂²/n₂ )² / [ (s₁²/n₁)²/(n₁−1) + (s₂²/n₂)²/(n₂−1) ]  (Welch-Satterthwaite)</div><p>Il est presque aussi puissant que Student quand les variances sont égales : c'est un bon choix par défaut.</p>"
- },
- "anova": {
-  "titre": "ANOVA à un facteur",
-  "html": "<p>Compare les moyennes de k groupes (k ≥ 3) en comparant la variance <i>entre</i> les groupes à la variance <i>dans</i> les groupes.</p><div class=\"formule\">F = [ SC_inter / (k−1) ] / [ SC_intra / (n−k) ]</div><div class=\"formule\">SC_inter = Σ nⱼ (x̄ⱼ − x̄)²      SC_intra = Σ Σ (xᵢⱼ − x̄ⱼ)²      η² = SC_inter / SC_total</div><p>F grand ⇒ les groupes diffèrent plus qu'attendu par hasard. Hypothèses : normalité dans chaque groupe, variances égales (test de Levene). Si l'ANOVA est significative, un test post-hoc (Tukey) dit <i>quels</i> groupes diffèrent.</p>"
- },
- "kruskal-wallis": {
-  "titre": "Test de Kruskal-Wallis",
-  "html": "<p>Teste H₀ : « les groupes ont la même distribution ». Il remplace les valeurs par leurs rangs, ce qui le rend robuste aux valeurs extrêmes et aux distributions asymétriques, fréquentes pour des mesures de texte.</p><div class=\"formule\">H = 12 / (n(n+1)) · Σ nᵢ · (r̄ᵢ − (n+1)/2)²</div><p>Avec deux groupes, il équivaut au test de Mann-Whitney.</p>"
- },
- "mann-whitney": {
-  "titre": "Test de Mann-Whitney",
-  "html": "<p>Compare deux groupes indépendants sans supposer la normalité : il teste si une valeur tirée au hasard dans un groupe tend à être plus grande que dans l'autre.</p><div class=\"formule\">U₁ = R₁ − n₁(n₁+1)/2</div><p>U varie de 0 à n₁·n₂ ; U/(n₁n₂) est la probabilité qu'une valeur du groupe 1 dépasse une valeur du groupe 2.</p>"
- },
- "wilcoxon": {
-  "titre": "Test de Wilcoxon (signé)",
-  "html": "<p>Version appariée : compare deux mesures sur les mêmes individus (avant/après) en classant les différences en valeur absolue puis en sommant les rangs des différences positives.</p><div class=\"formule\">W = Σ rang(|dᵢ|) · 1[dᵢ > 0]</div>"
- },
- "khi-deux": {
-  "titre": "Test du khi-deux d'indépendance",
-  "html": "<p>Teste H₀ : « deux variables qualitatives sont indépendantes ». On compare les effectifs observés O aux effectifs attendus E si elles l'étaient.</p><div class=\"formule\">E_ij = (total ligne i × total colonne j) / n</div><div class=\"formule\">χ² = Σ (O_ij − E_ij)² / E_ij        ddl = (L−1)(C−1)</div><p>Condition d'usage : effectifs attendus ≥ 5 dans (presque) toutes les cases ; sinon DST propose le test exact de Fisher quand c'est possible. La force du lien se mesure par le V de Cramér :</p><div class=\"formule\">V = √( χ² / ( n · min(L−1, C−1) ) )  ∈ [0 ; 1]</div>"
- },
- "khi2": {
-  "titre": "Test du khi-deux",
-  "html": "<p>Teste H₀ : « deux variables qualitatives sont indépendantes ». On compare les effectifs observés O aux effectifs attendus E si elles l'étaient.</p><div class=\"formule\">E_ij = (total ligne i × total colonne j) / n</div><div class=\"formule\">χ² = Σ (O_ij − E_ij)² / E_ij        ddl = (L−1)(C−1)</div><p>Condition d'usage : effectifs attendus ≥ 5 dans (presque) toutes les cases ; sinon DST propose le test exact de Fisher quand c'est possible. La force du lien se mesure par le V de Cramér :</p><div class=\"formule\">V = √( χ² / ( n · min(L−1, C−1) ) )  ∈ [0 ; 1]</div>"
- },
- "fisher": {
-  "titre": "Test exact de Fisher",
-  "html": "<p>Pour un tableau 2×2, calcule la probabilité exacte (loi hypergéométrique) d'obtenir ce tableau, ou un plus extrême, avec les mêmes marges. Valable même avec de petits effectifs.</p><div class=\"formule\">P = [ (a+b)! (c+d)! (a+c)! (b+d)! ] / [ n! a! b! c! d! ]</div>"
- },
- "levene": {
-  "titre": "Test de Levene",
-  "html": "<p>Teste H₀ : « les variances de tous les groupes sont égales » (homoscédasticité). Il applique une ANOVA aux écarts absolus à la médiane (ou à la moyenne) de chaque groupe.</p><div class=\"formule\">zᵢⱼ = | xᵢⱼ − médiane(groupe j) |</div><p>Peu sensible à la non-normalité, contrairement à Bartlett.</p>"
- },
- "bartlett": {
-  "titre": "Test de Bartlett",
-  "html": "<p>Teste l'égalité de variances entre groupes. Plus puissant que Levene si les données sont réellement normales, mais très sensible à l'écart à la normalité.</p>"
- },
- "tukey": {
-  "titre": "Test de Tukey (HSD)",
-  "html": "<p>Test post-hoc après une ANOVA : compare toutes les paires de groupes en contrôlant le risque global de faux positif.</p><div class=\"formule\">q = | x̄ᵢ − x̄ⱼ | / √( CM_intra / 2 · (1/nᵢ + 1/nⱼ) )</div><p>q est comparé à la loi de l'étendue studentisée. Les p-values affichées sont déjà ajustées.</p>"
- },
- "pearson": {
-  "titre": "Corrélation de Pearson",
-  "html": "<p>Mesure la force du lien <b>linéaire</b> entre deux variables quantitatives.</p><div class=\"formule\">r = Σ (xᵢ − x̄)(yᵢ − ȳ) / √[ Σ (xᵢ − x̄)² · Σ (yᵢ − ȳ)² ]  ∈ [−1 ; 1]</div><ul><li>r = ±1 : droite parfaite ; r = 0 : pas de lien linéaire (un lien courbe est possible).</li><li>r² est la part de variance de y expliquée par x.</li><li>Sensible aux valeurs extrêmes. Une corrélation n'est pas une causalité.</li></ul>"
- },
- "spearman": {
-  "titre": "Corrélation de Spearman",
-  "html": "<p>C'est la corrélation de Pearson calculée sur les <b>rangs</b>. Elle détecte tout lien monotone (croissant ou décroissant), pas seulement linéaire, et résiste aux valeurs extrêmes.</p><div class=\"formule\">ρ = 1 − 6 Σ dᵢ² / ( n(n²−1) )   (sans ex æquo ; dᵢ = écart de rang)</div>"
- },
- "kendall": {
-  "titre": "Tau de Kendall",
-  "html": "<p>Compare les paires de lignes : concordantes (x et y varient dans le même sens) ou discordantes.</p><div class=\"formule\">τ = (C − D) / ( n(n−1)/2 )</div><p>Plus lent mais plus robuste que Spearman avec de petits échantillons et beaucoup d'ex æquo.</p>"
- },
- "correlation": {
-  "titre": "Corrélation",
-  "html": "<p>Une corrélation résume en un nombre le lien entre deux variables. DST utilise Pearson (linéaire), Spearman ou Kendall (monotone, sur les rangs).</p><p>Toujours regarder le nuage de points : deux jeux très différents peuvent avoir le même r (quartet d'Anscombe). Corrélation ≠ causalité : une troisième variable peut expliquer les deux.</p>"
- },
- "kmo": {
-  "titre": "Indice KMO",
-  "html": "<p>Kaiser-Meyer-Olkin : mesure si les variables ont assez de variance commune pour qu'une ACP soit utile.</p><div class=\"formule\">KMO = Σ r²ᵢⱼ / ( Σ r²ᵢⱼ + Σ a²ᵢⱼ )     (a = corrélations partielles)</div><p>&lt; 0,5 : ACP peu pertinente ; 0,7–0,8 : bon ; &gt; 0,9 : excellent.</p>"
- },
- "vif": {
-  "titre": "VIF (facteur d'inflation de la variance)",
-  "html": "<p>Mesure la redondance d'une variable avec les autres.</p><div class=\"formule\">VIFⱼ = 1 / (1 − R²ⱼ)</div><p>R²ⱼ est le R² de la régression de la variable j sur toutes les autres. VIF &gt; 5 (ou 10) : forte colinéarité, les coefficients d'une régression deviennent instables.</p>"
- },
- "regression-lineaire": {
-  "titre": "Régression linéaire",
-  "html": "<p>Modélise une variable numérique y comme combinaison linéaire des variables x.</p><div class=\"formule\">y = β₀ + β₁x₁ + … + β_p x_p + ε</div><div class=\"formule\">β̂ = (XᵀX)⁻¹ Xᵀy      (moindres carrés : minimise Σ (yᵢ − ŷᵢ)²)</div><h4>Indicateurs</h4><div class=\"formule\">R² = 1 − Σ(yᵢ − ŷᵢ)² / Σ(yᵢ − ȳ)²        RMSE = √[ (1/n) Σ (yᵢ − ŷᵢ)² ]        MAE = (1/n) Σ |yᵢ − ŷᵢ|</div><p>Évalue toujours sur des lignes non vues à l'entraînement (jeu de test) : un R² d'entraînement flatteur peut cacher du surapprentissage.</p>"
- },
- "ridge": {
-  "titre": "Régression Ridge",
-  "html": "<p>Régression linéaire avec pénalité L2 : elle réduit les coefficients et stabilise le modèle quand les variables sont corrélées.</p><div class=\"formule\">min Σ (yᵢ − ŷᵢ)² + α Σ βⱼ²</div><p>α = 0 redonne les moindres carrés ; α grand écrase les coefficients vers 0 sans jamais les annuler. Les variables sont centrées-réduites avant.</p>"
- },
- "lasso": {
-  "titre": "Régression Lasso",
-  "html": "<p>Pénalité L1 : certains coefficients deviennent exactement 0, ce qui sélectionne des variables.</p><div class=\"formule\">min (1/2n) Σ (yᵢ − ŷᵢ)² + α Σ |βⱼ|</div><p>Utile quand beaucoup de variables sont inutiles. Si deux variables sont très corrélées, le Lasso en garde souvent une seule, de façon un peu arbitraire.</p>"
- },
- "regression-logistique": {
-  "titre": "Régression logistique",
-  "html": "<p>Modèle de classification : il estime la probabilité d'une classe par une fonction en S appliquée à une combinaison linéaire.</p><div class=\"formule\">P(y = 1 | x) = 1 / ( 1 + exp( −(β₀ + β₁x₁ + … + β_p x_p) ) )</div><p>Les coefficients sont estimés par maximum de vraisemblance (minimisation de l'entropie croisée) avec une pénalité L2 contrôlée par C (petit C = plus de régularisation). Pour plus de deux classes : version multinomiale (softmax).</p>"
- },
- "cart": {
-  "titre": "CART (arbre de décision)",
-  "html": "<p>Un arbre pose des questions « variable ≤ seuil ? » qui découpent les données en zones de plus en plus pures. À chaque nœud, CART choisit le découpage qui réduit le plus l'impureté de Gini.</p><div class=\"formule\">Gini = 1 − Σ pₖ²        (pₖ = proportion de la classe k dans le nœud)</div><p>Très lisible, mais sans limite de profondeur il apprend le bruit (surapprentissage). Réglages : profondeur maximale, lignes minimum par feuille.</p>"
- },
- "foret-aleatoire": {
-  "titre": "Forêt aléatoire",
-  "html": "<p>Plusieurs centaines d'arbres entraînés chacun sur un tirage avec remise des lignes (<i>bootstrap</i>) et sur un sous-ensemble aléatoire de variables à chaque nœud ; la prédiction est le vote (moyenne des probabilités).</p><p>Réduit la variance d'un arbre seul : en moyenne, les erreurs indépendantes s'annulent. Peu sensible au réglage ; moins lisible qu'un arbre.</p>"
- },
- "boosting": {
-  "titre": "Boosting",
-  "html": "<p>Arbres construits l'un après l'autre : chacun corrige les erreurs du précédent.</p><div class=\"formule\">F_m(x) = F_{m−1}(x) + η · h_m(x)</div><p>h_m est un petit arbre ajusté sur le gradient de la perte ; η est la vitesse d'apprentissage. Très performant, mais plus sujet au surapprentissage si trop d'étapes et η trop grand.</p>"
- },
- "naive-bayes": {
-  "titre": "Naive Bayes",
-  "html": "<p>Applique le théorème de Bayes en supposant les variables indépendantes entre elles à classe fixée.</p><div class=\"formule\">P(c | x) ∝ P(c) · Π P(xⱼ | c)</div><p>Ici, chaque P(xⱼ | c) est une loi normale (variante gaussienne). Rapide et robuste sur de petits jeux, mais l'hypothèse d'indépendance est rarement vraie.</p>"
- },
- "knn": {
-  "titre": "KNN (k plus proches voisins)",
-  "html": "<p>Pour classer une ligne, on cherche les k lignes les plus proches et on prend la classe majoritaire.</p><div class=\"formule\">d(x, x') = √[ Σ (xⱼ − x'ⱼ)² ]   (variables centrées-réduites)</div><p>k petit : frontière irrégulière (variance forte) ; k grand : frontière lisse (biais fort). Aucun entraînement, mais prédiction lente sur de gros jeux.</p>"
- },
- "svml": {
-  "titre": "SVM linéaire",
-  "html": "<p>Cherche l'hyperplan qui sépare les classes avec la <b>marge</b> la plus large possible.</p><div class=\"formule\">min ½‖w‖² + C Σ ξᵢ      sous   yᵢ (w·xᵢ + b) ≥ 1 − ξᵢ</div><p>Les ξᵢ tolèrent quelques erreurs ; C règle le compromis : petit C = marge large, plus d'erreurs tolérées ; grand C = peu d'erreurs, risque de surapprentissage. Seuls les <i>vecteurs de support</i> (points proches de la frontière) définissent le modèle.</p>"
- },
- "svmr": {
-  "titre": "SVM radial (noyau gaussien)",
-  "html": "<p>Même principe que le SVM linéaire, mais les points sont comparés par un noyau qui permet des frontières courbes.</p><div class=\"formule\">K(x, x') = exp( −γ ‖x − x'‖² )</div><p>γ (gamma) règle la portée d'un point : petit γ = frontière lisse ; grand γ = frontière qui épouse chaque point (surapprentissage). Il faut régler C et γ ensemble : Optuna s'en charge.</p>"
- },
- "mlp": {
-  "titre": "MLP (perceptron multicouche)",
-  "html": "<p>Réseau de neurones : chaque couche calcule une combinaison linéaire de ses entrées puis applique une fonction d'activation non linéaire.</p><div class=\"formule\">h = φ(W·x + b)        sortie = softmax(W'·h + b')</div><p>Les poids sont ajustés par descente de gradient (rétropropagation) pour minimiser l'entropie croisée. Réglages : couches, neurones, vitesse d'apprentissage, dropout, régularisation L2.</p>"
- },
- "reseau-neurones": {
-  "titre": "Réseau de neurones",
-  "html": "<p>Réseau de neurones : chaque couche calcule une combinaison linéaire de ses entrées puis applique une fonction d'activation non linéaire.</p><div class=\"formule\">h = φ(W·x + b)        sortie = softmax(W'·h + b')</div><p>Les poids sont ajustés par descente de gradient (rétropropagation) pour minimiser l'entropie croisée. Réglages : couches, neurones, vitesse d'apprentissage, dropout, régularisation L2.</p>"
- },
- "k-means": {
-  "titre": "K-means",
-  "html": "<p>Partitionne les lignes en k groupes : chaque ligne appartient au groupe dont le centre est le plus proche.</p><div class=\"formule\">min Σₖ Σ_{x∈Cₖ} ‖x − μₖ‖²</div><p>Algorithme : choisir k centres, affecter chaque ligne au centre le plus proche, recalculer les centres, répéter jusqu'à stabilité. Le résultat dépend de l'initialisation (DST fixe la graine). Suppose des groupes plutôt sphériques et de tailles voisines.</p>"
- },
- "cah": {
-  "titre": "CAH (classification ascendante hiérarchique)",
-  "html": "<p>Chaque ligne démarre seule dans son groupe, puis on fusionne à chaque étape les deux groupes les plus proches, jusqu'à n'en avoir plus qu'un. L'historique des fusions forme le dendrogramme ; couper à une hauteur donne k groupes.</p><h4>Critères de lien</h4><ul><li><b>Ward</b> : fusionne les groupes dont la fusion augmente le moins l'inertie intra-groupe ; groupes compacts.</li><li><b>Complet</b> : distance maximale entre deux points des groupes.</li><li><b>Moyen</b> : distance moyenne entre tous les couples.</li><li><b>Simple</b> : distance minimale ; tend à former des chaînes.</li></ul><div class=\"formule\">Ward : Δ(A, B) = ( |A|·|B| / (|A|+|B|) ) · ‖μ_A − μ_B‖²</div><p>Complexité en O(n²) mémoire : c'est pourquoi DST limite le nombre de lignes (réglable dans les Paramètres).</p>"
- },
- "acp": {
-  "titre": "ACP (analyse en composantes principales)",
-  "html": "<p>Résume plusieurs variables quantitatives corrélées par quelques axes non corrélés, qui conservent un maximum de variance.</p><div class=\"formule\">Axes = vecteurs propres de la matrice de corrélation R      inertie de l'axe k = λₖ / Σλ</div><p>Les variables sont centrées-réduites ; chaque ligne reçoit une coordonnée sur chaque axe (<i>scores</i>). Le cercle des corrélations montre quelles variables construisent chaque axe. Règle de Kaiser : garder les axes avec λ &gt; 1.</p>"
- },
- "axes-acp": {
-  "titre": "Combien d'axes garder ?",
-  "html": "<p>Trois repères : l'éboulis (couper au coude), la règle de Kaiser (λ &gt; 1 : l'axe explique plus qu'une variable seule) et le pourcentage cumulé d'inertie (souvent 70–80 %).</p><div class=\"formule\">Inertie cumulée(k) = (λ₁ + … + λₖ) / (λ₁ + … + λ_p)</div>"
- },
- "afcm": {
-  "titre": "AFCM (analyse factorielle des correspondances multiples)",
-  "html": "<p>L'équivalent de l'ACP pour les variables qualitatives : chaque modalité est un point, proche des modalités qui apparaissent ensemble.</p><div class=\"formule\">Tableau disjonctif complet  →  AFC avec distance du khi-deux</div><p>Deux modalités proches signifient souvent qu'elles sont choisies par les mêmes lignes. Les modalités rares sont éloignées du centre.</p>"
- },
- "silhouette": {
-  "titre": "Silhouette",
-  "html": "<p>Mesure la netteté d'un groupement. Pour chaque ligne i : a = distance moyenne aux lignes de son groupe, b = distance moyenne au groupe voisin le plus proche.</p><div class=\"formule\">sᵢ = ( b − a ) / max(a, b)  ∈ [−1 ; 1]</div><p>La silhouette globale est la moyenne des sᵢ. &gt; 0,5 : groupes nets ; 0,25–0,5 : structure moyenne ; &lt; 0,25 : groupes qui se chevauchent.</p>"
- },
- "coude": {
-  "titre": "Méthode du coude",
-  "html": "<p>L'inertie intra-groupe baisse toujours quand k augmente. On cherche le k après lequel le gain devient faible : le « coude » de la courbe.</p><div class=\"formule\">Inertie(k) = Σₖ Σ_{x∈Cₖ} ‖x − μₖ‖²</div>"
- },
- "eta2": {
-  "titre": "η² (eta carré)",
-  "html": "<p>Part de la variance d'une variable expliquée par l'appartenance à un groupe.</p><div class=\"formule\">η² = SC_inter / SC_total  ∈ [0 ; 1]</div><p>Repères usuels : 0,01 petit ; 0,06 moyen ; 0,14 grand effet.</p>"
- },
- "decoupage": {
-  "titre": "Découpage entraînement / validation / test",
-  "html": "<p>Les lignes sont réparties en trois jeux : l'<b>entraînement</b> ajuste le modèle, la <b>validation</b> sert à régler (arrêt, hyperparamètres), le <b>test</b> est utilisé une seule fois pour une note honnête.</p><p>Pour la classification, le tirage est <i>stratifié</i> : chaque classe garde sa proportion dans les trois jeux. La graine rend le découpage reproductible.</p>"
- },
- "surapprentissage": {
-  "titre": "Surapprentissage",
-  "html": "<p>Le modèle apprend le bruit de l'entraînement : très bon sur ces données, mauvais sur de nouvelles. Symptôme : grand écart entre score d'entraînement et de validation.</p><ul><li>Remèdes : plus de données, modèle plus simple, régularisation, arrêt précoce, validation croisée.</li></ul>"
- },
- "validation-croisee": {
-  "titre": "Validation croisée",
-  "html": "<p>On coupe les données en k plis ; chaque pli sert une fois de validation pendant que les k−1 autres entraînent. La note est la moyenne des k scores.</p><div class=\"formule\">Score_CV = (1/k) Σ score(pli j)</div><p>Plus fiable qu'un seul découpage, mais k fois plus long.</p>"
- },
- "optuna": {
-  "titre": "Optuna (recherche de réglages)",
-  "html": "<p>Optuna cherche automatiquement les meilleurs hyperparamètres en essayant des combinaisons et en se concentrant peu à peu sur les régions prometteuses (échantillonneur bayésien TPE).</p><p>Chaque essai est noté par validation croisée sur l'entraînement ; le test n'est jamais utilisé pour choisir. Tu fixes le nombre d'essais et le temps maximum dans les Paramètres.</p>"
- },
- "matrice-confusion": {
-  "titre": "Matrice de confusion",
-  "html": "<p>Tableau croisant la classe réelle (lignes) et la classe prédite (colonnes). La diagonale compte les réussites.</p><div class=\"formule\">Exactitude = Σ diagonale / n</div><p>Lis-la ligne par ligne : « parmi les vrais X, combien prédits X, combien prédits autre chose ? ». Une forte exactitude peut cacher l'échec sur une classe rare.</p>"
- },
- "precision-rappel": {
-  "titre": "Précision, rappel, F1",
-  "html": "<div class=\"formule\">Précision = VP / (VP + FP)      Rappel = VP / (VP + FN)      F1 = 2 · P · R / (P + R)</div><p>La précision répond à « quand je prédis cette classe, ai-je raison ? » ; le rappel à « parmi les vrais cas, combien en ai-je trouvés ? ». Le F1 en est la moyenne harmonique. Le F1 macro moyenne les classes à égalité : il révèle les classes rares mal prédites.</p>"
- },
- "roc": {
-  "titre": "Courbe ROC et AUC",
-  "html": "<p>La courbe ROC trace le taux de vrais positifs en fonction du taux de faux positifs quand on fait varier le seuil de décision.</p><div class=\"formule\">TVP = VP / (VP + FN)      TFP = FP / (FP + VN)</div><p>L'AUC est l'aire sous la courbe : 0,5 = hasard, 1 = parfait. Interprétation : probabilité qu'un cas positif reçoive un score plus élevé qu'un négatif.</p>"
- },
- "empilement": {
-  "titre": "Empilement (stacking)",
-  "html": "<p>Les prédictions de plusieurs modèles de base deviennent les variables d'un modèle final qui apprend à les combiner.</p><p>Pour éviter la fuite, les prédictions de base utilisées pour entraîner le modèle final sont <i>hors-plis</i> : chaque ligne est prédite par un modèle qui ne l'a pas vue.</p>"
- },
- "gigo": {
-  "titre": "GIGO : Garbage In, Garbage Out",
-  "html": "<p>« Si les données sont mauvaises, les résultats le sont aussi. » DST bloque certaines analyses tant que des colonnes ne sont pas validées (types douteux, identifiants, valeurs impossibles), car un test correct sur des données fausses donne une conclusion fausse.</p>"
- },
- "types-variables": {
-  "titre": "Types de variables",
-  "html": "<ul><li><b>Quantitative continue</b> : nombre pouvant prendre toute valeur (taille).</li><li><b>Quantitative discrète</b> : nombre entier (comptage).</li><li><b>Qualitative nominale</b> : catégories sans ordre (couleur).</li><li><b>Qualitative ordinale</b> : catégories ordonnées (Trias &lt; Jurassique &lt; Crétacé) ; DST ne devine jamais l'ordre.</li><li><b>Date</b>, <b>identifiant</b> (ignoré par les modèles), <b>texte libre</b>.</li></ul><p>Le type détermine les analyses possibles : moyenne pour une quantitative, effectifs pour une qualitative.</p>"
- },
- "tests-multiples": {
-  "titre": "Tests multiples",
-  "html": "<p>Si tu fais m tests au seuil 5 %, tu t'attends à environ 5 % de faux positifs sous H₀ ; avec 100 tests, ≈ 5 « découvertes » par pur hasard.</p><div class=\"formule\">P(au moins un faux positif) = 1 − (1 − α)^m</div><ul><li><b>Bonferroni</b> : seuil α/m, simple mais conservateur.</li><li><b>Holm</b> : version séquentielle, toujours plus puissante.</li><li><b>Benjamini-Hochberg</b> : contrôle la proportion de fausses découvertes (FDR).</li></ul>"
- },
- "test-statistique": {
-  "titre": "Choisir un test",
-  "html": "<p>DST choisit le test selon : le type des variables, le nombre de groupes, la normalité (Shapiro-Wilk) ou la taille de l'échantillon (au-delà du seuil « gros groupe », la normalité compte moins), l'égalité des variances (Levene) et les effectifs.</p><ul><li>2 groupes, normal : Student ou Welch ; sinon Mann-Whitney.</li><li>3 groupes ou plus, normal : ANOVA ; sinon Kruskal-Wallis.</li><li>2 qualitatives : khi-deux (Fisher si effectifs trop faibles) ; si les deux sont ordinales, Spearman (et tau-b de Kendall), qui respectent l'ordre.</li><li>2 quantitatives : Pearson si les deux variables sont compatibles avec une loi normale ou si l'échantillon est grand ; sinon Spearman. Les deux sont affichées.</li></ul>"
- },
- "autocorrelation": {
-  "titre": "Autocorrélation",
-  "html": "<p>Corrélation d'une série avec elle-même décalée de h pas de temps.</p><div class=\"formule\">ρ(h) = Σ (xₜ − x̄)(x_{t+h} − x̄) / Σ (xₜ − x̄)²</div><p>Un pic à h = 12 sur des données mensuelles révèle une saisonnalité annuelle. Une série dont l'autocorrélation décroît très lentement est souvent non stationnaire (tendance).</p>"
- },
- "serie-temporelle": {
-  "titre": "Série temporelle",
-  "html": "<p>Suite de valeurs ordonnées dans le temps. On la décompose en tendance (évolution lente), saisonnalité (motif répété) et résidu (le reste).</p><div class=\"formule\">xₜ = Tₜ + Sₜ + εₜ    (modèle additif)</div><p>L'ordre des lignes compte : on ne mélange jamais le temps pour séparer entraînement et test.</p>"
- },
- "lissage-exponentiel": {
-  "titre": "Lissage exponentiel",
-  "html": "<p>Prévision où les observations récentes pèsent plus que les anciennes.</p><div class=\"formule\">ŝₜ = α · xₜ + (1−α) · ŝ_{t−1}      0 &lt; α ≤ 1</div><p>α proche de 1 : réagit vite, mais suit le bruit. Holt ajoute une tendance, Holt-Winters une saisonnalité.</p>"
- },
- "graine-aleatoire": {
-  "titre": "Graine aléatoire",
-  "html": "<p>Les « tirages au hasard » d'un ordinateur sont calculés à partir d'un nombre de départ, la graine. La même graine donne exactement les mêmes tirages : un résultat est reproductible. Change-la pour vérifier que ton résultat ne dépend pas d'un tirage chanceux.</p>"
- },
- "variables": {
-  "titre": "Choisir les variables",
-  "html": "<p>Les variables explicatives sont les colonnes données au modèle pour prédire la cible. Évite : les identifiants, les copies de la cible (fuite), les colonnes presque vides.</p><p>Plus de variables ne veut pas dire meilleur modèle : chaque variable inutile ajoute du bruit.</p>"
- },
- "cible": {
-  "titre": "La cible",
-  "html": "<p>La cible (ou variable à expliquer) est la colonne que le modèle apprend à prédire. Quantitative : régression ; qualitative : classification.</p><p>Alerte « fuite » : une variable quasi identique à la cible (presque une copie, ou qui n'existe qu'après l'événement) donne un score magnifique et un modèle inutilisable.</p>"
- },
- "ordinale": {
-  "titre": "Variable ordinale",
-  "html": "<p>Variable qualitative dont les modalités ont un ordre naturel mais pas d'écart mesurable entre elles. DST te demande l'ordre : il ne le devine jamais, car un mauvais ordre fausse les modèles et les tests (Spearman, Kendall).</p>"
- },
- "preparation-donnees": {
-  "titre": "Préparation des données",
-  "html": "<ul><li>Variables quantitatives centrées-réduites (x − x̄)/s sur l'entraînement uniquement.</li><li>Qualitatives transformées en indicatrices 0/1 (<i>one-hot</i>).</li><li>Lignes incomplètes ignorées (aucune valeur inventée).</li></ul><p>Toute statistique de préparation est calculée sur l'entraînement seul, sinon des informations du test fuiraient dans le modèle.</p>"
- },
- "taille-max": {
-  "titre": "Taille maximale du fichier",
-  "html": "<p>Limite de sécurité pour éviter de saturer la mémoire de ton ordinateur. À modifier dans les Paramètres si ton fichier est plus gros.</p>"
- },
- "formats-dates": {
-  "titre": "Formats de dates",
-  "html": "<p>DST lit les dates au format JJ/MM/AAAA (usage français). 03/04/2024 est le 3 avril. Les dates ambiguës ne sont jamais interprétées à l'anglo-saxonne sans que tu le demandes.</p>"
- },
- "reglages": {
-  "titre": "Réglages d'un modèle",
-  "html": "<p>Les <i>hyperparamètres</i> ne sont pas appris par le modèle : c'est toi (ou Optuna) qui les fixes. À ne pas confondre avec les <i>paramètres</i> (poids, coefficients) que l'entraînement calcule.</p>"
- },
- "historique": {
-  "titre": "Historique d'entraînement",
-  "html": "<p>Courbes de la perte (l'erreur que le réseau minimise) sur l'entraînement et sur la validation, passage après passage. Si la perte de validation remonte alors que celle d'entraînement baisse, c'est du surapprentissage.</p>"
- },
- "comparaison-modeles": {
-  "titre": "Comparer des modèles",
-  "html": "<p>Compare-les sur le <b>même jeu de test</b> et la même cible. Un écart de 1 point peut être dû au hasard du découpage : relance avec une autre graine avant de conclure.</p>"
- },
- "avis-dst": {
-  "titre": "L'avis de DST",
-  "html": "<p>Phrases automatiques construites à partir de règles fixes appliquées à tes résultats (seuils, effectifs). Elles ne remplacent pas ton jugement : ce sont des repères pour la lecture.</p>"
- },
- "arbre-test": {
-  "titre": "Arbre de décision des tests",
-  "html": "<p>Le chemin suivi par DST pour choisir un test : type des variables → nombre de groupes → normalité → variances. Chaque branche est justifiée à l'écran.</p>"
- },
- "clé": {
-  "titre": "Clé de lecture",
-  "html": "<p>Cette aide-mémoire explique comment lire le graphique ou le tableau placé juste à côté.</p>"
- },
- "serveur-local": {
-  "titre": "Serveur local",
-  "html": "<p>Un programme (ici Python) qui tourne sur ton ordinateur et répond à ton navigateur à l'adresse 127.0.0.1:8000. Rien ne sort de ta machine : 127.0.0.1 désigne « cet ordinateur ».</p>"
- },
- "valeur-manquante": {
-  "titre": "Valeur manquante",
-  "html": "<p>Case vide. Trois mécanismes : complètement au hasard, dépendant d'autres variables, ou dépendant de la valeur manquante elle-même (le plus délicat). DST ignore les lignes incomplètes pour chaque analyse plutôt que d'inventer des valeurs, et te propose des traitements dans « Vérification et nettoyage ».</p>"
- },
- "valeur-atypique": {
-  "titre": "Valeur atypique",
-  "html": "<p>Valeur très éloignée des autres. Règle de Tukey : atypique si en dehors de [Q1 − 1,5·EIQ ; Q3 + 1,5·EIQ].</p><div class=\"formule\">EIQ = Q3 − Q1</div><p>Atypique ne veut pas dire fausse : vérifie avant de supprimer (erreur de saisie, ou cas réel rare ?).</p>"
- },
- "quartile": {
-  "titre": "Quartiles",
-  "html": "<p>Q1, Q2 (médiane), Q3 coupent les données ordonnées en quatre parts de 25 %. La boîte à moustaches les représente.</p>"
- },
- "ecart-interquartile": {
-  "titre": "Écart interquartile",
-  "html": "<p>EIQ = Q3 − Q1 : largeur de la zone qui contient les 50 % de valeurs centrales. Mesure de dispersion robuste aux valeurs extrêmes.</p>"
- },
- "lemme": {
-  "titre": "Lemme (lemmatisation)",
-  "html": "<p>Forme « du dictionnaire » d'un mot : « mangeons », « mangeait » et « mangé » ont pour lemme « manger ». Compter les lemmes plutôt que les formes évite de séparer des mots de la même famille.</p><p>DST laisse spaCy trouver les lemmes ; le petit modèle se trompe parfois sur les mots rares ou les noms propres.</p>"
- },
- "nature-mots": {
-  "titre": "Nature des mots (étiquetage grammatical)",
-  "html": "<p>Chaque mot reçoit une étiquette : nom, verbe, adjectif, adverbe, pronom, déterminant… (on dit « part-of-speech tagging » ou POS). C'est un modèle statistique, appris sur des textes annotés à la main, qui devine l'étiquette d'après le contexte.</p><ul><li>« Le chat <b>dort</b> » : verbe ; « Les <b>dorts</b> » : nom, si le contexte l'impose.</li><li>Un modèle fait quelques erreurs : lis les résultats comme des tendances, pas comme des vérités.</li></ul>"
- },
- "taux-diviseur": {
-  "titre": "Pour 1 000 mots",
-  "html": "<p>Un texte de 500 mots contient mécaniquement moins de virgules qu'un texte de 5 000 mots. Pour comparer, on ramène chaque comptage à une même longueur :</p><div class=\"formule\">taux = (nombre d'occurrences ÷ nombre de mots) × diviseur</div><p>Le diviseur n'est qu'une échelle de lecture (100, 1 000, 10 000…) : il ne change ni le classement des textes ni les tests. Choisis celui qui donne des nombres faciles à lire.</p>"
- },
- "richesse-vocabulaire": {
-  "titre": "Richesse du vocabulaire (TTR, MATTR, Guiraud)",
-  "html": "<p>Le TTR (type-token ratio) divise le nombre de mots différents par le nombre de mots. Problème : il baisse mécaniquement quand le texte s'allonge, car les mots se répètent.</p><div class=\"formule\">TTR = types ÷ occurrences      Guiraud = types ÷ √occurrences</div><p>Le MATTR calcule le TTR sur des fenêtres de N mots qui glissent, puis en fait la moyenne : il ne dépend presque plus de la longueur. C'est le plus fiable pour comparer des textes de longueurs différentes.</p>"
- },
- "hapax": {
-  "titre": "Hapax",
-  "html": "<p>Mot qui n'apparaît qu'une seule fois dans le texte (ou le corpus). Une grande part d'hapax signale un vocabulaire varié… ou un texte court.</p>"
- },
- "zipf": {
-  "titre": "Loi de Zipf",
-  "html": "<p>Dans presque tous les textes, la fréquence d'un mot est inversement proportionnelle à son rang : le mot n°2 revient deux fois moins que le n°1, le n°3 trois fois moins, etc.</p><div class=\"formule\">fréquence(r) ≈ C / r      soit      log f = log C − 1 · log r</div><p>En échelle logarithmique, les mots s'alignent donc sur une droite de pente proche de −1. Un écart marqué peut venir d'un corpus très court ou très spécialisé.</p>"
- },
- "log-odds": {
-  "titre": "Mots typiques d'un groupe (log-odds)",
-  "html": "<p>Pour savoir si un mot est caractéristique d'un groupe, DST compare sa fréquence dans le groupe et dans les autres, sur une échelle logarithmique (rapport de cotes, ou « log-odds »), avec un lissage qui évite de s'emballer sur les mots rares.</p><div class=\"formule\">z = [ log-odds(groupe) − log-odds(reste) ] / écart-type</div><p>Plus z est grand, plus le mot est typique. Ce n'est pas un test : c'est un classement, pour repérer des pistes.</p>"
- },
- "taille-effet-epsilon": {
-  "titre": "Taille d'effet (ε²)",
-  "html": "<p>Un test dit si une différence est <i>détectable</i> ; la taille d'effet dit si elle est <i>importante</i>. Avec beaucoup de textes, une différence minuscule devient « significative ».</p><div class=\"formule\">ε² = (H − k + 1) / (n − k)   (H : statistique de Kruskal-Wallis, k groupes, n textes)</div><p>Repères usuels : moins de 0,01 négligeable ; jusqu'à 0,08 faible ; jusqu'à 0,26 moyen ; au-delà fort. Elle indique la part approximative de la variation des rangs qu'explique l'appartenance au groupe.</p>"
- },
- "benjamini-hochberg": {
-  "titre": "Correction de Benjamini-Hochberg",
-  "html": "<p>DST compare des dizaines de mesures : à 5 % de risque par test, quelques-unes paraîtront « significatives » par pur hasard. La correction ajuste les p-values pour contrôler la part de fausses découvertes parmi celles qu'on retient (le FDR).</p><p>Dans le tableau, on lit donc la p-value <i>ajustée</i>.</p>"
- },
- "irregularite-phrases": {
-  "titre": "Irrégularité des phrases (burstiness)",
-  "html": "<p>Compare la dispersion σ et la moyenne μ des longueurs de phrases :</p><div class=\"formule\">B = (σ − μ) / (σ + μ)</div><p>B proche de −1 : phrases toutes de même longueur (rythme monotone). B proche de 0 : longueurs au hasard. B proche de +1 : alternance de très courtes et de très longues. L'écriture humaine est en général plus irrégulière que du texte produit mécaniquement, mais ce n'est qu'un indice parmi d'autres.</p>"
- },
- "lisibilite": {
-  "titre": "Lisibilité (LIX, Kandel-Moles, Flesch)",
-  "html": "<p>Des formules estiment la difficulté d'un texte à partir de la longueur des phrases et des mots.</p><div class=\"formule\">LIX = mots/phrase + 100 × (mots de 7 lettres et plus ÷ mots)</div><div class=\"formule\">Kandel-Moles (français) = 207 − 1,015 × mots/phrase − 73,6 × syllabes/mot</div><p>Ce sont des ordres de grandeur : elles ignorent le sens, le vocabulaire technique et la mise en page. Les syllabes sont ici estimées automatiquement.</p>"
- },
- "densite-lexicale": {
-  "titre": "Densité lexicale",
-  "html": "<p>Part des mots « pleins » (noms, verbes, adjectifs, adverbes) parmi tous les mots. Les mots « outils » (le, de, que, à…) portent la grammaire mais peu de sens. Un texte dense en dit beaucoup en peu de mots (écrit scientifique ou juridique) ; un texte oral l'est moins.</p>"
- },
- "mots-vides": {
-  "titre": "Mots vides (mots-outils)",
-  "html": "<p>Petits mots très fréquents et très grammaticaux (le, de, et, que…). On les retire pour chercher les mots frais d'un texte, mais on les garde pour étudier le style : la façon dont quelqu'un les emploie est un indice discret de son écriture.</p>"
- },
- "spacy": {
-  "titre": "spaCy",
-  "html": "<p>Bibliothèque Python qui <i>lit</i> un texte comme un linguiste : elle le découpe en phrases et en mots (<i>tokens</i>), donne à chaque mot sa nature grammaticale et son lemme, et repère les noms de personnes, de lieux, d'organisations.</p><p>Elle s'appuie sur un <i>modèle de langue</i> (un fichier appris sur de très gros corpus), propre à chaque langue. Sans le modèle, spaCy ne sait pas lire : c'est pourquoi DST demande d'installer à la fois la bibliothèque et le modèle.</p><h4>Pièges</h4><ul><li>Les petits modèles (« sm ») sont rapides mais se trompent parfois : une nature de mot est un indice, pas une vérité.</li><li>Un modèle français ne sait pas lire de l'anglais, et inversement.</li></ul>"
- },
- "modele-de-langue": {
-  "titre": "Modèle de langue (spaCy)",
-  "html": "<p>Fichier de connaissances linguistiques appris par un algorithme sur des millions de phrases annotées. Il sert à deviner, pour chaque mot d'une phrase, sa nature (nom, verbe…), son lemme et son rôle.</p><p>DST utilise les petits modèles <code>fr_core_news_sm</code> et <code>en_core_web_sm</code> (quelques dizaines de Mo, installés une fois).</p>"
- },
- "corpus": {
-  "titre": "Corpus",
-  "html": "<p>Ensemble de textes étudiés ensemble. Dans DST, le corpus est la colonne de texte choisie : <i>une ligne = un texte</i>.</p><p>Les mesures « du corpus » (mots les plus fréquents, loi de Zipf, mots typiques d'un groupe) agrègent tous les textes ; les mesures « par texte » donnent une valeur à chaque ligne.</p>"
- },
- "token": {
-  "titre": "Token (mot, ponctuation)",
-  "html": "<p>Unité de base issue du découpage d'un texte : un mot, un nombre, un signe de ponctuation. « aujourd'hui » ou « peut-être » sont découpés selon les règles de la langue, pas au hasard des espaces.</p><div class=\"formule\">nombre de mots = nombre de tokens − tokens de ponctuation</div>"
- },
- "entites-nommees": {
-  "titre": "Entités nommées",
-  "html": "<p>Noms propres reconnus automatiquement : personnes, lieux, organisations, dates… Leur part dans un texte renseigne sur son style (récit, article, avis).</p><p>La reconnaissance est statistique : elle rate des noms rares et en invente parfois. Tu peux la désactiver dans la page Analyse de texte.</p>"
- },
- "udpipe": {
-  "titre": "udpipe (R)",
-  "html": "<p>Package R équivalent de spaCy : il découpe, étiquette et lemmatise un texte à partir d'un modèle téléchargé (<code>udpipe_download_model</code>). Le code R exporté par DST l'utilise pour reproduire les mesures de nature grammaticale.</p><p>Les résultats peuvent différer légèrement de spaCy : ce ne sont pas les mêmes modèles.</p>"
- },
- "svm": {
-  "titre": "SVM (machine à vecteurs de support)",
-  "html": "<p>Cherche la frontière qui sépare les classes avec la <i>marge</i> la plus large possible : seuls les points proches de la frontière (les « vecteurs de support ») la déterminent.</p><div class=\"formule\">minimiser  ½‖w‖² + C · Σ ξᵢ      avec   yᵢ (w·xᵢ + b) ≥ 1 − ξᵢ</div><p>Le paramètre C règle la tolérance aux erreurs : grand C = frontière stricte (risque de surapprentissage), petit C = frontière souple. Le <i>noyau</i> permet des frontières courbes. Les variables doivent être centrées-réduites : DST le fait.</p>"
- },
- "noyau": {
-  "titre": "Noyau (SVM)",
-  "html": "<p>Fonction qui mesure la ressemblance entre deux lignes et permet à un SVM de tracer une frontière courbe sans recalculer de nouvelles variables.</p><ul><li><b>Linéaire</b> : frontière droite ; rapide, lisible.</li><li><b>RBF (gaussien)</b> : K(x, x') = exp(−γ‖x − x'‖²) ; frontières souples, γ règle la « portée » de chaque point.</li><li><b>Polynomial</b> : interactions entre variables jusqu'au degré choisi.</li></ul>"
- },
- "dendrogramme": {
-  "titre": "Dendrogramme",
-  "html": "<p>Arbre qui montre l'ordre dans lequel la classification ascendante hiérarchique (CAH) fusionne les lignes : au départ chaque ligne est seule, puis les groupes les plus proches se rejoignent.</p><p>La hauteur d'une branche est la distance (ou la perte d'inertie) de la fusion. <i>On coupe l'arbre</i> là où il y a un grand saut : le nombre de branches coupées est le nombre de groupes.</p>"
- },
- "lien-ward": {
-  "titre": "Lien de Ward",
-  "html": "<p>Règle de la CAH : à chaque étape on fusionne les deux groupes dont l'union <i>augmente le moins</i> l'inertie intra-groupe. Il donne des groupes compacts et de tailles équilibrées.</p><div class=\"formule\">Δ(A, B) = ( nA · nB / (nA + nB) ) · ‖gA − gB‖²</div><p>gA et gB sont les centres de gravité des groupes. Autres liens possibles : simple, complet, moyen.</p>"
- },
- "architecture": {
-  "titre": "Architecture (empilement de modèles)",
-  "html": "<p>Assemblage où plusieurs modèles « de base » font chacun une prédiction, puis un modèle final les combine. Chaque base apporte un point de vue différent (arbre, linéaire, voisins…).</p><p>Pour éviter la fuite d'information, le modèle final est entraîné sur les <i>prédictions hors-plis</i> des bases (voir « Empilement » et « Prédictions hors-plis »).</p>"
- },
- "hors-plis": {
-  "titre": "Prédictions hors-plis",
-  "html": "<p>Prédiction faite pour chaque ligne par un modèle qui ne l'a <b>jamais vue</b> à l'entraînement : en validation croisée, chaque ligne est prédite par le modèle entraîné sur les autres plis.</p><p>Ces prédictions « honnêtes » servent à entraîner le modèle final d'une architecture sans fuite de données.</p>"
- },
- "r-markdown": {
-  "titre": "R Markdown",
-  "html": "<p>Document qui mêle du texte, des blocs de code R et leurs résultats : en l'exécutant (« Knit »), R produit un rapport HTML ou PDF reproductible.</p><p>Le code exporté par DST est un R Markdown : chaque analyse est un bloc (<code>```{r}</code>) précédé d'un titre et, selon ton réglage, d'une description. <i>Il n'a pas été exécuté dans R par DST</i> : relis-le et teste-le.</p>"
- },
- "centrer-reduire": {
-  "titre": "Centrer et réduire (standardiser)",
-  "html": "<p><b>Centrer</b> une variable, c'est lui retirer sa moyenne : elle est ensuite centrée sur 0. <b>Réduire</b>, c'est diviser par son écart-type : sa dispersion vaut alors 1. Les deux ensemble donnent un <i>score z</i> : « de combien d'écarts-types cette valeur s'éloigne-t-elle de la moyenne ? ».</p><div class=\"formule\">z = (x − moyenne) / écart-type</div><p>Pourquoi ? Pour comparer des variables qui n'ont pas la même unité (des kilos et des mètres), et parce que beaucoup de méthodes (ACP, Ridge, Lasso, K-means, SVM, KNN) sont sensibles aux unités : sans réduction, la variable aux plus grands nombres domine.</p><h4>Pièges</h4><ul><li>Les valeurs ne sont plus dans leur unité d'origine : un « 1,2 » signifie 1,2 écart-type au-dessus de la moyenne.</li><li>L'écart-type utilisé est celui de l'échantillon (n − 1), comme <code>scale()</code> en R.</li><li>Si on découpe en entraînement et test, la moyenne et l'écart-type doivent venir de l'entraînement seul, sinon des informations du test passent dans le modèle.</li></ul>"
- },
- "changement-echelle": {
-  "titre": "Changer d'échelle ou d'unité",
-  "html": "<p>Une conversion linéaire remplace chaque valeur x par <b>a × x + b</b>. Passer de mètres en centimètres : a = 100, b = 0. De grammes en kilos : a = 0,001. De °C en kelvins : a = 1, b = 273,15.</p><div class=\"formule\">x' = a · x + b</div><p>Une conversion linéaire ne change pas la forme de la distribution, ni les corrélations : seules les valeurs et les unités changent. Penser à renommer la colonne si l'unité y figure (« longueur_m » devient « longueur_cm »).</p>"
- },
- "git": {
-  "titre": "Git et GitHub",
-  "html": "<p><b>Git</b> est un logiciel qui garde l'historique des versions d'un dossier. <b>GitHub</b> est un site qui héberge ces dossiers (des « dépôts ») pour les partager.</p><p>DST s'en sert seulement pour se <i>mettre à jour</i> : « git pull » récupère les nouveautés publiées sur GitHub sans toucher à tes projets.</p>"
- },
- "latitude-longitude": {
-  "titre": "Latitude et longitude",
-  "html": "<p>Deux angles qui repèrent un point à la surface de la Terre : la <b>latitude</b> (de −90° au pôle Sud à 90° au pôle Nord, 0° à l'équateur) et la <b>longitude</b> (de −180° à 180°, 0° au méridien de Greenwich, positive vers l'est). On les écrit en degrés décimaux : 48,85 et 2,35 pour Paris, pas « 48°51′ ».</p><div class=\"formule\">x = (longitude − λ₀) · cos(φ₀)      y = latitude − φ₀</div><p>La carte de DST utilise cette projection simple : un degré de longitude est raccourci par cos(φ₀), où φ₀ est la latitude du centre de la vue, car les méridiens se rapprochent vers les pôles. Elle convient pour voir où sont les points ; pour mesurer des distances ou des surfaces avec précision, il faut un vrai outil de cartographie (QGIS). Les lignes sans coordonnée, hors de ces plages ou exactement à (0 ; 0) sont écartées : (0 ; 0) est presque toujours une valeur manquante remplie par un zéro.</p><p>La couleur d'une variable numérique sur la carte suit sept classes à effectifs voisins (quantiles) ; une variable qualitative a une couleur par modalité, les plus rares étant regroupées en « Autres ».</p><p>Le <b>pays</b> et le <b>continent</b> d'un point se calculent en regardant dans quel contour de pays il tombe (test du point dans un polygone). Un point en mer à moins de 2° (environ 200 km) d'une côte est rattaché au pays le plus proche ; plus loin, il n'a pas de pays.</p>"
- }
+  "p-value": {
+    "titre": "p-value",
+    "html": "<h4>Définition</h4><p>La p-value est la probabilité, <i>si l'hypothèse nulle H₀ est vraie</i>, d'observer un résultat au moins aussi extrême que celui de ton échantillon. Ce n'est <b>pas</b> la probabilité que H₀ soit vraie.</p><div class=\"formule\">p = P( T ≥ t_obs | H₀ )  (test unilatéral) ; p = P( |T| ≥ |t_obs| | H₀ )  (bilatéral)</div><h4>Comment la lire</h4><ul><li>p &lt; α (souvent 0,05) : on rejette H₀, l'écart est dit <i>statistiquement significatif</i>.</li><li>p ≥ α : on ne rejette pas H₀. Ce n'est pas une preuve que H₀ est vraie : le test manque peut-être de puissance.</li><li>Avec beaucoup de lignes, une différence minuscule devient significative : regarde aussi la taille d'effet (η², V de Cramér, d de Cohen).</li></ul><h4>Pièges</h4><ul><li>Multiplier les tests augmente le risque de faux positifs (voir « Tests multiples »).</li><li>Un seuil de 0,05 est une convention, pas une loi.</li></ul>"
+  },
+  "hypothese-nulle": {
+    "titre": "Hypothèse nulle (H₀)",
+    "html": "<p>H₀ est l'hypothèse de « rien de particulier » : pas de différence entre groupes, pas de lien entre variables, coefficient nul. Un test mesure à quel point tes données sont surprenantes <i>si H₀ était vraie</i>.</p><div class=\"formule\">H₀ : μ₁ = μ₂      contre      H₁ : μ₁ ≠ μ₂</div><p>Le vocabulaire est asymétrique : on « rejette H₀ » ou on « ne la rejette pas », on ne la « prouve » jamais.</p>"
+  },
+  "moyenne": {
+    "titre": "Moyenne",
+    "html": "<p>Somme des valeurs divisée par leur nombre. Elle est sensible aux valeurs extrêmes.</p><div class=\"formule\">x̄ = (1/n) · Σ xᵢ</div><p>Propriété : Σ (xᵢ − x̄) = 0. La moyenne est le point d'équilibre des données ; c'est aussi la valeur qui minimise Σ (xᵢ − a)².</p><p>Si la distribution est très asymétrique ou contient des valeurs atypiques, préfère la médiane.</p>"
+  },
+  "mediane": {
+    "titre": "Médiane",
+    "html": "<p>Valeur qui coupe les données ordonnées en deux moitiés égales : 50 % des lignes en dessous, 50 % au-dessus. Pour n pair, c'est la moyenne des deux valeurs centrales.</p><p>Elle est <b>robuste</b> : une valeur extrême ne la déplace presque pas. Moyenne ≫ médiane signale une distribution étirée vers la droite.</p>"
+  },
+  "variance": {
+    "titre": "Variance",
+    "html": "<p>Somme des carrés des écarts à la moyenne divisée par n−1 : elle mesure la dispersion. Son unité est le carré de celle de la variable, d'où l'écart-type.</p><div class=\"formule\">s² = (1/(n−1)) · Σ (xᵢ − x̄)²</div><p>Le diviseur n−1 (correction de Bessel) rend l'estimateur sans biais de la variance de la population : une fois la moyenne estimée, il ne reste que n−1 écarts indépendants (<i>degrés de liberté</i>).</p>"
+  },
+  "ecart-type": {
+    "titre": "Écart-type",
+    "html": "<p>Racine carrée de la variance, dans la même unité que la variable. Si la distribution est proche d'une loi normale, environ 68 % des valeurs sont à moins d'un écart-type de la moyenne, 95 % à moins de deux.</p><div class=\"formule\">s = √[ (1/(n−1)) · Σ (xᵢ − x̄)² ]</div><p>Centrer-réduire une variable, c'est calculer z = (x − x̄) / s : la nouvelle variable a pour moyenne 0 et écart-type 1. DST le fait avant l'ACP, K-means, la CAH et les réseaux.</p>"
+  },
+  "loi-normale": {
+    "titre": "Loi normale",
+    "html": "<p>Loi en cloche symétrique, définie par sa moyenne μ et son écart-type σ.</p><div class=\"formule\">f(x) = 1 / (σ√(2π)) · exp( −(x−μ)² / (2σ²) )</div><p>Beaucoup de tests (Student, ANOVA, Pearson) supposent la normalité des données ou des résidus. Avec un grand échantillon, le théorème central limite rend la moyenne approximativement normale même si les données ne le sont pas.</p>"
+  },
+  "shapiro-wilk": {
+    "titre": "Test de Shapiro-Wilk",
+    "html": "<p>Teste H₀ : « l'échantillon vient d'une loi normale ». Il compare les valeurs ordonnées à celles attendues sous la loi normale.</p><div class=\"formule\">W = ( Σ aᵢ x₍ᵢ₎ )² / Σ (xᵢ − x̄)²</div><p>W proche de 1 : cohérent avec la normalité. p &lt; 0,05 : on rejette la normalité. Attention : avec plusieurs milliers de lignes, il rejette pour des écarts sans importance pratique ; regarde aussi l'histogramme.</p>"
+  },
+  "student": {
+    "titre": "Test t de Student",
+    "html": "<p>Compare les moyennes de deux groupes (ou une moyenne à une valeur) sous hypothèses de normalité et de variances égales.</p><div class=\"formule\">t = (x̄₁ − x̄₂) / ( s_p · √(1/n₁ + 1/n₂) )    avec    s_p² = [ (n₁−1)s₁² + (n₂−1)s₂² ] / (n₁+n₂−2)</div><p>Degrés de liberté : n₁ + n₂ − 2. Si les variances diffèrent, DST utilise le test de Welch.</p>"
+  },
+  "welch": {
+    "titre": "Test de Welch",
+    "html": "<p>Variante du test t qui n'exige pas des variances égales.</p><div class=\"formule\">t = (x̄₁ − x̄₂) / √( s₁²/n₁ + s₂²/n₂ )</div><div class=\"formule\">ddl ≈ ( s₁²/n₁ + s₂²/n₂ )² / [ (s₁²/n₁)²/(n₁−1) + (s₂²/n₂)²/(n₂−1) ]  (Welch-Satterthwaite)</div><p>Il est presque aussi puissant que Student quand les variances sont égales : c'est un bon choix par défaut.</p>"
+  },
+  "anova": {
+    "titre": "ANOVA à un facteur",
+    "html": "<p>Compare les moyennes de k groupes (k ≥ 3) en comparant la variance <i>entre</i> les groupes à la variance <i>dans</i> les groupes.</p><div class=\"formule\">F = [ SC_inter / (k−1) ] / [ SC_intra / (n−k) ]</div><div class=\"formule\">SC_inter = Σ nⱼ (x̄ⱼ − x̄)²      SC_intra = Σ Σ (xᵢⱼ − x̄ⱼ)²      η² = SC_inter / SC_total</div><p>F grand ⇒ les groupes diffèrent plus qu'attendu par hasard. Hypothèses : normalité dans chaque groupe, variances égales (test de Levene). Si l'ANOVA est significative, un test post-hoc (Tukey) dit <i>quels</i> groupes diffèrent.</p>"
+  },
+  "kruskal-wallis": {
+    "titre": "Test de Kruskal-Wallis",
+    "html": "<p>Teste H₀ : « les groupes ont la même distribution ». Il remplace les valeurs par leurs rangs, ce qui le rend robuste aux valeurs extrêmes et aux distributions asymétriques, fréquentes pour des mesures de texte.</p><div class=\"formule\">H = 12 / (n(n+1)) · Σ nᵢ · (r̄ᵢ − (n+1)/2)²</div><p>Avec deux groupes, il équivaut au test de Mann-Whitney.</p>"
+  },
+  "mann-whitney": {
+    "titre": "Test de Mann-Whitney",
+    "html": "<p>Compare deux groupes indépendants sans supposer la normalité : il teste si une valeur tirée au hasard dans un groupe tend à être plus grande que dans l'autre.</p><div class=\"formule\">U₁ = R₁ − n₁(n₁+1)/2</div><p>U varie de 0 à n₁·n₂ ; U/(n₁n₂) est la probabilité qu'une valeur du groupe 1 dépasse une valeur du groupe 2.</p>"
+  },
+  "wilcoxon": {
+    "titre": "Test de Wilcoxon (signé)",
+    "html": "<p>Version appariée : compare deux mesures sur les mêmes individus (avant/après) en classant les différences en valeur absolue puis en sommant les rangs des différences positives.</p><div class=\"formule\">W = Σ rang(|dᵢ|) · 1[dᵢ > 0]</div>"
+  },
+  "khi-deux": {
+    "titre": "Test du khi-deux d'indépendance",
+    "html": "<p>Teste H₀ : « deux variables qualitatives sont indépendantes ». On compare les effectifs observés O aux effectifs attendus E si elles l'étaient.</p><div class=\"formule\">E_ij = (total ligne i × total colonne j) / n</div><div class=\"formule\">χ² = Σ (O_ij − E_ij)² / E_ij        ddl = (L−1)(C−1)</div><p>Condition d'usage : effectifs attendus ≥ 5 dans (presque) toutes les cases ; sinon DST propose le test exact de Fisher quand c'est possible. La force du lien se mesure par le V de Cramér :</p><div class=\"formule\">V = √( χ² / ( n · min(L−1, C−1) ) )  ∈ [0 ; 1]</div>"
+  },
+  "khi2": {
+    "titre": "Test du khi-deux",
+    "html": "<p>Teste H₀ : « deux variables qualitatives sont indépendantes ». On compare les effectifs observés O aux effectifs attendus E si elles l'étaient.</p><div class=\"formule\">E_ij = (total ligne i × total colonne j) / n</div><div class=\"formule\">χ² = Σ (O_ij − E_ij)² / E_ij        ddl = (L−1)(C−1)</div><p>Condition d'usage : effectifs attendus ≥ 5 dans (presque) toutes les cases ; sinon DST propose le test exact de Fisher quand c'est possible. La force du lien se mesure par le V de Cramér :</p><div class=\"formule\">V = √( χ² / ( n · min(L−1, C−1) ) )  ∈ [0 ; 1]</div>"
+  },
+  "fisher": {
+    "titre": "Test exact de Fisher",
+    "html": "<p>Pour un tableau 2×2, calcule la probabilité exacte (loi hypergéométrique) d'obtenir ce tableau, ou un plus extrême, avec les mêmes marges. Valable même avec de petits effectifs.</p><div class=\"formule\">P = [ (a+b)! (c+d)! (a+c)! (b+d)! ] / [ n! a! b! c! d! ]</div>"
+  },
+  "levene": {
+    "titre": "Test de Levene",
+    "html": "<p>Teste H₀ : « les variances de tous les groupes sont égales » (homoscédasticité). Il applique une ANOVA aux écarts absolus à la médiane (ou à la moyenne) de chaque groupe.</p><div class=\"formule\">zᵢⱼ = | xᵢⱼ − médiane(groupe j) |</div><p>Peu sensible à la non-normalité, contrairement à Bartlett.</p>"
+  },
+  "bartlett": {
+    "titre": "Test de Bartlett",
+    "html": "<p>Teste l'égalité de variances entre groupes. Plus puissant que Levene si les données sont réellement normales, mais très sensible à l'écart à la normalité.</p>"
+  },
+  "tukey": {
+    "titre": "Test de Tukey (HSD)",
+    "html": "<p>Test post-hoc après une ANOVA : compare toutes les paires de groupes en contrôlant le risque global de faux positif.</p><div class=\"formule\">q = | x̄ᵢ − x̄ⱼ | / √( CM_intra / 2 · (1/nᵢ + 1/nⱼ) )</div><p>q est comparé à la loi de l'étendue studentisée. Les p-values affichées sont déjà ajustées.</p>"
+  },
+  "pearson": {
+    "titre": "Corrélation de Pearson",
+    "html": "<p>Mesure la force du lien <b>linéaire</b> entre deux variables quantitatives.</p><div class=\"formule\">r = Σ (xᵢ − x̄)(yᵢ − ȳ) / √[ Σ (xᵢ − x̄)² · Σ (yᵢ − ȳ)² ]  ∈ [−1 ; 1]</div><ul><li>r = ±1 : droite parfaite ; r = 0 : pas de lien linéaire (un lien courbe est possible).</li><li>r² est la part de variance de y expliquée par x.</li><li>Sensible aux valeurs extrêmes. Une corrélation n'est pas une causalité.</li></ul>"
+  },
+  "spearman": {
+    "titre": "Corrélation de Spearman",
+    "html": "<p>C'est la corrélation de Pearson calculée sur les <b>rangs</b>. Elle détecte tout lien monotone (croissant ou décroissant), pas seulement linéaire, et résiste aux valeurs extrêmes.</p><div class=\"formule\">ρ = 1 − 6 Σ dᵢ² / ( n(n²−1) )   (sans ex æquo ; dᵢ = écart de rang)</div>"
+  },
+  "kendall": {
+    "titre": "Tau de Kendall",
+    "html": "<p>Compare les paires de lignes : concordantes (x et y varient dans le même sens) ou discordantes.</p><div class=\"formule\">τ = (C − D) / ( n(n−1)/2 )</div><p>Plus lent mais plus robuste que Spearman avec de petits échantillons et beaucoup d'ex æquo.</p>"
+  },
+  "correlation": {
+    "titre": "Corrélation",
+    "html": "<p>Une corrélation résume en un nombre le lien entre deux variables. DST utilise Pearson (linéaire), Spearman ou Kendall (monotone, sur les rangs).</p><p>Toujours regarder le nuage de points : deux jeux très différents peuvent avoir le même r (quartet d'Anscombe). Corrélation ≠ causalité : une troisième variable peut expliquer les deux.</p>"
+  },
+  "kmo": {
+    "titre": "Indice KMO",
+    "html": "<p>Kaiser-Meyer-Olkin : mesure si les variables ont assez de variance commune pour qu'une ACP soit utile.</p><div class=\"formule\">KMO = Σ r²ᵢⱼ / ( Σ r²ᵢⱼ + Σ a²ᵢⱼ )     (a = corrélations partielles)</div><p>&lt; 0,5 : ACP peu pertinente ; 0,7–0,8 : bon ; &gt; 0,9 : excellent.</p>"
+  },
+  "vif": {
+    "titre": "VIF (facteur d'inflation de la variance)",
+    "html": "<p>Mesure la redondance d'une variable avec les autres.</p><div class=\"formule\">VIFⱼ = 1 / (1 − R²ⱼ)</div><p>R²ⱼ est le R² de la régression de la variable j sur toutes les autres. VIF &gt; 5 (ou 10) : forte colinéarité, les coefficients d'une régression deviennent instables.</p>"
+  },
+  "regression-lineaire": {
+    "titre": "Régression linéaire",
+    "html": "<p>Modélise une variable numérique y comme combinaison linéaire des variables x.</p><div class=\"formule\">y = β₀ + β₁x₁ + … + β_p x_p + ε</div><div class=\"formule\">β̂ = (XᵀX)⁻¹ Xᵀy      (moindres carrés : minimise Σ (yᵢ − ŷᵢ)²)</div><h4>Indicateurs</h4><div class=\"formule\">R² = 1 − Σ(yᵢ − ŷᵢ)² / Σ(yᵢ − ȳ)²        RMSE = √[ (1/n) Σ (yᵢ − ŷᵢ)² ]        MAE = (1/n) Σ |yᵢ − ŷᵢ|</div><p>Évalue toujours sur des lignes non vues à l'entraînement (jeu de test) : un R² d'entraînement flatteur peut cacher du surapprentissage.</p>"
+  },
+  "ridge": {
+    "titre": "Régression Ridge",
+    "html": "<p>Régression linéaire avec pénalité L2 : elle réduit les coefficients et stabilise le modèle quand les variables sont corrélées.</p><div class=\"formule\">min Σ (yᵢ − ŷᵢ)² + α Σ βⱼ²</div><p>α = 0 redonne les moindres carrés ; α grand écrase les coefficients vers 0 sans jamais les annuler. Les variables sont centrées-réduites avant.</p>"
+  },
+  "lasso": {
+    "titre": "Régression Lasso",
+    "html": "<p>Pénalité L1 : certains coefficients deviennent exactement 0, ce qui sélectionne des variables.</p><div class=\"formule\">min (1/2n) Σ (yᵢ − ŷᵢ)² + α Σ |βⱼ|</div><p>Utile quand beaucoup de variables sont inutiles. Si deux variables sont très corrélées, le Lasso en garde souvent une seule, de façon un peu arbitraire.</p>"
+  },
+  "regression-logistique": {
+    "titre": "Régression logistique",
+    "html": "<p>Modèle de classification : il estime la probabilité d'une classe par une fonction en S appliquée à une combinaison linéaire.</p><div class=\"formule\">P(y = 1 | x) = 1 / ( 1 + exp( −(β₀ + β₁x₁ + … + β_p x_p) ) )</div><p>Les coefficients sont estimés par maximum de vraisemblance (minimisation de l'entropie croisée) avec une pénalité L2 contrôlée par C (petit C = plus de régularisation). Pour plus de deux classes : version multinomiale (softmax).</p>"
+  },
+  "cart": {
+    "titre": "CART (arbre de décision)",
+    "html": "<p>Un arbre pose des questions « variable ≤ seuil ? » qui découpent les données en zones de plus en plus pures. À chaque nœud, CART choisit le découpage qui réduit le plus l'impureté de Gini.</p><div class=\"formule\">Gini = 1 − Σ pₖ²        (pₖ = proportion de la classe k dans le nœud)</div><p>Très lisible, mais sans limite de profondeur il apprend le bruit (surapprentissage). Réglages : profondeur maximale, lignes minimum par feuille.</p>"
+  },
+  "foret-aleatoire": {
+    "titre": "Forêt aléatoire",
+    "html": "<p>Plusieurs centaines d'arbres entraînés chacun sur un tirage avec remise des lignes (<i>bootstrap</i>) et sur un sous-ensemble aléatoire de variables à chaque nœud ; la prédiction est le vote (moyenne des probabilités).</p><p>Réduit la variance d'un arbre seul : en moyenne, les erreurs indépendantes s'annulent. Peu sensible au réglage ; moins lisible qu'un arbre.</p>"
+  },
+  "boosting": {
+    "titre": "Boosting",
+    "html": "<p>Arbres construits l'un après l'autre : chacun corrige les erreurs du précédent.</p><div class=\"formule\">F_m(x) = F_{m−1}(x) + η · h_m(x)</div><p>h_m est un petit arbre ajusté sur le gradient de la perte ; η est la vitesse d'apprentissage. Très performant, mais plus sujet au surapprentissage si trop d'étapes et η trop grand.</p>"
+  },
+  "naive-bayes": {
+    "titre": "Naive Bayes",
+    "html": "<p>Applique le théorème de Bayes en supposant les variables indépendantes entre elles à classe fixée.</p><div class=\"formule\">P(c | x) ∝ P(c) · Π P(xⱼ | c)</div><p>Ici, chaque P(xⱼ | c) est une loi normale (variante gaussienne). Rapide et robuste sur de petits jeux, mais l'hypothèse d'indépendance est rarement vraie.</p>"
+  },
+  "knn": {
+    "titre": "KNN (k plus proches voisins)",
+    "html": "<p>Pour classer une ligne, on cherche les k lignes les plus proches et on prend la classe majoritaire.</p><div class=\"formule\">d(x, x') = √[ Σ (xⱼ − x'ⱼ)² ]   (variables centrées-réduites)</div><p>k petit : frontière irrégulière (variance forte) ; k grand : frontière lisse (biais fort). Aucun entraînement, mais prédiction lente sur de gros jeux.</p>"
+  },
+  "svml": {
+    "titre": "SVM linéaire",
+    "html": "<p>Cherche l'hyperplan qui sépare les classes avec la <b>marge</b> la plus large possible.</p><div class=\"formule\">min ½‖w‖² + C Σ ξᵢ      sous   yᵢ (w·xᵢ + b) ≥ 1 − ξᵢ</div><p>Les ξᵢ tolèrent quelques erreurs ; C règle le compromis : petit C = marge large, plus d'erreurs tolérées ; grand C = peu d'erreurs, risque de surapprentissage. Seuls les <i>vecteurs de support</i> (points proches de la frontière) définissent le modèle.</p>"
+  },
+  "svmr": {
+    "titre": "SVM radial (noyau gaussien)",
+    "html": "<p>Même principe que le SVM linéaire, mais les points sont comparés par un noyau qui permet des frontières courbes.</p><div class=\"formule\">K(x, x') = exp( −γ ‖x − x'‖² )</div><p>γ (gamma) règle la portée d'un point : petit γ = frontière lisse ; grand γ = frontière qui épouse chaque point (surapprentissage). Il faut régler C et γ ensemble : Optuna s'en charge.</p>"
+  },
+  "mlp": {
+    "titre": "MLP (perceptron multicouche)",
+    "html": "<p>Réseau de neurones : chaque couche calcule une combinaison linéaire de ses entrées puis applique une fonction d'activation non linéaire.</p><div class=\"formule\">h = φ(W·x + b)        sortie = softmax(W'·h + b')</div><p>Les poids sont ajustés par descente de gradient (rétropropagation) pour minimiser l'entropie croisée. Réglages : couches, neurones, vitesse d'apprentissage, dropout, régularisation L2.</p>"
+  },
+  "reseau-neurones": {
+    "titre": "Réseau de neurones",
+    "html": "<p>Réseau de neurones : chaque couche calcule une combinaison linéaire de ses entrées puis applique une fonction d'activation non linéaire.</p><div class=\"formule\">h = φ(W·x + b)        sortie = softmax(W'·h + b')</div><p>Les poids sont ajustés par descente de gradient (rétropropagation) pour minimiser l'entropie croisée. Réglages : couches, neurones, vitesse d'apprentissage, dropout, régularisation L2.</p>"
+  },
+  "k-means": {
+    "titre": "K-means",
+    "html": "<p>Partitionne les lignes en k groupes : chaque ligne appartient au groupe dont le centre est le plus proche.</p><div class=\"formule\">min Σₖ Σ_{x∈Cₖ} ‖x − μₖ‖²</div><p>Algorithme : choisir k centres, affecter chaque ligne au centre le plus proche, recalculer les centres, répéter jusqu'à stabilité. Le résultat dépend de l'initialisation (DST fixe la graine). Suppose des groupes plutôt sphériques et de tailles voisines.</p>"
+  },
+  "cah": {
+    "titre": "CAH (classification ascendante hiérarchique)",
+    "html": "<p>Chaque ligne démarre seule dans son groupe, puis on fusionne à chaque étape les deux groupes les plus proches, jusqu'à n'en avoir plus qu'un. L'historique des fusions forme le dendrogramme ; couper à une hauteur donne k groupes.</p><h4>Critères de lien</h4><ul><li><b>Ward</b> : fusionne les groupes dont la fusion augmente le moins l'inertie intra-groupe ; groupes compacts.</li><li><b>Complet</b> : distance maximale entre deux points des groupes.</li><li><b>Moyen</b> : distance moyenne entre tous les couples.</li><li><b>Simple</b> : distance minimale ; tend à former des chaînes.</li></ul><div class=\"formule\">Ward : Δ(A, B) = ( |A|·|B| / (|A|+|B|) ) · ‖μ_A − μ_B‖²</div><p>Complexité en O(n²) mémoire : c'est pourquoi DST limite le nombre de lignes (réglable dans les Paramètres).</p>"
+  },
+  "acp": {
+    "titre": "ACP (analyse en composantes principales)",
+    "html": "<p>Résume plusieurs variables quantitatives corrélées par quelques axes non corrélés, qui conservent un maximum de variance.</p><div class=\"formule\">Axes = vecteurs propres de la matrice de corrélation R      inertie de l'axe k = λₖ / Σλ</div><p>Les variables sont centrées-réduites ; chaque ligne reçoit une coordonnée sur chaque axe (<i>scores</i>). Le cercle des corrélations montre quelles variables construisent chaque axe. Règle de Kaiser : garder les axes avec λ &gt; 1.</p>"
+  },
+  "axes-acp": {
+    "titre": "Combien d'axes garder ?",
+    "html": "<p>Trois repères : l'éboulis (couper au coude), la règle de Kaiser (λ &gt; 1 : l'axe explique plus qu'une variable seule) et le pourcentage cumulé d'inertie (souvent 70–80 %).</p><div class=\"formule\">Inertie cumulée(k) = (λ₁ + … + λₖ) / (λ₁ + … + λ_p)</div>"
+  },
+  "afcm": {
+    "titre": "AFCM (analyse factorielle des correspondances multiples)",
+    "html": "<p>L'équivalent de l'ACP pour les variables qualitatives : chaque modalité est un point, proche des modalités qui apparaissent ensemble.</p><div class=\"formule\">Tableau disjonctif complet  →  AFC avec distance du khi-deux</div><p>Deux modalités proches signifient souvent qu'elles sont choisies par les mêmes lignes. Les modalités rares sont éloignées du centre.</p>"
+  },
+  "silhouette": {
+    "titre": "Silhouette",
+    "html": "<p>Mesure la netteté d'un groupement. Pour chaque ligne i : a = distance moyenne aux lignes de son groupe, b = distance moyenne au groupe voisin le plus proche.</p><div class=\"formule\">sᵢ = ( b − a ) / max(a, b)  ∈ [−1 ; 1]</div><p>La silhouette globale est la moyenne des sᵢ. &gt; 0,5 : groupes nets ; 0,25–0,5 : structure moyenne ; &lt; 0,25 : groupes qui se chevauchent.</p>"
+  },
+  "coude": {
+    "titre": "Méthode du coude",
+    "html": "<p>L'inertie intra-groupe baisse toujours quand k augmente. On cherche le k après lequel le gain devient faible : le « coude » de la courbe.</p><div class=\"formule\">Inertie(k) = Σₖ Σ_{x∈Cₖ} ‖x − μₖ‖²</div>"
+  },
+  "eta2": {
+    "titre": "η² (eta carré)",
+    "html": "<p>Part de la variance d'une variable expliquée par l'appartenance à un groupe.</p><div class=\"formule\">η² = SC_inter / SC_total  ∈ [0 ; 1]</div><p>Repères usuels : 0,01 petit ; 0,06 moyen ; 0,14 grand effet.</p>"
+  },
+  "decoupage": {
+    "titre": "Découpage entraînement / validation / test",
+    "html": "<p>Les lignes sont réparties en trois jeux : l'<b>entraînement</b> ajuste le modèle, la <b>validation</b> sert à régler (arrêt, hyperparamètres), le <b>test</b> est utilisé une seule fois pour une note honnête.</p><p>Pour la classification, le tirage est <i>stratifié</i> : chaque classe garde sa proportion dans les trois jeux. La graine rend le découpage reproductible.</p>"
+  },
+  "surapprentissage": {
+    "titre": "Surapprentissage",
+    "html": "<p>Le modèle apprend le bruit de l'entraînement : très bon sur ces données, mauvais sur de nouvelles. Symptôme : grand écart entre score d'entraînement et de validation.</p><ul><li>Remèdes : plus de données, modèle plus simple, régularisation, arrêt précoce, validation croisée.</li></ul>"
+  },
+  "validation-croisee": {
+    "titre": "Validation croisée",
+    "html": "<p>On coupe les données en k plis ; chaque pli sert une fois de validation pendant que les k−1 autres entraînent. La note est la moyenne des k scores.</p><div class=\"formule\">Score_CV = (1/k) Σ score(pli j)</div><p>Plus fiable qu'un seul découpage, mais k fois plus long.</p>"
+  },
+  "optuna": {
+    "titre": "Optuna (recherche de réglages)",
+    "html": "<p>Optuna cherche automatiquement les meilleurs hyperparamètres en essayant des combinaisons et en se concentrant peu à peu sur les régions prometteuses (échantillonneur bayésien TPE).</p><p>Chaque essai est noté par validation croisée sur l'entraînement ; le test n'est jamais utilisé pour choisir. Tu fixes le nombre d'essais et le temps maximum dans les Paramètres.</p>"
+  },
+  "matrice-confusion": {
+    "titre": "Matrice de confusion",
+    "html": "<p>Tableau croisant la classe réelle (lignes) et la classe prédite (colonnes). La diagonale compte les réussites.</p><div class=\"formule\">Exactitude = Σ diagonale / n</div><p>Lis-la ligne par ligne : « parmi les vrais X, combien prédits X, combien prédits autre chose ? ». Une forte exactitude peut cacher l'échec sur une classe rare.</p>"
+  },
+  "precision-rappel": {
+    "titre": "Précision, rappel, F1",
+    "html": "<div class=\"formule\">Précision = VP / (VP + FP)      Rappel = VP / (VP + FN)      F1 = 2 · P · R / (P + R)</div><p>La précision répond à « quand je prédis cette classe, ai-je raison ? » ; le rappel à « parmi les vrais cas, combien en ai-je trouvés ? ». Le F1 en est la moyenne harmonique. Le F1 macro moyenne les classes à égalité : il révèle les classes rares mal prédites.</p>"
+  },
+  "roc": {
+    "titre": "Courbe ROC et AUC",
+    "html": "<p>La courbe ROC trace le taux de vrais positifs en fonction du taux de faux positifs quand on fait varier le seuil de décision.</p><div class=\"formule\">TVP = VP / (VP + FN)      TFP = FP / (FP + VN)</div><p>L'AUC est l'aire sous la courbe : 0,5 = hasard, 1 = parfait. Interprétation : probabilité qu'un cas positif reçoive un score plus élevé qu'un négatif.</p>"
+  },
+  "empilement": {
+    "titre": "Empilement (stacking)",
+    "html": "<p>Les prédictions de plusieurs modèles de base deviennent les variables d'un modèle final qui apprend à les combiner.</p><p>Pour éviter la fuite, les prédictions de base utilisées pour entraîner le modèle final sont <i>hors-plis</i> : chaque ligne est prédite par un modèle qui ne l'a pas vue.</p>"
+  },
+  "gigo": {
+    "titre": "GIGO : Garbage In, Garbage Out",
+    "html": "<p>« Si les données sont mauvaises, les résultats le sont aussi. » DST bloque certaines analyses tant que des colonnes ne sont pas validées (types douteux, identifiants, valeurs impossibles), car un test correct sur des données fausses donne une conclusion fausse.</p>"
+  },
+  "types-variables": {
+    "titre": "Types de variables",
+    "html": "<ul><li><b>Quantitative continue</b> : nombre pouvant prendre toute valeur (taille).</li><li><b>Quantitative discrète</b> : nombre entier (comptage).</li><li><b>Qualitative nominale</b> : catégories sans ordre (couleur).</li><li><b>Qualitative ordinale</b> : catégories ordonnées (Trias &lt; Jurassique &lt; Crétacé) ; DST ne devine jamais l'ordre.</li><li><b>Date</b>, <b>identifiant</b> (ignoré par les modèles), <b>texte libre</b>.</li></ul><p>Le type détermine les analyses possibles : moyenne pour une quantitative, effectifs pour une qualitative.</p>"
+  },
+  "tests-multiples": {
+    "titre": "Tests multiples",
+    "html": "<p>Si tu fais m tests au seuil 5 %, tu t'attends à environ 5 % de faux positifs sous H₀ ; avec 100 tests, ≈ 5 « découvertes » par pur hasard.</p><div class=\"formule\">P(au moins un faux positif) = 1 − (1 − α)^m</div><ul><li><b>Bonferroni</b> : seuil α/m, simple mais conservateur.</li><li><b>Holm</b> : version séquentielle, toujours plus puissante.</li><li><b>Benjamini-Hochberg</b> : contrôle la proportion de fausses découvertes (FDR).</li></ul>"
+  },
+  "test-statistique": {
+    "titre": "Choisir un test",
+    "html": "<p>DST choisit le test selon : le type des variables, le nombre de groupes, la normalité (Shapiro-Wilk) ou la taille de l'échantillon (au-delà du seuil « gros groupe », la normalité compte moins), l'égalité des variances (Levene) et les effectifs.</p><ul><li>2 groupes, normal : Student ou Welch ; sinon Mann-Whitney.</li><li>3 groupes ou plus, normal : ANOVA ; sinon Kruskal-Wallis.</li><li>2 qualitatives : khi-deux (Fisher si effectifs trop faibles) ; si les deux sont ordinales, Spearman (et tau-b de Kendall), qui respectent l'ordre.</li><li>2 quantitatives : Pearson si les deux variables sont compatibles avec une loi normale ou si l'échantillon est grand ; sinon Spearman. Les deux sont affichées.</li></ul>"
+  },
+  "autocorrelation": {
+    "titre": "Autocorrélation",
+    "html": "<p>Corrélation d'une série avec elle-même décalée de h pas de temps.</p><div class=\"formule\">ρ(h) = Σ (xₜ − x̄)(x_{t+h} − x̄) / Σ (xₜ − x̄)²</div><p>Un pic à h = 12 sur des données mensuelles révèle une saisonnalité annuelle. Une série dont l'autocorrélation décroît très lentement est souvent non stationnaire (tendance).</p>"
+  },
+  "serie-temporelle": {
+    "titre": "Série temporelle",
+    "html": "<p>Suite de valeurs ordonnées dans le temps. On la décompose en tendance (évolution lente), saisonnalité (motif répété) et résidu (le reste).</p><div class=\"formule\">xₜ = Tₜ + Sₜ + εₜ    (modèle additif)</div><p>L'ordre des lignes compte : on ne mélange jamais le temps pour séparer entraînement et test.</p>"
+  },
+  "lissage-exponentiel": {
+    "titre": "Lissage exponentiel",
+    "html": "<p>Prévision où les observations récentes pèsent plus que les anciennes.</p><div class=\"formule\">ŝₜ = α · xₜ + (1−α) · ŝ_{t−1}      0 &lt; α ≤ 1</div><p>α proche de 1 : réagit vite, mais suit le bruit. Holt ajoute une tendance, Holt-Winters une saisonnalité.</p>"
+  },
+  "graine-aleatoire": {
+    "titre": "Graine aléatoire",
+    "html": "<p>Les « tirages au hasard » d'un ordinateur sont calculés à partir d'un nombre de départ, la graine. La même graine donne exactement les mêmes tirages : un résultat est reproductible. Change-la pour vérifier que ton résultat ne dépend pas d'un tirage chanceux.</p>"
+  },
+  "variables": {
+    "titre": "Choisir les variables",
+    "html": "<p>Les variables explicatives sont les colonnes données au modèle pour prédire la cible. Évite : les identifiants, les copies de la cible (fuite), les colonnes presque vides.</p><p>Plus de variables ne veut pas dire meilleur modèle : chaque variable inutile ajoute du bruit.</p>"
+  },
+  "cible": {
+    "titre": "La cible",
+    "html": "<p>La cible (ou variable à expliquer) est la colonne que le modèle apprend à prédire. Quantitative : régression ; qualitative : classification.</p><p>Alerte « fuite » : une variable quasi identique à la cible (presque une copie, ou qui n'existe qu'après l'événement) donne un score magnifique et un modèle inutilisable.</p>"
+  },
+  "ordinale": {
+    "titre": "Variable ordinale",
+    "html": "<p>Variable qualitative dont les modalités ont un ordre naturel mais pas d'écart mesurable entre elles. DST te demande l'ordre : il ne le devine jamais, car un mauvais ordre fausse les modèles et les tests (Spearman, Kendall).</p>"
+  },
+  "preparation-donnees": {
+    "titre": "Préparation des données",
+    "html": "<ul><li>Variables quantitatives centrées-réduites (x − x̄)/s sur l'entraînement uniquement.</li><li>Qualitatives transformées en indicatrices 0/1 (<i>one-hot</i>).</li><li>Lignes incomplètes ignorées (aucune valeur inventée).</li></ul><p>Toute statistique de préparation est calculée sur l'entraînement seul, sinon des informations du test fuiraient dans le modèle.</p>"
+  },
+  "taille-max": {
+    "titre": "Taille maximale du fichier",
+    "html": "<p>Limite de sécurité pour éviter de saturer la mémoire de ton ordinateur. À modifier dans les Paramètres si ton fichier est plus gros.</p>"
+  },
+  "formats-dates": {
+    "titre": "Formats de dates",
+    "html": "<p>DST lit les dates au format JJ/MM/AAAA (usage français). 03/04/2024 est le 3 avril. Les dates ambiguës ne sont jamais interprétées à l'anglo-saxonne sans que tu le demandes.</p>"
+  },
+  "reglages": {
+    "titre": "Réglages d'un modèle",
+    "html": "<p>Les <i>hyperparamètres</i> ne sont pas appris par le modèle : c'est toi (ou Optuna) qui les fixes. À ne pas confondre avec les <i>paramètres</i> (poids, coefficients) que l'entraînement calcule.</p>"
+  },
+  "historique": {
+    "titre": "Historique d'entraînement",
+    "html": "<p>Courbes de la perte (l'erreur que le réseau minimise) sur l'entraînement et sur la validation, passage après passage. Si la perte de validation remonte alors que celle d'entraînement baisse, c'est du surapprentissage.</p>"
+  },
+  "comparaison-modeles": {
+    "titre": "Comparer des modèles",
+    "html": "<p>Compare-les sur le <b>même jeu de test</b> et la même cible. Un écart de 1 point peut être dû au hasard du découpage : relance avec une autre graine avant de conclure.</p>"
+  },
+  "avis-dst": {
+    "titre": "L'avis de DST",
+    "html": "<p>Phrases automatiques construites à partir de règles fixes appliquées à tes résultats (seuils, effectifs). Elles ne remplacent pas ton jugement : ce sont des repères pour la lecture.</p>"
+  },
+  "arbre-test": {
+    "titre": "Arbre de décision des tests",
+    "html": "<p>Le chemin suivi par DST pour choisir un test : type des variables → nombre de groupes → normalité → variances. Chaque branche est justifiée à l'écran.</p>"
+  },
+  "clé": {
+    "titre": "Clé de lecture",
+    "html": "<p>Cette aide-mémoire explique comment lire le graphique ou le tableau placé juste à côté.</p>"
+  },
+  "serveur-local": {
+    "titre": "Serveur local",
+    "html": "<p>Un programme (ici Python) qui tourne sur ton ordinateur et répond à ton navigateur à l'adresse 127.0.0.1:8000. Rien ne sort de ta machine : 127.0.0.1 désigne « cet ordinateur ».</p>"
+  },
+  "valeur-manquante": {
+    "titre": "Valeur manquante",
+    "html": "<p>Case vide. Trois mécanismes : complètement au hasard, dépendant d'autres variables, ou dépendant de la valeur manquante elle-même (le plus délicat). DST ignore les lignes incomplètes pour chaque analyse plutôt que d'inventer des valeurs, et te propose des traitements dans « Vérification et nettoyage ».</p>"
+  },
+  "valeur-atypique": {
+    "titre": "Valeur atypique",
+    "html": "<p>Valeur très éloignée des autres. Règle de Tukey : atypique si en dehors de [Q1 − 1,5·EIQ ; Q3 + 1,5·EIQ].</p><div class=\"formule\">EIQ = Q3 − Q1</div><p>Atypique ne veut pas dire fausse : vérifie avant de supprimer (erreur de saisie, ou cas réel rare ?).</p>"
+  },
+  "quartile": {
+    "titre": "Quartiles",
+    "html": "<p>Q1, Q2 (médiane), Q3 coupent les données ordonnées en quatre parts de 25 %. La boîte à moustaches les représente.</p>"
+  },
+  "ecart-interquartile": {
+    "titre": "Écart interquartile",
+    "html": "<p>EIQ = Q3 − Q1 : largeur de la zone qui contient les 50 % de valeurs centrales. Mesure de dispersion robuste aux valeurs extrêmes.</p>"
+  },
+  "lemme": {
+    "titre": "Lemme (lemmatisation)",
+    "html": "<p>Forme « du dictionnaire » d'un mot : « mangeons », « mangeait » et « mangé » ont pour lemme « manger ». Compter les lemmes plutôt que les formes évite de séparer des mots de la même famille.</p><p>DST laisse spaCy trouver les lemmes ; le petit modèle se trompe parfois sur les mots rares ou les noms propres.</p>"
+  },
+  "nature-mots": {
+    "titre": "Nature des mots (étiquetage grammatical)",
+    "html": "<p>Chaque mot reçoit une étiquette : nom, verbe, adjectif, adverbe, pronom, déterminant… (on dit « part-of-speech tagging » ou POS). C'est un modèle statistique, appris sur des textes annotés à la main, qui devine l'étiquette d'après le contexte.</p><ul><li>« Le chat <b>dort</b> » : verbe ; « Les <b>dorts</b> » : nom, si le contexte l'impose.</li><li>Un modèle fait quelques erreurs : lis les résultats comme des tendances, pas comme des vérités.</li></ul>"
+  },
+  "taux-diviseur": {
+    "titre": "Pour 1 000 mots",
+    "html": "<p>Un texte de 500 mots contient mécaniquement moins de virgules qu'un texte de 5 000 mots. Pour comparer, on ramène chaque comptage à une même longueur :</p><div class=\"formule\">taux = (nombre d'occurrences ÷ nombre de mots) × diviseur</div><p>Le diviseur n'est qu'une échelle de lecture (100, 1 000, 10 000…) : il ne change ni le classement des textes ni les tests. Choisis celui qui donne des nombres faciles à lire.</p>"
+  },
+  "richesse-vocabulaire": {
+    "titre": "Richesse du vocabulaire (TTR, MATTR, Guiraud)",
+    "html": "<p>Le TTR (type-token ratio) divise le nombre de mots différents par le nombre de mots. Problème : il baisse mécaniquement quand le texte s'allonge, car les mots se répètent.</p><div class=\"formule\">TTR = types ÷ occurrences      Guiraud = types ÷ √occurrences</div><p>Le MATTR calcule le TTR sur des fenêtres de N mots qui glissent, puis en fait la moyenne : il ne dépend presque plus de la longueur. C'est le plus fiable pour comparer des textes de longueurs différentes.</p>"
+  },
+  "hapax": {
+    "titre": "Hapax",
+    "html": "<p>Mot qui n'apparaît qu'une seule fois dans le texte (ou le corpus). Une grande part d'hapax signale un vocabulaire varié… ou un texte court.</p>"
+  },
+  "zipf": {
+    "titre": "Loi de Zipf",
+    "html": "<p>Dans presque tous les textes, la fréquence d'un mot est inversement proportionnelle à son rang : le mot n°2 revient deux fois moins que le n°1, le n°3 trois fois moins, etc.</p><div class=\"formule\">fréquence(r) ≈ C / r      soit      log f = log C − 1 · log r</div><p>En échelle logarithmique, les mots s'alignent donc sur une droite de pente proche de −1. Un écart marqué peut venir d'un corpus très court ou très spécialisé.</p>"
+  },
+  "log-odds": {
+    "titre": "Mots typiques d'un groupe (log-odds)",
+    "html": "<p>Pour savoir si un mot est caractéristique d'un groupe, DST compare sa fréquence dans le groupe et dans les autres, sur une échelle logarithmique (rapport de cotes, ou « log-odds »), avec un lissage qui évite de s'emballer sur les mots rares.</p><div class=\"formule\">z = [ log-odds(groupe) − log-odds(reste) ] / écart-type</div><p>Plus z est grand, plus le mot est typique. Ce n'est pas un test : c'est un classement, pour repérer des pistes.</p>"
+  },
+  "taille-effet-epsilon": {
+    "titre": "Taille d'effet (ε²)",
+    "html": "<p>Un test dit si une différence est <i>détectable</i> ; la taille d'effet dit si elle est <i>importante</i>. Avec beaucoup de textes, une différence minuscule devient « significative ».</p><div class=\"formule\">ε² = (H − k + 1) / (n − k)   (H : statistique de Kruskal-Wallis, k groupes, n textes)</div><p>Repères usuels : moins de 0,01 négligeable ; jusqu'à 0,08 faible ; jusqu'à 0,26 moyen ; au-delà fort. Elle indique la part approximative de la variation des rangs qu'explique l'appartenance au groupe.</p>"
+  },
+  "benjamini-hochberg": {
+    "titre": "Correction de Benjamini-Hochberg",
+    "html": "<p>DST compare des dizaines de mesures : à 5 % de risque par test, quelques-unes paraîtront « significatives » par pur hasard. La correction ajuste les p-values pour contrôler la part de fausses découvertes parmi celles qu'on retient (le FDR).</p><p>Dans le tableau, on lit donc la p-value <i>ajustée</i>.</p>"
+  },
+  "irregularite-phrases": {
+    "titre": "Irrégularité des phrases (burstiness)",
+    "html": "<p>Compare la dispersion σ et la moyenne μ des longueurs de phrases :</p><div class=\"formule\">B = (σ − μ) / (σ + μ)</div><p>B proche de −1 : phrases toutes de même longueur (rythme monotone). B proche de 0 : longueurs au hasard. B proche de +1 : alternance de très courtes et de très longues. L'écriture humaine est en général plus irrégulière que du texte produit mécaniquement, mais ce n'est qu'un indice parmi d'autres.</p>"
+  },
+  "lisibilite": {
+    "titre": "Lisibilité (LIX, Kandel-Moles, Flesch)",
+    "html": "<p>Des formules estiment la difficulté d'un texte à partir de la longueur des phrases et des mots.</p><div class=\"formule\">LIX = mots/phrase + 100 × (mots de 7 lettres et plus ÷ mots)</div><div class=\"formule\">Kandel-Moles (français) = 207 − 1,015 × mots/phrase − 73,6 × syllabes/mot</div><p>Ce sont des ordres de grandeur : elles ignorent le sens, le vocabulaire technique et la mise en page. Les syllabes sont ici estimées automatiquement.</p>"
+  },
+  "densite-lexicale": {
+    "titre": "Densité lexicale",
+    "html": "<p>Part des mots « pleins » (noms, verbes, adjectifs, adverbes) parmi tous les mots. Les mots « outils » (le, de, que, à…) portent la grammaire mais peu de sens. Un texte dense en dit beaucoup en peu de mots (écrit scientifique ou juridique) ; un texte oral l'est moins.</p>"
+  },
+  "mots-vides": {
+    "titre": "Mots vides (mots-outils)",
+    "html": "<p>Petits mots très fréquents et très grammaticaux (le, de, et, que…). On les retire pour chercher les mots frais d'un texte, mais on les garde pour étudier le style : la façon dont quelqu'un les emploie est un indice discret de son écriture.</p>"
+  },
+  "spacy": {
+    "titre": "spaCy",
+    "html": "<p>Bibliothèque Python qui <i>lit</i> un texte comme un linguiste : elle le découpe en phrases et en mots (<i>tokens</i>), donne à chaque mot sa nature grammaticale et son lemme, et repère les noms de personnes, de lieux, d'organisations.</p><p>Elle s'appuie sur un <i>modèle de langue</i> (un fichier appris sur de très gros corpus), propre à chaque langue. Sans le modèle, spaCy ne sait pas lire : c'est pourquoi DST demande d'installer à la fois la bibliothèque et le modèle.</p><h4>Pièges</h4><ul><li>Les petits modèles (« sm ») sont rapides mais se trompent parfois : une nature de mot est un indice, pas une vérité.</li><li>Un modèle français ne sait pas lire de l'anglais, et inversement.</li></ul>"
+  },
+  "modele-de-langue": {
+    "titre": "Modèle de langue (spaCy)",
+    "html": "<p>Fichier de connaissances linguistiques appris par un algorithme sur des millions de phrases annotées. Il sert à deviner, pour chaque mot d'une phrase, sa nature (nom, verbe…), son lemme et son rôle.</p><p>DST utilise les petits modèles <code>fr_core_news_sm</code> et <code>en_core_web_sm</code> (quelques dizaines de Mo, installés une fois).</p>"
+  },
+  "corpus": {
+    "titre": "Corpus",
+    "html": "<p>Ensemble de textes étudiés ensemble. Dans DST, le corpus est la colonne de texte choisie : <i>une ligne = un texte</i>.</p><p>Les mesures « du corpus » (mots les plus fréquents, loi de Zipf, mots typiques d'un groupe) agrègent tous les textes ; les mesures « par texte » donnent une valeur à chaque ligne.</p>"
+  },
+  "token": {
+    "titre": "Token (mot, ponctuation)",
+    "html": "<p>Unité de base issue du découpage d'un texte : un mot, un nombre, un signe de ponctuation. « aujourd'hui » ou « peut-être » sont découpés selon les règles de la langue, pas au hasard des espaces.</p><div class=\"formule\">nombre de mots = nombre de tokens − tokens de ponctuation</div>"
+  },
+  "entites-nommees": {
+    "titre": "Entités nommées",
+    "html": "<p>Noms propres reconnus automatiquement : personnes, lieux, organisations, dates… Leur part dans un texte renseigne sur son style (récit, article, avis).</p><p>La reconnaissance est statistique : elle rate des noms rares et en invente parfois. Tu peux la désactiver dans la page Analyse de texte.</p>"
+  },
+  "udpipe": {
+    "titre": "udpipe (R)",
+    "html": "<p>Package R équivalent de spaCy : il découpe, étiquette et lemmatise un texte à partir d'un modèle téléchargé (<code>udpipe_download_model</code>). Le code R exporté par DST l'utilise pour reproduire les mesures de nature grammaticale.</p><p>Les résultats peuvent différer légèrement de spaCy : ce ne sont pas les mêmes modèles.</p>"
+  },
+  "svm": {
+    "titre": "SVM (machine à vecteurs de support)",
+    "html": "<p>Cherche la frontière qui sépare les classes avec la <i>marge</i> la plus large possible : seuls les points proches de la frontière (les « vecteurs de support ») la déterminent.</p><div class=\"formule\">minimiser  ½‖w‖² + C · Σ ξᵢ      avec   yᵢ (w·xᵢ + b) ≥ 1 − ξᵢ</div><p>Le paramètre C règle la tolérance aux erreurs : grand C = frontière stricte (risque de surapprentissage), petit C = frontière souple. Le <i>noyau</i> permet des frontières courbes. Les variables doivent être centrées-réduites : DST le fait.</p>"
+  },
+  "noyau": {
+    "titre": "Noyau (SVM)",
+    "html": "<p>Fonction qui mesure la ressemblance entre deux lignes et permet à un SVM de tracer une frontière courbe sans recalculer de nouvelles variables.</p><ul><li><b>Linéaire</b> : frontière droite ; rapide, lisible.</li><li><b>RBF (gaussien)</b> : K(x, x') = exp(−γ‖x − x'‖²) ; frontières souples, γ règle la « portée » de chaque point.</li><li><b>Polynomial</b> : interactions entre variables jusqu'au degré choisi.</li></ul>"
+  },
+  "dendrogramme": {
+    "titre": "Dendrogramme",
+    "html": "<p>Arbre qui montre l'ordre dans lequel la classification ascendante hiérarchique (CAH) fusionne les lignes : au départ chaque ligne est seule, puis les groupes les plus proches se rejoignent.</p><p>La hauteur d'une branche est la distance (ou la perte d'inertie) de la fusion. <i>On coupe l'arbre</i> là où il y a un grand saut : le nombre de branches coupées est le nombre de groupes.</p>"
+  },
+  "lien-ward": {
+    "titre": "Lien de Ward",
+    "html": "<p>Règle de la CAH : à chaque étape on fusionne les deux groupes dont l'union <i>augmente le moins</i> l'inertie intra-groupe. Il donne des groupes compacts et de tailles équilibrées.</p><div class=\"formule\">Δ(A, B) = ( nA · nB / (nA + nB) ) · ‖gA − gB‖²</div><p>gA et gB sont les centres de gravité des groupes. Autres liens possibles : simple, complet, moyen.</p>"
+  },
+  "architecture": {
+    "titre": "Architecture (empilement de modèles)",
+    "html": "<p>Assemblage où plusieurs modèles « de base » font chacun une prédiction, puis un modèle final les combine. Chaque base apporte un point de vue différent (arbre, linéaire, voisins…).</p><p>Pour éviter la fuite d'information, le modèle final est entraîné sur les <i>prédictions hors-plis</i> des bases (voir « Empilement » et « Prédictions hors-plis »).</p>"
+  },
+  "hors-plis": {
+    "titre": "Prédictions hors-plis",
+    "html": "<p>Prédiction faite pour chaque ligne par un modèle qui ne l'a <b>jamais vue</b> à l'entraînement : en validation croisée, chaque ligne est prédite par le modèle entraîné sur les autres plis.</p><p>Ces prédictions « honnêtes » servent à entraîner le modèle final d'une architecture sans fuite de données.</p>"
+  },
+  "r-markdown": {
+    "titre": "R Markdown",
+    "html": "<p>Document qui mêle du texte, des blocs de code R et leurs résultats : en l'exécutant (« Knit »), R produit un rapport HTML ou PDF reproductible.</p><p>Le code exporté par DST est un R Markdown : chaque analyse est un bloc (<code>```{r}</code>) précédé d'un titre et, selon ton réglage, d'une description. <i>Il n'a pas été exécuté dans R par DST</i> : relis-le et teste-le.</p>"
+  },
+  "centrer-reduire": {
+    "titre": "Centrer et réduire (standardiser)",
+    "html": "<p><b>Centrer</b> une variable, c'est lui retirer sa moyenne : elle est ensuite centrée sur 0. <b>Réduire</b>, c'est diviser par son écart-type : sa dispersion vaut alors 1. Les deux ensemble donnent un <i>score z</i> : « de combien d'écarts-types cette valeur s'éloigne-t-elle de la moyenne ? ».</p><div class=\"formule\">z = (x − moyenne) / écart-type</div><p>Pourquoi ? Pour comparer des variables qui n'ont pas la même unité (des kilos et des mètres), et parce que beaucoup de méthodes (ACP, Ridge, Lasso, K-means, SVM, KNN) sont sensibles aux unités : sans réduction, la variable aux plus grands nombres domine.</p><h4>Pièges</h4><ul><li>Les valeurs ne sont plus dans leur unité d'origine : un « 1,2 » signifie 1,2 écart-type au-dessus de la moyenne.</li><li>L'écart-type utilisé est celui de l'échantillon (n − 1), comme <code>scale()</code> en R.</li><li>Si on découpe en entraînement et test, la moyenne et l'écart-type doivent venir de l'entraînement seul, sinon des informations du test passent dans le modèle.</li></ul>"
+  },
+  "changement-echelle": {
+    "titre": "Changer d'échelle ou d'unité",
+    "html": "<p>Une conversion linéaire remplace chaque valeur x par <b>a × x + b</b>. Passer de mètres en centimètres : a = 100, b = 0. De grammes en kilos : a = 0,001. De °C en kelvins : a = 1, b = 273,15.</p><div class=\"formule\">x' = a · x + b</div><p>Une conversion linéaire ne change pas la forme de la distribution, ni les corrélations : seules les valeurs et les unités changent. Penser à renommer la colonne si l'unité y figure (« longueur_m » devient « longueur_cm »).</p>"
+  },
+  "git": {
+    "titre": "Git et GitHub",
+    "html": "<p><b>Git</b> est un logiciel qui garde l'historique des versions d'un dossier. <b>GitHub</b> est un site qui héberge ces dossiers (des « dépôts ») pour les partager.</p><p>DST s'en sert seulement pour se <i>mettre à jour</i> : « git pull » récupère les nouveautés publiées sur GitHub sans toucher à tes projets.</p>"
+  },
+  "latitude-longitude": {
+    "titre": "Latitude et longitude",
+    "html": "<p>Deux angles qui repèrent un point à la surface de la Terre : la <b>latitude</b> (de −90° au pôle Sud à 90° au pôle Nord, 0° à l'équateur) et la <b>longitude</b> (de −180° à 180°, 0° au méridien de Greenwich, positive vers l'est). On les écrit en degrés décimaux : 48,85 et 2,35 pour Paris, pas « 48°51′ ».</p><div class=\"formule\">x = (longitude − λ₀) · cos(φ₀)      y = latitude − φ₀</div><p>La carte de DST utilise cette projection simple : un degré de longitude est raccourci par cos(φ₀), où φ₀ est la latitude du centre de la vue, car les méridiens se rapprochent vers les pôles. Elle convient pour voir où sont les points ; pour mesurer des distances ou des surfaces avec précision, il faut un vrai outil de cartographie (QGIS). Les lignes sans coordonnée, hors de ces plages ou exactement à (0 ; 0) sont écartées : (0 ; 0) est presque toujours une valeur manquante remplie par un zéro.</p><p>La couleur d'une variable numérique sur la carte suit sept classes à effectifs voisins (quantiles) ; une variable qualitative a une couleur par modalité, les plus rares étant regroupées en « Autres ».</p><p>Le <b>pays</b> et le <b>continent</b> d'un point se calculent en regardant dans quel contour de pays il tombe (test du point dans un polygone). Un point en mer à moins de 2° (environ 200 km) d'une côte est rattaché au pays le plus proche ; plus loin, il n'a pas de pays.</p>"
+  },
+  "daltonisme": {
+    "titre": "Dyschromatopsie (daltonisme, confusion des couleurs…)",
+    "html": "<p>Une personne sur douze environ perçoit mal certaines couleurs (confusion rouge/vert surtout). Un graphique qui ne distingue ses catégories que par la couleur lui est alors illisible, tout comme sur une impression en noir et blanc.</p><p>La règle d'accessibilité est simple : <b>ne jamais coder une information par la couleur seule</b>. DST ajoute donc, sur demande, une seconde information : un symbole différent pour chaque couleur de points (rond, triangle, carré, losange…), un motif de hachures ou de pois pour chaque couleur de barres, un style de trait (continu, tirets, pointillés) et un marqueur sur les courbes et les liens du réseau de neurones (rond pour un poids qui renforce, triangle pour un poids qui freine).</p><p>Les dégradés qui expriment une <i>intensité</i> (activation des neurones, matrice de corrélations) ne sont pas modifiés : la valeur y est portée par la nuance et par le nombre affiché. Au-delà de 10 couleurs différentes, aucune forme n'est ajoutée (trop de symboles seraient illisibles).</p><p>Activation : par graphique dans « Modifier le graphique », ou pour tous les graphiques dans Paramètres › Accessibilité des graphiques. Cela ne concerne que le <i>rendu</i> des résultats que tu publies, pas l'interface de l'application.</p>"
+  }
 }

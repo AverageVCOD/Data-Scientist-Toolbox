@@ -25,6 +25,8 @@
         <select class="sel" id="couleur" style="width:100%"></select>
         <label class="small muted" for="taille" style="display:block;margin-top:12px">Taille selon</label>
         <select class="sel" id="taille" style="width:100%"></select>
+        <label class="small muted" for="pt" style="display:block;margin-top:12px">Taille des points : <span id="ptVal">normale</span></label>
+        <input type="range" id="pt" min="0.5" max="3" step="0.25" value="1" style="width:100%">
         <p class="small muted" style="margin:8px 0 0">La palette, l'opacité, le titre et les libellés se règlent sous la carte, dans « Modifier le graphique ».</p>
         <h2 style="margin-top:18px">La vue</h2>
         <label class="small muted" for="cadrer">Cadrer sur</label>
@@ -67,7 +69,7 @@
     'Amérique du Nord': [-170, 7, -50, 75], 'Amérique du Sud': [-85, -56, -33, 14], 'Océanie': [110, -48, 180, -2] };
   const ASTUCE = '<div class="tip">Choisis la colonne de latitude et la colonne de longitude : la carte s\'affiche aussitôt. Molette pour zoomer, glisser pour se déplacer.</div>';
   let cand = null, res = null, vue = null, pays = [], fond = { petit: null, grand: null }, cadrage = 'auto';
-  const exploit = { lat: null, lon: null, couleur: null, taille: null, cadre: null };
+  const exploit = { lat: null, lon: null, couleur: null, taille: null, cadre: null, pt: 1 };
 
   /* ------------------------------------------------------------- le fond (contours de pays) */
   function decoder(topo) {
@@ -167,13 +169,13 @@
     ticks(y0, y1, 5).forEach(v => { g += `<line x1="${G}" y1="${py(v)}" x2="${G + PW}" y2="${py(v)}" stroke="#e5e3dd"/>`; });
     const base = s >= 8 && fond.grand ? fond.grand : fond.petit;
     if (base) g += `<path d="${chemin(base, [x0 - 1, y0 - 1, x1 + 1, y1 + 1], px, py)}" fill="#f1efe9" stroke="#c9c7c0" stroke-width=".7" fill-rule="evenodd"/>`;
-    const r0 = res.n_affiches > 2000 ? 2.2 : 3.2, mx = (x1 - x0) * .02, my = (y1 - y0) * .02;
+    const r0 = (res.n_affiches > 2000 ? 2.2 : 3.2) * exploit.pt;
     let pts = '';
+    /* tous les points sont dessinés (même hors de la vue) : la retouche « colorer un seul élément » les repère par leur rang */
     for (let i = 0; i < res.x.length; i++) {
       const lo = res.x[i], la = res.y[i];
-      if (lo < x0 - mx || lo > x1 + mx || la < y0 - my || la > y1 + my) continue;
       const c = res.c[i], teinte = c >= 0 && res.legende[c] ? res.legende[c].couleur : (res.couleur ? res.gris : res.palette[0]);
-      const r = res.taille ? 2 + 5 * res.t[i] : r0;
+      const r = res.taille ? (2 + 5 * res.t[i]) * exploit.pt : r0;
       pts += `<circle cx="${px(lo).toFixed(1)}" cy="${py(la).toFixed(1)}" r="${r.toFixed(1)}" fill="${teinte}" fill-opacity=".55" data-i="${i}"/>`;
     }
     g += pts + '</g>';
@@ -183,9 +185,9 @@
     const kmPx = 111.2 / s, bon = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find(v => v / kmPx >= PW / 7) || 10000;
     g += `<g transform="translate(${G + 14},${T + PH - 22})"><rect width="${bon / kmPx}" height="5" fill="#242424"/><text x="0" y="19">${fr(bon)} km</text></g>`;
     g += legendeSvg();
-    const ouvert = !!$('zone').querySelector('.figedit');
-    $('zone').innerHTML = figure(g, TITRE, H, W, ' style="max-width:none;cursor:grab;touch-action:none;user-select:none"').replace('<figure class="fig">', '<figure class="fig carte">');
-    if (ouvert) setTimeout(() => { const b = $('zone').querySelector('[data-edit]'); if (b && !$('zone').querySelector('.figedit')) b.click(); }, 60);
+    const fig = $('zone').querySelector('figure');
+    if (fig) GRAPHES.redessiner(fig, g, `0 0 ${W} ${H}`);       /* le panneau « Modifier le graphique » reste ouvert */
+    else $('zone').innerHTML = figure(g, TITRE, H, W, ' style="max-width:none;cursor:grab;touch-action:none;user-select:none"').replace('<figure class="fig">', '<figure class="fig carte">');
     exploit.cadre = cadrage === 'auto' && !deplace ? null : boite().map(v => +v.toFixed(3));
   }
 
@@ -240,7 +242,7 @@
     const dire = (id, nom, borne) => { const n = cand.nums.find(x => x.nom === nom); $(id).textContent = !n ? '' : (n.min < -borne || n.max > borne) ? `Valeurs de ${nb(n.min)} à ${nb(n.max)} : celles hors de −${borne} à ${borne} sont écartées.` : `Valeurs de ${nb(n.min)} à ${nb(n.max)}.`; };
     dire('infoLat', $('lat').value, 90); dire('infoLon', $('lon').value, 180);
   }
-  const reglages = () => ({ lat: $('lat').value, lon: $('lon').value, couleur: $('couleur').value, taille: $('taille').value, cadrer: $('cadrer').value });
+  const reglages = () => ({ lat: $('lat').value, lon: $('lon').value, couleur: $('couleur').value, taille: $('taille').value, cadrer: $('cadrer').value, pt: +$('pt').value });
   let jeton = 0;
   async function calculer() {
     note(''); infos();
@@ -254,7 +256,7 @@
       res = nouveau; cadrage = r.cadrer || 'auto';
       Object.assign(exploit, { lat: r.lat, lon: r.lon, couleur: r.couleur || null, taille: r.taille || null });
       res.l = res.l || res.x.map((_, i) => i + 1);
-      $('resultat').innerHTML = '<div id="commandes" class="row" style="gap:6px;margin-bottom:8px"><button class="btn sm" data-z="+" aria-label="Zoom avant" title="Zoom avant">+</button><button class="btn sm" data-z="-" aria-label="Zoom arrière" title="Zoom arrière">−</button><button class="btn sm" data-z="tout" title="Revenir au cadrage choisi">Tout voir</button><span class="small muted">Molette pour zoomer, glisser pour se déplacer.</span></div>'
+      $('resultat').innerHTML = '<div id="commandes" class="row" style="gap:6px;margin-bottom:8px"><button class="btn sm" data-z="+" aria-label="Zoom avant" title="Zoom avant">+</button><button class="btn sm" data-z="-" aria-label="Zoom arrière" title="Zoom arrière">−</button><button class="btn sm" data-z="tout" title="Revenir au cadrage choisi">Recadrer</button><span class="small muted">Molette pour zoomer, glisser pour se déplacer.</span></div>'
         + '<div id="boite" style="position:relative"><div id="zone"></div><div id="tip" class="tip" hidden style="position:absolute;pointer-events:none;width:180px;padding:6px 8px;font-size:12px;margin:0"></div></div>';
       rebrancher();
       window.DST.exploitation.bouton($('exploit'), { type: 'carte', params: exploit });
@@ -270,6 +272,8 @@
   }
 
   ['lat', 'lon', 'couleur', 'taille'].forEach(id => { $(id).onchange = () => calculer(); });
+  const TAILLES = { 0.5: 'très petite', 0.75: 'petite', 1: 'normale', 1.25: 'un peu grande', 1.5: 'grande', 1.75: 'grande', 2: 'très grande', 2.25: 'très grande', 2.5: 'énorme', 2.75: 'énorme', 3: 'énorme' };
+  $('pt').oninput = () => { exploit.pt = +$('pt').value; $('ptVal').textContent = TAILLES[exploit.pt] || 'normale'; window.DST.memo(CLE, reglages()); dessiner(); };
   $('cadrer').onchange = () => { cadrage = $('cadrer').value; window.DST.memo(CLE, reglages()); if (res) remettre(); };
 
   (async () => {
@@ -292,6 +296,7 @@
       if (m && ok('couleur', m.couleur)) $('couleur').value = m.couleur;
       if (m && ok('taille', m.taille)) $('taille').value = m.taille;
       if (m && ok('cadrer', m.cadrer)) $('cadrer').value = m.cadrer;
+      if (m && m.pt) { $('pt').value = m.pt; exploit.pt = +m.pt; $('ptVal').textContent = TAILLES[exploit.pt] || 'normale'; }
       cadrage = $('cadrer').value; infos();
       if (!lat || !lon) { $('resultat').innerHTML = '<div class="tip">DST n\'a pas reconnu de colonne de latitude et de longitude (noms comme « latitude », « lon »). Choisis-les dans les menus : la carte s\'affiche aussitôt.</div>'; return; }
       await calculer();

@@ -78,7 +78,7 @@
           fond = teinte(c === 0 ? clamp(v / 3, -1, 1) : c === tailles.length - 1 ? clamp(v, 0, 1) : clamp(v / mx, -1, 1));
           titre = c === tailles.length - 1 ? pc(v) : fr(v, 2);
         }
-        noeuds += `<circle cx="${xs[c]}" cy="${y(c, i)}" r="9" fill="${fond}" stroke="#bdbab2"><title>${esc(titre)}</title></circle>`;
+        noeuds += `<circle data-int="1" cx="${xs[c]}" cy="${y(c, i)}" r="9" fill="${fond}" stroke="#bdbab2"><title>${esc(titre)}</title></circle>`;
         if (c === 0) textes += `<text x="${xs[0] - 15}" y="${y(0, i) + 4}" text-anchor="end" font-size="12" fill="#242424">${esc(court(noms[i], 28))}${v != null ? ' · ' + fr(v, 1) : ''}</text>`;
         if (c === tailles.length - 1) {
           const vrai = e && classes[i] != null && e.vrai === i, pred = e && e.pred === i;

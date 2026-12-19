@@ -131,3 +131,17 @@ def test_code_r_pays_calcule(client, dinosaures):
                                           "couleur": "@continent"}, None)["code"]
     assert "ne_countries(scale = 50" in code and "st_nearest_feature" in code
     assert "groupe = df" not in code and '"Africa" = "Afrique"' in code
+
+
+def test_code_r_formes_en_plus_des_couleurs(client, dinosaures):
+    """Les formes (daltonisme) du réglage général ou du graphique se retrouvent dans le code R."""
+    import exportr_carte
+    params = {"lat": "latitude", "lon": "longitude", "couleur": "alimentation"}
+    base = exportr_carte.carte_r(params, ["carte"])["code"]
+    assert "scale_shape_manual" not in base
+    client.post("/api/parametres", json={"graphiques_formes": True})
+    try:
+        code = exportr_carte.carte_r(params, ["carte"])["code"]
+    finally:
+        client.post("/api/parametres", json={"graphiques_formes": False})
+    assert "shape = groupe" in code and "scale_shape_manual" in code

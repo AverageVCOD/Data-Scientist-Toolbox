@@ -142,8 +142,7 @@
   const reperes = c => [].concat(
     c.na_pct > DST.seuilNa ? [`⚠ ${fr(c.na_pct, 0)} % de vides`] : [],
     c.uniques <= 1 ? ['Une seule valeur'] : [],
-    c.type === 'identifiant' ? ['Identifiant'] : [],
-    c.type === 'texte' ? ['Texte libre, non utilisé par les modèles'] : []);
+    c.type === 'identifiant' ? ['Identifiant'] : []);
   const COMBLER = { 'numérique': ['mediane', 'moyenne', 'tirage', 'valeur'], 'catégorielle': ['frequente', 'tirage', 'valeur'], 'texte': ['valeur'] };
   const ACTIONS = [['', 'Choisir…'], ['mcm', 'm → cm (× 100)'], ['cmm', 'cm → m (÷ 100)'], ['mmcm', 'mm → cm (÷ 10)'], ['cmmm', 'cm → mm (× 10)'],
     ['kmm', 'km → m (× 1 000)'], ['mkm', 'm → km (÷ 1 000)'], ['kgg', 'kg → g (× 1 000)'], ['gkg', 'g → kg (÷ 1 000)'], ['lml', 'L → mL (× 1 000)'], ['mll', 'mL → L (÷ 1 000)'],

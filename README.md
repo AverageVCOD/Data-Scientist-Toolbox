@@ -53,11 +53,9 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 ## Changelog depuis le dernier commit
 *(Cette section est remplacée à chaque livraison : elle ne décrit que ce qui a changé depuis le dernier commit.)*
 
-- **Nouvelle page « Carte »** (menu Analyse › Analyses spécialisées) : tes lignes en points sur une carte du monde, à partir d'une colonne de latitude et d'une colonne de longitude. Couleur et taille selon une variable, zoom (molette, glisser, + / −), cadrage sur tes points, le monde, un continent ou un pays, infobulle, légende, échelle en km, téléchargement SVG/PNG, « Modifier le graphique » et ajout au code R.
-- **Carte : pays et continent calculés** d'après les coordonnées (contours Natural Earth embarqués) : même si ton jeu n'a pas ces colonnes, les points peuvent être colorés par pays ou par continent.
-- **Carte : limites** (écrites dans la page) : seulement deux colonnes de nombres (pas de GeoJSON ni de Shapefile), seulement des points, fond limité aux contours des pays, projection simple. Rien ne sort de l'ordinateur (`web/carte-monde*.json`, licence dans `web/carte-LICENCE.txt`).
-- **Carte : navigation** limitée au monde (on ne peut plus s'en éloigner), hauteur de la carte adaptée à la région affichée, plus de bandes horizontales (Russie, Fidji).
-- **Fix** : DST ne démarrait pas sous Python 3.11 (« f-string expression part cannot include a backslash », dans `exportr_carte.py`) ; un test vérifie désormais la compatibilité.
-- **Paramètres** : deux nouvelles limites (points affichés sur la carte, couleurs distinctes).
-- **Tests** : 14 nouveaux tests (`test_carte.py`, `test_syntaxe.py`) ; le jeu d'exemple est rouvert pour chaque fichier de tests.
-- **Documentation** : DECISIONS.md (T237 à T247), ROADMAP.md (§8) ; la ligne `archive/` n'apparaît plus dans le tableau du contenu.
+- **Carte : taille des points** réglable (curseur), reprise dans le code R ; zoomer ne ferme plus « Modifier le graphique » et ne dérègle plus les couleurs choisies ; tous les points sont dessinés.
+- **Accessibilité des graphiques (dyschromatopsie, daltonisme…)** : une forme en plus de la couleur (symboles, motifs, styles de trait). Désactivé par défaut ; activable pour un graphique dans « Modifier le graphique », ou pour tous dans Paramètres › Accessibilité des graphiques. Liens du réseau de neurones : rond et triangle. Repris dans le code R de la carte seulement pour l'instant.
+- **Paramètres** : les rubriques sont maintenant des sous-pages (Affichage, Accessibilité des graphiques, Données, Analyses, Export, Limites et seuils) ; la recherche les parcourt toutes.
+- **Carte** : le bouton « Tout voir » devient « Recadrer » (il revient au cadrage choisi).
+- **Vérification** : une colonne de texte libre n'est plus proposée d'office à la suppression.
+- **Documentation** : DECISIONS.md (T248 à T255), ROADMAP.md (§9, demandes validées et ordre de réalisation) ; nouveau terme « dyschromatopsie (daltonisme…) » dans le lexique et le cours.

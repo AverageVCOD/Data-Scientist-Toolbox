@@ -105,3 +105,15 @@ Ce qui n'a pas été retenu pour cette itération. Chaque point sera repris avec
 Page `carte.html` construite après maquette. Limites à expliquer dans la page et dans « Comprendre DST » : la carte ne lit que **deux colonnes numériques, latitude et longitude** (pas de GeoJSON, Shapefile ni polygones) ; points seulement ; fond hors ligne limité aux contours de pays (ni villes, ni routes, ni régions) ; ce n'est pas un remplaçant de QGIS. Rien ne sort de l'ordinateur (pas de fond en ligne). Le fond est dans `web/carte-monde110.json` et `carte-monde50.json` (licence : `web/carte-LICENCE.txt`).
 À faire plus tard si besoin : filtrer les lignes par pays (point dans polygone), boutons « voir sur la carte » depuis le clustering ou les résidus de régression, fond de régions ou départements, lecture de GeoJSON (convertir en latitude et longitude).
 Précisions (20/12) : « Couleur selon » et « Taille selon » restent sur la page ; par défaut « aucune » et seules les colonnes réelles du jeu sont proposées (rien n'est supposé : « continent » n'existe que dans l'exemple dinosaures). Qualitative : une couleur par modalité, au-delà de 12 (limite réglable) les plus rares en « Autres » ; numérique : dégradé ; manquants en gris avec compteur. Palette, taille des points, opacité, titre et libellés : dans « Modifier le graphique » (comme les autres graphiques), et reproduits dans le code R exporté.
+
+## 9. Demandes du 19/12 (22h16 et 22h26), validées
+Fait : accessibilité des graphiques (T251 à T254) et Paramètres en sous-pages (T255).
+
+À faire, dans cet ordre :
+- **Accessibilité, suite** : reprendre les formes dans le code R des autres graphiques (S30) ; vérifier à l'œil chaque type de graphique avec l'option active (aujourd'hui : carte testée ; barres, nuages, courbes et réseau MLP traités par la même transformation mais moins éprouvés) ; matrice de corrélations et schémas d'architectures non concernés pour l'instant.
+- **Espace disque** : barre segmentée façon GitHub (dépendances, projets, etc.) avec légende, dans Accueil › Mon ordinateur ; couleurs et catégories indicatives.
+- **Dépendances par catégories** : nécessaire, modèles, carte, analyse de texte…
+- **Modèles spaCy** : liste déroulante des langues (français, anglais, puis les autres) ; installation au clic sur « Analyser » (avec la taille annoncée) ; tous les modèles de langue dans un menu dépliable sous spaCy, dans « Mon ordinateur ».
+- **Carte, relief** : case « Relief » (Natural Earth, domaine public) ; si le fichier n'est pas téléchargé, renvoi vers le téléchargement dans Mon ordinateur (un seul téléchargement, au clic). Open source uniquement, pas d'image satellite, pas de tuiles en ligne.
+- **Carte, niveau de détail** : liste déroulante (Pays par défaut, puis régions, départements…) ; un niveau absent renvoie vers son téléchargement.
+- **Plus tard** : accessibilité de l'application elle-même (clavier, lecteur d'écran, contrastes), après la finalisation.

@@ -1,7 +1,7 @@
 """Code R de la page Carte : les mêmes points, les mêmes couleurs, la même fenêtre."""
 import carte
 from exportr import col, paquets, rs, rv
-from exportr_stats import ORANGE, _choisis, _retouche
+from exportr_stats import FORMES_R, ORANGE, _choisis, _retouche, formes_actives
 from reglages import ErreurImport
 
 CONTINENTS_R = {"Africa": "Afrique", "Antarctica": "Antarctique", "Asia": "Asie",
@@ -83,6 +83,7 @@ def carte_r(params, elements=None):
     if p.get("taille"):
         colonnes.append(f"taille = {col(p['taille'])}")
     x0, y0, x1, y1 = _vue(p, res)
+    pt = min(5.0, max(0.3, float(p.get("pt") or 1)))
     code = [paquets("ggplot2", "maps"), f"d <- data.frame({', '.join(colonnes)})",
             "# comme dans DST : lignes sans coordonnée, hors plage ou à (0 ; 0) écartées",
             "d <- d[!is.na(d$lon) & !is.na(d$lat) & abs(d$lat) <= 90 & abs(d$lon) <= 180 &",
@@ -94,9 +95,12 @@ def carte_r(params, elements=None):
         code += _calcul_r(p["couleur"])
     echelle = _couleurs_r(res, sp, code)
     aes = "aes(x = lon, y = lat"
-    point_fixe = "" if p.get("taille") else ", size = 1.8"
+    point_fixe = "" if p.get("taille") else f", size = {round(1.8 * pt, 2)}"
+    formes = echelle and formes_actives(sp) and 2 <= len(res["legende"]) <= len(FORMES_R)
     if echelle:
         aes += ", colour = groupe"
+        if formes:
+            aes += ", shape = groupe"
     else:
         unie = list((sp.get("couleurs") or {}).values())
         point_fixe += f", colour = {rs(unie[0] if unie else ORANGE)}"
@@ -109,8 +113,13 @@ def carte_r(params, elements=None):
     if echelle:
         code.append(f"  scale_colour_manual(values = couleurs, na.value = {rs(carte.GRIS)}, "
                     f"name = {rs(res['nom_couleur'])}) +")
+    if formes:
+        nom = rs(res["nom_couleur"])
+        code.append(f"  scale_shape_manual(values = {rv(FORMES_R[:len(res['legende'])])}, "
+                    f"na.value = 16, name = {nom}) +   # une forme par couleur (daltonisme)")
     if p.get("taille"):
-        code.append(f"  scale_size(range = c(1, 5), name = {rs(p['taille'])}) +"
+        bornes = f"c({round(pt, 2)}, {round(5 * pt, 2)})"
+        code.append(f"  scale_size(range = {bornes}, name = {rs(p['taille'])}) +"
                     "   # approximation de la taille de DST")
     code += [f"  coord_quickmap(xlim = c({x0}, {x1}), ylim = c({y0}, {y1}), expand = FALSE) +",
              f"  labs(title = {titre}, x = {lx}, y = {ly}) +", "  theme_minimal()",

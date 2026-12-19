@@ -66,7 +66,7 @@
   const SANS = new Set(['#f1efe9', '#c9c7c0', '#e5e3dd', '#d8d6d0', '#aaa', '#aaaaaa', '#fff', '#ffffff', '#6b6e72', '#242424']);
   const hex = c => { c = (c || '').toLowerCase(); if (/^#[0-9a-f]{3}$/.test(c)) c = '#' + [...c.slice(1)].map(x => x + x).join(''); return /^#[0-9a-f]{6}$/.test(c) ? c : null; };
   const MARQUES = 'rect,circle,ellipse,path,polyline,polygon,line';
-  const attrCoul = el => { const f = hex(el.getAttribute('fill')), t = hex(el.getAttribute('stroke')); return f && !SANS.has(f) ? ['fill', f] : t && !SANS.has(t) ? ['stroke', t] : null; };
+  const attrCoul = el => { const f = hex(el.getAttribute('fill')) || (el.dataset.c ? hex(el.dataset.c) : null), t = hex(el.getAttribute('stroke')); return f && !SANS.has(f) ? ['fill', f] : t && !SANS.has(t) ? ['stroke', t] : null; };
   const colorees = svg => [...svg.querySelectorAll(MARQUES)].filter(attrCoul);
   const groupes = svg => { const m = new Map(); colorees(svg).forEach(el => { const k = attrCoul(el)[1]; if (!m.has(k)) m.set(k, []); m.get(k).push(el); }); return m; };
   const textes = svg => { const t = [...svg.querySelectorAll('text')]; return { x: t.find(e => e.getAttribute('text-anchor') === 'middle' && !e.getAttribute('transform') && +e.getAttribute('y') > svg.viewBox.baseVal.height - 8), y: t.find(e => (e.getAttribute('transform') || '').includes('rotate(-90)')) }; };
@@ -102,6 +102,91 @@
     if (ax === 'x' && enMoins) svg.setAttribute('viewBox', `0 0 ${vb.width - enMoins} ${vb.height}`);
   }
 
+  /* ---------------------------------------------------------------- formes en plus des couleurs
+     (daltonisme) : à partir du dessin déjà coloré, chaque couleur reçoit une forme de point, un motif de
+     remplissage ou un style de trait. Le premier groupe reste inchangé ; les dégradés (éléments marqués
+     data-int : neurones, classes ordonnées) ne sont jamais touchés. Au-delà de 10 couleurs, on s'abstient. */
+  let formesGlobal = false;
+  const POLY = [null,
+    (x, y, r) => [[x, y - r * 1.2], [x + r * 1.05, y + r * .85], [x - r * 1.05, y + r * .85]],
+    (x, y, r) => [[x - r * .88, y - r * .88], [x + r * .88, y - r * .88], [x + r * .88, y + r * .88], [x - r * .88, y + r * .88]],
+    (x, y, r) => [[x, y - r * 1.3], [x + r * 1.3, y], [x, y + r * 1.3], [x - r * 1.3, y]],
+    (x, y, r) => { const a = r * 1.2, b = r * .4; return [[x - b, y - a], [x + b, y - a], [x + b, y - b], [x + a, y - b], [x + a, y + b], [x + b, y + b], [x + b, y + a], [x - b, y + a], [x - b, y + b], [x - a, y + b], [x - a, y - b], [x - b, y - b]]; },
+    (x, y, r) => [[x - r * 1.05, y - r * .85], [x + r * 1.05, y - r * .85], [x, y + r * 1.2]],
+    (x, y, r) => { const p = []; for (let i = 0; i < 10; i++) { const a = Math.PI * i / 5 - Math.PI / 2, q = i % 2 ? r * .55 : r * 1.35; p.push([x + q * Math.cos(a), y + q * Math.sin(a)]); } return p; },
+    (x, y, r) => [[x - r * 1.2, y - r * .35], [x - r * .35, y - r * .35], [x - r * .35, y - r * 1.2], [x + r * .35, y - r * 1.2], [x + r * .35, y - r * .35], [x + r * 1.2, y - r * .35], [x + r * 1.2, y + r * .35], [x + r * .35, y + r * .35], [x + r * .35, y + r * 1.2], [x - r * .35, y + r * 1.2], [x - r * .35, y + r * .35], [x - r * 1.2, y + r * .35]].map(([u, v]) => { const dx = u - x, dy = v - y, c = Math.SQRT1_2; return [x + (dx - dy) * c, y + (dx + dy) * c]; })];
+  const chemin = pts => 'M' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('L') + 'Z';
+  const MOTIFS = [null, 'M0,6L6,0', 'D', 'M0,3L6,3', 'X', 'M3,0L3,6', 'M0,0L6,6', 'C'];   /* D = points, X = quadrillage, C = damier */
+  const TRAITS = ['', '7 4', '2 4', '9 4 2 4', '1 5', '14 5'];
+  const NS = 'http://www.w3.org/2000/svg';
+  const clair = c => { const n = parseInt(c.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150; };
+  function formes(svg) {
+    const g = [...groupes(svg).entries()].map(([c, els]) => [c, els.filter(e => !e.hasAttribute('data-int') && !e.closest('[data-int]'))]).filter(([, els]) => els.length);
+    if (g.length < 2 || g.length > 10) return;
+    let defs = svg.querySelector('defs'); if (!defs) { defs = document.createElementNS(NS, 'defs'); svg.insertBefore(defs, svg.firstChild); }
+    const marques = document.createElementNS(NS, 'g'); marques.setAttribute('data-formes', '1');
+    const ajouter = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent.appendChild(e); return e; };
+    g.forEach(([c, els], k) => {
+      if (!k) return;
+      const poly = POLY[Math.min(k, POLY.length - 1)] || POLY[1], dash = TRAITS[Math.min(k, TRAITS.length - 1)];
+      const aPoints = els.some(e => e.tagName === 'circle');
+      const encre = clair(c) ? '#242424' : '#ffffff';
+      let motif = null;
+      els.forEach(el => {
+        const rempli = hex(el.getAttribute('fill')) === c || el.dataset.c === c;
+        if (el.tagName === 'circle') {
+          const x = +el.getAttribute('cx'), y = +el.getAttribute('cy'), r = +el.getAttribute('r');
+          const p = ajouter('path', { d: chemin(poly(x, y, r)), fill: el.getAttribute('fill'), 'fill-opacity': el.getAttribute('fill-opacity') || 1 }, el.parentNode);
+          [...el.attributes].forEach(a => { if (a.name === 'data-i') p.setAttribute(a.name, a.value); });
+          el.parentNode.replaceChild(p, el);
+        } else if (el.tagName === 'rect' && aPoints && rempli && +el.getAttribute('width') <= 14 && +el.getAttribute('height') <= 14) {
+          const w = +el.getAttribute('width'), x = +el.getAttribute('x') + w / 2, y = +el.getAttribute('y') + +el.getAttribute('height') / 2;
+          const p = document.createElementNS(NS, 'path'); p.setAttribute('d', chemin(poly(x, y, w / 2 + 1))); p.setAttribute('fill', c);
+          el.parentNode.replaceChild(p, el);
+        } else if (rempli && el.tagName !== 'line') {
+          if (!motif) {
+            const id = `dstm${k}-${c.slice(1)}`, m = MOTIFS[Math.min(k, MOTIFS.length - 1)];
+            const pat = ajouter('pattern', { id, patternUnits: 'userSpaceOnUse', width: 6, height: 6 }, defs);
+            ajouter('rect', { width: 6, height: 6, fill: c }, pat);
+            if (m === 'D') { ajouter('circle', { cx: 3, cy: 3, r: 1.3, fill: encre, 'fill-opacity': .75 }, pat); }
+            else if (m === 'X') { ajouter('path', { d: 'M0,3L6,3M3,0L3,6', stroke: encre, 'stroke-width': 1.2, 'stroke-opacity': .7 }, pat); }
+            else if (m === 'C') { ajouter('path', { d: 'M0,0H3V3H0ZM3,3H6V6H3Z', fill: encre, 'fill-opacity': .55 }, pat); }
+            else { ajouter('path', { d: m, stroke: encre, 'stroke-width': 1.6, 'stroke-opacity': .7 }, pat); }
+            motif = `url(#${id})`;
+          }
+          el.dataset.c = c; el.setAttribute('fill', motif);
+        } else if (hex(el.getAttribute('stroke')) === c) {
+          if (dash && !el.hasAttribute('stroke-dasharray')) el.setAttribute('stroke-dasharray', dash);
+          if (el.tagName === 'polyline') {
+            const v = el.getAttribute('points').trim().split(/\s+/).map(q => q.split(',').map(Number)), pas = Math.max(1, Math.floor(v.length / 6));
+            v.filter((_, i) => i % pas === Math.floor(pas / 2) % pas).forEach(([x, y]) => ajouter('path', { d: chemin(poly(x, y, 3.4)), fill: c, stroke: '#fff', 'stroke-width': .6, 'pointer-events': 'none' }, marques));
+          } else if (el.tagName === 'line') {
+            const x = (+el.getAttribute('x1') + +el.getAttribute('x2')) / 2, y = (+el.getAttribute('y1') + +el.getAttribute('y2')) / 2;
+            ajouter('path', { d: chemin(poly(x, y, 3.4)), fill: c, stroke: '#fff', 'stroke-width': .6, 'pointer-events': 'none' }, marques);
+          }
+        }
+      });
+    });
+    /* le groupe de base reçoit aussi un marqueur sur ses traits (rond), pour que les deux familles se distinguent */
+    const [c0, els0] = g[0];
+    /* la pastille de légende du premier groupe devient ronde comme ses points : sinon deux groupes auraient un carré */
+    if (els0.some(e => e.tagName === 'circle')) els0.filter(e => e.tagName === 'rect' && +e.getAttribute('width') <= 14 && +e.getAttribute('height') <= 14).forEach(el => {
+      const w = +el.getAttribute('width'), r = document.createElementNS(NS, 'circle');
+      r.setAttribute('cx', +el.getAttribute('x') + w / 2); r.setAttribute('cy', +el.getAttribute('y') + +el.getAttribute('height') / 2); r.setAttribute('r', w / 2); r.setAttribute('fill', c0);
+      el.parentNode.replaceChild(r, el);
+    });
+    els0.filter(e => e.tagName === 'line' && hex(e.getAttribute('stroke')) === c0).forEach(el => {
+      const x = (+el.getAttribute('x1') + +el.getAttribute('x2')) / 2, y = (+el.getAttribute('y1') + +el.getAttribute('y2')) / 2;
+      ajouter('circle', { cx: x, cy: y, r: 2.6, fill: c0, stroke: '#fff', 'stroke-width': .6, 'pointer-events': 'none' }, marques);
+    });
+    els0.filter(e => e.tagName === 'polyline' && hex(e.getAttribute('stroke')) === c0).forEach(el => {
+      const v = el.getAttribute('points').trim().split(/\s+/).map(q => q.split(',').map(Number)), pas = Math.max(1, Math.floor(v.length / 6));
+      v.filter((_, i) => i % pas === Math.floor(pas / 2) % pas).forEach(([x, y]) => ajouter('circle', { cx: x, cy: y, r: 2.6, fill: c0, stroke: '#fff', 'stroke-width': .6, 'pointer-events': 'none' }, marques));
+    });
+    if (marques.childNodes.length) svg.appendChild(marques);
+  }
+  const formesVoulues = spec => spec.formes === undefined ? formesGlobal : !!spec.formes;
+
   function appliquer(fig, spec) {
     const svg = fig.querySelector('svg'), titre = fig.querySelector('.figtitre');
     svg.innerHTML = fig._orig.svg; svg.setAttribute('viewBox', fig._orig.vb); titre.textContent = fig._orig.titre;
@@ -118,6 +203,7 @@
     titre.hidden = !!m.titre; cacher(tx.x, m.x); cacher(tx.y, m.y);
     svg.querySelectorAll('[data-etiq]').forEach(e => cacher(e, m.valeurs === true));
     if (m.valeurs === false && !svg.querySelector('[data-etiq]')) ajouterValeurs(svg);
+    if (formesVoulues(spec)) formes(svg);
   }
   /* « Afficher les valeurs » : écrit au bout des barres le nombre qu'elles représentent */
   function ajouterValeurs(svg) {
@@ -138,6 +224,7 @@
   const enregistrer = (fig, brute) => {
     const spec = { ...(brute || {}) };
     ['masquer', 'couleurs', 'un', 'garder'].forEach(k => { const v = spec[k]; if (v && (Array.isArray(v) ? !v.length : !Object.keys(v).length)) delete spec[k]; });
+    if (spec.formes === formesGlobal) delete spec.formes;
     const vide = !Object.keys(spec).length;
     lire().then(f => { if (vide) delete f[cle(fig)]; else f[cle(fig)] = spec; });
     fetch('/api/graphiques', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cle: cle(fig), spec: vide ? null : spec }) }).catch(() => {});
@@ -147,7 +234,11 @@
     if (fig._orig || !fig.querySelector('svg') || !fig.querySelector('.figtitre')) return;
     const svg = fig.querySelector('svg');
     fig._orig = { svg: svg.innerHTML, vb: svg.getAttribute('viewBox'), titre: fig.querySelector('.figtitre').textContent };
-    lire().then(f => { const s = f[cle(fig)]; if (s) { fig._spec = s; appliquer(fig, s); } });
+    Promise.all([lire(), reglages()]).then(([f, cfg]) => {
+      formesGlobal = !!cfg.graphiques_formes; const s = f[cle(fig)];
+      if (s) fig._spec = s;
+      if (s || formesGlobal) appliquer(fig, s || {});
+    });
   }
   const verifier = () => document.querySelectorAll('figure.fig').forEach(preparer);
   new MutationObserver(verifier).observe(document.body, { childList: true, subtree: true });
@@ -176,6 +267,7 @@
       ${rg.length > 1 && svg.dataset.ax ? `<div class="small" style="margin-top:8px"><b>Éléments affichés</b> <label>garder les <input type="number" min="1" max="${rg.length}" value="${(spec.garder || rg).length}" data-fe-top style="width:64px"> premiers</label>
         <button class="btn sm" data-fe-tous>Tous</button></div><div class="fe-coul">${rg.map(([g, k]) => `<label class="small"><input type="checkbox" data-fe-k="${esc(k)}" ${!spec.garder || spec.garder.includes(k) ? 'checked' : ''}> ${esc(k)}</label>`).join('')}</div>` : ''}
       ${gr.length ? `<div class="small" style="margin-top:8px"><b>Couleurs</b></div><div class="fe-coul">${gr.map(([c], i) => `<label class="small"><input type="color" data-fe-coul="${c}" value="${(spec.couleurs || {})[c] || c}" aria-label="Couleur ${i + 1}"> ${i + 1}</label>`).join('')}</div>` : ''}
+      <div class="small" style="margin-top:8px"><label title="Ajoute une forme (symbole, motif, trait) à chaque couleur, pour que le graphique reste lisible en noir et blanc ou par un daltonien."><input type="checkbox" data-fo="formes" ${formesVoulues(spec) ? 'checked' : ''}> <b>Formes en plus des couleurs</b> (dyschromatopsie, daltonisme…)</label></div>
       <div class="small" style="margin-top:8px"><b>Palettes</b> ${PALETTES.map(([n], i) => `<button class="btn sm" data-fe-pal="${i}">${n}</button>`).join(' ')}</div>
       <div class="small" style="margin-top:8px"><b>Colorer un seul élément</b> (une barre, un point…) : choisis la couleur, active, puis clique sur l'élément.
         <input type="color" data-fe="un" value="#e9872c" aria-label="Couleur de l'élément"> <button class="btn sm" data-fe-un>Cliquer sur un élément</button></div>
@@ -195,7 +287,7 @@
     });
     p.addEventListener('change', e => {
       const t = e.target;
-      if (t.dataset.fm) {
+      if (t.dataset.fo) { spec.formes = t.checked; maj(); } else if (t.dataset.fm) {
         if (t.dataset.fm === 'valeurs') {
           if (svg.querySelector('[data-etiq]')) { if (t.checked) delete m.valeurs; else m.valeurs = true; }
           else if (t.checked) m.valeurs = false; else delete m.valeurs;
@@ -240,5 +332,14 @@
     if (ouvert) ouvert.remove(); else panneau(f);
   });
 
-  window.GRAPHES = { nb, W, H, G, D, Hh, B, ticks, echelle, axes, cadre, svg, exporter };
+  /* Redessine un graphique déjà affiché (zoom, déplacement) sans fermer son panneau « Modifier le
+     graphique » : le nouveau dessin devient le dessin d'origine, puis la retouche est réappliquée. */
+  function redessiner(fig, inner, vb) {
+    const svg = fig.querySelector('svg');
+    svg.innerHTML = inner; svg.setAttribute('viewBox', vb);
+    fig._orig = { svg: inner, vb, titre: fig._orig ? fig._orig.titre : fig.querySelector('.figtitre').textContent };
+    if (fig._spec || formesGlobal) appliquer(fig, fig._spec || {});
+  }
+
+  window.GRAPHES = { redessiner, nb, W, H, G, D, Hh, B, ticks, echelle, axes, cadre, svg, exporter };
 })();

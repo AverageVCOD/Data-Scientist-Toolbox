@@ -72,7 +72,8 @@ PARAMETRES_DEFAUT = {"taille_max_go": 10, "format_date": "JJ/MM/AAAA",
                      "format_heure": "HH:mm + Date", "separateur": ";", "decimale": ",",
                      "lecture_dates": "jour d'abord", "optuna": True, "optuna_essais": 15,
                      "optuna_secondes": 60, "axes_max": 5, "gigo": True, "masquer_inutiles": True,
-                     "signature_r": True, "forcer_graphiques": False, "cah_max_lignes": 5000,
+                     "signature_r": True, "forcer_graphiques": False, "graphiques_formes": False,
+                     "cah_max_lignes": 5000,
                      "decimales_max": 4, "description_r": "legere",
                      "forcer_types": False, "types_techniques": False, "groupes_max": 12}
 
