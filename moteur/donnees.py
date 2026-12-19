@@ -889,7 +889,7 @@ def _diagnostic():
     deja = {c["nom"] for c in convertibles}
     return {"lignes": len(df), "incompletes": int(df.isna().any(axis=1).sum()),
             "colonnes": cols, "convertibles": convertibles,
-            "forcables": _forcables(df, types, deja),
+            "forcables": _forcables(df, types, deja), "max_remplacer": lim('max_valeurs_remplacer'),
             "forcer_actif": lire_config()["forcer_types"], "operations": lire_operations(),
             "corrections": corrections(),
             "doublons": doublons(df, types), "atypiques": atypiques(df, types),

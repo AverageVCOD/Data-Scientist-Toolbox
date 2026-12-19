@@ -19,7 +19,10 @@ html[data-theme=dark]{
   --ok:#6cc79a;--ok-bg:#1a2b22;--warn:#e0a458;--warn-bg:#33281a;--bad:#e5897b;--bad-bg:#33201d;
   --shadow:none;--hover:#2a2d31;--chip:#2c2f33;--codebg:#191b1d;--codei:#2c2f33;--formule:#26292c;
   --pale2:#2a2218;--tipbd:#5a4228;--tipfg:#f0cfa6;--alertbd:#6b3b34;--alertfg:#f2b4aa;--nav:#c5c8cb;
-  --skel:#2c2f33;--figbg:#1a1c1e;--soft2:#26292c;color-scheme:dark}
+  --skel:#2c2f33;--figbg:#1a1c1e;--soft2:#26292c;--res-pos:#5a3a1c;--res-neg:#2f3a4f;--tot:#2a2d31;color-scheme:dark}
+html:not([data-theme=dark]){--res-pos:#f9dcc0;--res-neg:#d6dce6;--tot:#f4f2ee}
+/* Surlignages pastel (analyse de texte) : texte sombre en mode nuit, sinon blanc sur pastel */
+html[data-theme=dark] .tk[style*=background],html[data-theme=dark] #legende .chip{color:#242424}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--soft);color:var(--ink);font:14px/1.55 var(--font)}
@@ -302,3 +305,9 @@ h2.section:first-of-type{margin-top:6px}
 .theme:hover{border-color:var(--orange-line);color:var(--orange-dark)}
 html[data-theme=dark] .logo{background:#2c2f33}
 html[data-theme=dark] .bloc.fixe,html[data-theme=dark] .bloc{background:var(--white)}
+
+.btn.danger{color:var(--alertfg);border-color:var(--alertbd);background:var(--bad-bg)}
+.btn.danger:hover{filter:brightness(.97)}
+.skip{position:absolute;left:-999px;top:8px;z-index:100;background:var(--white);color:var(--ink);padding:8px 14px;border:2px solid var(--orange);border-radius:8px}
+.skip:focus{left:8px}
+#contenu:focus{outline:none}

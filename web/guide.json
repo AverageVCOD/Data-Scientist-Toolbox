@@ -39,7 +39,7 @@
    "image": "guide/04-verification.png",
    "legende": [
     "Un onglet par type de problème.",
-    "Le jeu de données utilisé : ton fichier d'origine n'est jamais modifié."
+    "Ce que DST a repéré : ton fichier d'origine n'est jamais modifié, les corrections sont des étapes."
    ]
   },
   {

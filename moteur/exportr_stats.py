@@ -215,10 +215,14 @@ def bivarie_analyse(a, b, elements=None):
                      "Test de Kruskal-Wallis": "kruskal.test(y ~ g, data = d)"}[fin]
             code += ["", f"# {fin}", f"print({appel})"]
             if r.get("post_hoc"):
-                code += ["# Quels groupes diffèrent ?",
-                         "print(TukeyHSD(aov(y ~ g, data = d)))" if "ANOVA à un" in fin
-                         else "print(pairwise.wilcox.test(d$y, d$g, p.adjust.method = \"holm\", "
-                              "exact = FALSE))"]
+                code += ["# Quels groupes diffèrent ?"]
+                if "ANOVA à un" in fin:
+                    code += ["print(TukeyHSD(aov(y ~ g, data = d)))"]
+                elif "Welch" in fin:
+                    code += [paquets("rstatix"), "print(games_howell_test(d, y ~ g))"]
+                else:
+                    code += ["print(pairwise.wilcox.test(d$y, d$g, p.adjust.method = \"holm\", "
+                             "exact = FALSE))"]
         if "complementaires" in choix:
             code += ["", "# Normalité par groupe et égalité des variances (Levene : paquet car)",
                      "print(tapply(d$y, d$g, function(v) if (length(v) >= 3) "

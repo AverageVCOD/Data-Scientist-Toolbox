@@ -69,17 +69,16 @@
           <div id="fuites"></div>
 
           <h3 style="margin-top:18px" data-aide="reglages" id="titreReglages">3. Réglages</h3>
+          <div class="tabs adv" id="modeReglage" style="margin:0 0 12px"></div>
           <div id="reglAuto">
             <p style="margin:0" id="autoTxt"></p>
-            <label class="small adv" style="display:block;margin-top:10px"><input type="checkbox" id="optuna"> Chercher les meilleurs réglages avec Optuna <span class="muted">(entraînement plus long)</span></label>
-            <p class="muted small" id="optunaTxt" style="margin:4px 0 0"></p>
+            <p class="muted small adv" id="optunaTxt" style="margin:8px 0 0"></p>
             <div class="form" id="optunaBudget" style="margin-top:8px">
               <label>Essais au maximum<input class="in" type="number" id="optEssais" min="2" max="100" step="1"></label>
               <label>Temps au maximum (secondes)<input class="in" type="number" id="optSecondes" min="5" max="3600" step="1"></label>
             </div>
           </div>
           <div class="adv">
-            <label class="switch" style="margin-top:10px"><input type="checkbox" id="manuel"><span></span>Régler moi-même</label>
             <div id="manuelZone" hidden>
               <div class="form" id="genCfg"></div>
               <div id="mlpCfg">
@@ -173,7 +172,6 @@
       `<option value="${esc(c.nom)}" ${c.cible_ok ? '' : 'disabled'} ${c.nom === cur.cible ? 'selected' : ''}>${esc(c.nom)}${c.cible_ok ? ` (${c.uniques} valeurs)` : ` — impossible : ${esc(c.raison_cible)}`}</option>`).join('');
     if (!cibles.length) alerte('Aucune colonne ne peut servir de cible pour une classification (il faut une colonne de catégories ou un nombre à peu de valeurs).');
     dessinerVars();
-    $('manuel').checked = !cur.auto; $('manuelZone').hidden = cur.auto;
     $('mlpCfg').hidden = !MLP;
     $('titreReglages').firstChild.textContent = MLP ? '3. Réglages du réseau' : '3. Réglages du modèle';
     /* ce qui est utilisé quand l'utilisateur ne règle rien (et qu'Optuna ne cherche pas) */
@@ -181,11 +179,9 @@
     $('autoTxt').innerHTML = MLP ? 'DST choisit pour toi la taille du réseau et le nombre de passages, d\'après la taille de tes données : <b>deux couches (16 puis 8 neurones)</b> si l\'entraînement compte au moins 300 lignes, sinon une couche de 8 neurones ; des paquets de 32, 64 ou 256 lignes selon la taille ; entre 20 et 200 passages ; vitesse d\'apprentissage 0,003 ; pas de dropout ; régularisation L2 de 0,0001. Ces choix te seront aussi rappelés après l\'entraînement.'
       : `DST utilise les réglages usuels de cette méthode : ${usuels}. Ils te seront rappelés après l'entraînement. <span class="adv">${cur.optuna !== false && optunaOk ? 'Optuna est activé : DST part de ces réglages puis cherche mieux autour d\'eux, et montre ceux qu\'il a retenus.' : ''}</span>`;
     dessinerReglages();
-    $('optuna').checked = cur.optuna !== false && optunaOk; $('optuna').disabled = !optunaOk || !cur.auto;
-    $('optunaBudget').hidden = !($('optuna').checked && !$('optuna').disabled);
+    majMode();
     $('optEssais').value = cur.optuna_essais; $('optSecondes').value = cur.optuna_secondes;
     $('optunaTxt').textContent = !optunaOk ? 'Optuna n\'est pas installé : installe-le depuis l\'Accueil, onglet « Mon ordinateur ». En attendant, DST utilise les réglages usuels.'
-      : !cur.auto ? 'Désactivé : tu règles toi-même.'
       : `DST essaie des combinaisons de réglages (le nombre d'essais et le temps maximum sont réglables ci-dessous${MLP ? ' ; le réseau en fait moitié moins avec 2,5 fois plus de temps' : ''}), les compare sur des lignes mises de côté dans l'entraînement, et garde la meilleure. Le détail des essais est montré dans le résultat.`;
     etat(); pastilles();
     await montrerResultat();
@@ -201,11 +197,14 @@
       if (!cible || !variables.length) { z.innerHTML = ''; return; }
       try {
         const r = await post('/api/fuites', { cible, variables });
-        z.innerHTML = r.length ? `<div class="alert" style="margin-top:10px"><b>À regarder avant de calculer : le modèle risque de tricher.</b>
-          <ul class="small">${r.map(x => `<li>« ${esc(x.variable)} » : ${esc(x.texte)}.</li>`).join('')}</ul>
+        z.innerHTML = !r.length ? '' : (r.some(x => x.copie)
+          ? `<div class="alert" style="margin-top:10px"><b>À regarder avant de calculer : le modèle risque de tricher.</b>
+          <ul class="small">${r.filter(x => x.copie).map(x => `<li>« ${esc(x.variable)} » : ${esc(x.texte)}.</li>`).join('')}</ul>
           <p class="small" style="margin:0 0 8px">Une copie de la cible, une mesure prise après coup ou la même valeur dans une autre unité donnent un score magnifique, et inutile.</p>
-          <button class="btn sm" id="retirerFuites">Retirer ces variables</button></div>` : '';
-        const b = $('retirerFuites'); if (b) b.onclick = () => retirer(r.map(x => x.variable));
+          <button class="btn sm" id="retirerFuites">Retirer ces variables</button></div>` : '')
+          + (r.some(x => !x.copie) ? `<div class="tip small" style="margin-top:10px"><b>Lien très fort avec la cible.</b> Ce n'est pas forcément un problème (une longueur d'os explique un poids) : vérifie seulement que cette variable est connue <i>avant</i> la cible.
+          <ul class="small" style="margin:6px 0 0">${r.filter(x => !x.copie).map(x => `<li>« ${esc(x.variable)} » : ${esc(x.texte)}.</li>`).join('')}</ul></div>` : '');
+        const b = $('retirerFuites'); if (b) b.onclick = () => retirer(r.filter(x => x.copie).map(x => x.variable));
       } catch (e) { z.innerHTML = ''; }
     }, 500);
   }
@@ -263,9 +262,8 @@
     cur.auto = false; cur.optuna = false;
     if (MLP) { cur.hidden = r.hidden.map(h => ({ n: h.n, act: h.act })); cur.hp = { epochs: r.epochs, lr: r.lr, batch: r.batch, dropout: r.dropout, l2: r.l2 }; }
     else cur.hp = { ...r.hp };
-    $('manuel').checked = true; $('manuelZone').hidden = false; $('optuna').disabled = true;
-    dessinerReglages(); sauver();
-    alerte('Réglages repris : tu peux les modifier dans « Régler moi-même », puis relancer l\'entraînement.');
+    majMode(); dessinerReglages(); sauver();
+    alerte('Réglages repris : tu peux les modifier dans l\'onglet « Manuel », puis relancer l\'entraînement.');
   };
 
   async function montrerResultat() {
@@ -317,8 +315,18 @@
     cur.vars = [...new Set([...cur.vars, ...visibles])]; dessinerVars(); sauver(); etat();
   };
   $('aucune').onclick = () => { cur.vars = []; dessinerVars(); sauver(); etat(); };
-  $('manuel').onchange = e => { cur.auto = !e.target.checked; $('manuelZone').hidden = cur.auto; $('optuna').disabled = !optunaOk || !cur.auto; sauver(); };
-  $('optuna').onchange = e => { cur.optuna = e.target.checked; $('optunaBudget').hidden = !cur.optuna; sauver(); };
+  /* Trois façons de régler le modèle, une seule à la fois : les réglages usuels de la méthode,
+     une recherche automatique (Optuna) ou des valeurs choisies à la main */
+  const modeActuel = () => !cur.auto ? 'manuel' : cur.optuna !== false && optunaOk ? 'optuna' : 'defaut';
+  let pastModes = null;
+  function majMode() {
+    const m = modeActuel();
+    pastModes = pastModes || VIZ.modeReglage($('modeReglage'), { optuna: optunaOk ? null : 'Optuna n\'est pas installé : installe-le depuis l\'Accueil, onglet « Mon ordinateur ».',
+      change: v => { cur.auto = v !== 'manuel'; cur.optuna = v === 'optuna'; majMode(); sauver(); } });
+    pastModes(m);
+    $('reglAuto').hidden = m === 'manuel'; $('manuelZone').hidden = m !== 'manuel';
+    $('optunaBudget').hidden = m !== 'optuna'; $('optunaTxt').hidden = m !== 'optuna' && optunaOk;
+  }
   $('optEssais').onchange = e => { cur.optuna_essais = Number(e.target.value); sauver(); };
   $('optSecondes').onchange = e => { cur.optuna_secondes = Number(e.target.value); sauver(); };
   $('genCfg').oninput = $('genCfg').onchange = e => { if (e.target.dataset.g) { cur.hp[e.target.dataset.g] = +e.target.value; sauver(); } };
@@ -343,7 +351,7 @@
   $('entrainer').onclick = async () => {
     await ecrire();
     alerte(''); occupe = true; etat();
-    $('resultat').innerHTML = '';
+    $('resultat').innerHTML = ''; $('live').scrollIntoView({ behavior: 'smooth', block: 'start' });
     try { await VIZ.entrainer($('live'), { modele: cur.id }, fin); }
     catch (e) { occupe = false; etat(); alerte(e.message); }
   };

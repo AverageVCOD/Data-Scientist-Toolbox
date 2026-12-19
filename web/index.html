@@ -165,7 +165,7 @@
     let corps;
     if (m.depot) {
       corps = `<div class="kv"><span>Version installée</span><span>${esc(m.version || '—')}</span></div>
-        <p class="muted small">Les mises à jour sont publiées sur ${lien} ; chaque modification y est datée dans le fichier <code>DECISIONS.md</code>. Tes projets (dossier <code>espace</code>) ne sont jamais touchés.</p>
+        <p class="muted small">Les mises à jour sont publiées sur ${lien} ; chaque modification y est datée. Tes projets (dossier <code>espace</code>) ne sont jamais touchés.</p>
         <div class="row"><button class="btn" id="majVerif" ${dis}>Vérifier les mises à jour</button><button class="btn primary" id="majGo" ${dis}>Mettre à jour</button>
           <button class="btn" id="majRedem" title="Relance DST pour prendre en compte une mise à jour">Redémarrer DST</button><span class="small muted" id="majMsg"></span></div>`;
     } else if (m.git) {
@@ -246,7 +246,7 @@
     if (el) { el.style.boxShadow = '0 0 0 3px var(--orange)'; el.style.borderRadius = '12px'; }
     if (!defile) { document.querySelector('#tabs [data-t="ordi"]').click(); defile = true; if (el) el.scrollIntoView({ block: 'center' }); }
   };
-  const drawAll = () => { if (!env) return; drawReady(); drawMachine(); drawTools(); drawR(); drawMaj(); drawTech(); drawJobs(); allerAOutil(); };
+  const drawAll = () => { if (!env) return; drawReady(); drawMachine(); drawTools(); drawR(); drawMaj(); drawTech(); drawJobs(); allerAOutil(); if (projets.length && !edition && !suppr) dessinerProjets(); };
 
   /* ---------------- données du serveur */
   async function loadEnv() {
@@ -261,7 +261,7 @@
     if (!actif && timer) { clearInterval(timer); timer = null; }
     if (etaitEnCours && !actif) {                   // la file d'opérations vient de se terminer
       const fin = jobs[0];
-      if (fin && fin.etat === 'terminée') note(fin.libelle + ' : terminé.', 'tip');
+      if (fin && fin.etat === 'terminée') note(/^Mise à jour/.test(fin.libelle) ? 'DST est mis à jour. Clique sur « Redémarrer DST » pour utiliser la nouvelle version.' : fin.libelle + ' : terminé.', 'tip');
       else if (fin && fin.etat === 'échec') note(fin.conseil || 'L\'opération a échoué.');
       else note('');
     }
@@ -294,6 +294,7 @@
   const decrire = p => p.fichier ? `${esc(p.fichier)} · ${fr(p.lignes)} lignes · ${p.colonnes} colonnes` : 'Aucun jeu de données pour l\'instant';
 
   function dessinerProjets() {
+    const manque = !!(env && env.manquants && env.manquants.length);
     const lignes = projets.map(p => {
       const nom = edition === p.id
         ? `<input class="in" id="nomEdit" value="${esc(p.nom)}" maxlength="60" style="max-width:260px">`
@@ -308,8 +309,8 @@
     $('listeProjets').innerHTML = lignes
       + `<div class="proj"><input class="in" id="nomNouveau" aria-label="Nom du nouveau projet" placeholder="Nom du nouveau projet" maxlength="60" style="max-width:260px"><button class="btn sm primary" id="creer">+ Nouveau projet</button><button class="btn sm" id="importerZip" title="Ouvre un projet exporté par DST (fichier .zip)">Importer un projet (.zip)</button><input type="file" id="fichierZip" accept=".zip" hidden></div>`
       + (projets.some(p => p.actif && !p.fichier) ? `<div class="tip" style="margin-top:10px">Pas de fichier sous la main ? Deux jeux fictifs, chacun ouvert dans un projet à part :
-      <div style="margin-top:8px"><button class="btn sm primary" id="exemple">Dinosaures</button> 2 409 lignes, 45 colonnes. Fait pour essayer toutes les pages de DST ; il contient des erreurs à corriger exprès (le bouton « Astuce » du projet les explique).</div>
-      <div style="margin-top:8px"><button class="btn sm" id="exempleAvis">Avis de lecteurs</button> 360 avis de livres écrits par des lycéens ou des critiques (colonnes : genre, profil, note, avis). Fait pour l'analyse de texte : comparer le style des deux profils.</div></div>` : '')
+      <div style="margin-top:8px"><button class="btn sm primary" id="exemple" ${manque ? `disabled title="Installe d'abord les outils (bouton « Installer l'essentiel » en haut de la page)"` : ''}>Dinosaures</button> 2 409 lignes, 45 colonnes. Fait pour essayer toutes les pages de DST ; il contient des erreurs à corriger exprès (le bouton « Astuce » du projet les explique).</div>
+      <div style="margin-top:8px"><button class="btn sm" id="exempleAvis" ${manque ? `disabled title="Installe d'abord les outils (bouton « Installer l'essentiel » en haut de la page)"` : ''}>Avis de lecteurs</button> 360 avis de livres écrits par des lycéens ou des critiques (colonnes : genre, profil, note, avis). Fait pour l'analyse de texte : comparer le style des deux profils.</div></div>` : '')
       + '<p class="muted small" style="margin:8px 0 0">Un projet regroupe un jeu de données et tout ce que tu en fais (corrections, modèles, résultats). Passer d\'un projet à l\'autre retrouve chacun dans l\'état où tu l\'as laissé.</p>';
     const champ = $('nomEdit'); if (champ) { champ.focus(); champ.select(); }
     $('creer').onclick = () => agir('nouveau', { nom: $('nomNouveau').value }, 'importer.html');

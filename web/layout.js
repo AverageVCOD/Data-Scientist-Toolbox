@@ -62,7 +62,7 @@
   ];
   const key = document.body.dataset.page;
   const tag = v => `<i class="tag" title="${/^V\d/.test(v) ? 'Version prévue' : 'En attente de validation de l\'utilisateur'}">${v}</i>`;
-  const off = (nom, v, cls) => `<div class="it off ${cls || ''}" title="Pas encore disponible"><span>${nom}</span>${v ? tag(v) : ''}</div>`;
+  const off = (nom, v, cls) => `<div class="it off adv ${cls || ''}" title="Pas encore disponible"><span>${nom}</span>${v ? tag(v) : ''}</div>`;
   const lien = (it, cls) => `<a class="it ${cls || ''} ${it.id === key ? 'on' : ''}" data-id="${it.id}" href="${it.href}"><span>${it.nom}</span></a>`;
   const entree = it => {
     if (it.href) return lien(it, it.fin ? 'fin' : '') + (it.sous || []).map(s => lien(s, 's2')).join('');
@@ -99,14 +99,15 @@
   }).catch(() => {});
 
   const main = document.querySelector('main');
-  main.classList.add('main');
+  main.classList.add('main'); main.id = 'contenu'; main.tabIndex = -1;
+  document.body.insertAdjacentHTML('afterbegin', '<a class="skip" href="#contenu">Aller au contenu</a>');
   main.insertAdjacentHTML('afterbegin',
     `<header class="top">
       <div><h1>${document.body.dataset.title}</h1><p>${document.body.dataset.sub}</p></div>
       <div class="top-r">
         <button type="button" class="btn sm menuBtn" id="menuBtn" aria-label="Ouvrir le menu">☰ Menu</button>
         <button type="button" class="theme" id="themeBtn" aria-label="Passer en mode nuit" title="Mode nuit / mode clair">☾</button>
-        <label class="switch"><input type="checkbox" id="simpleSw" ${simple ? 'checked' : ''}><span></span>Mode simple</label>
+        <label class="switch"><input type="checkbox" id="simpleSw" ${simple ? 'checked' : ''}><span></span><b id="simpleLib">${simple ? 'Mode simple' : 'Mode avancé'}</b></label>
       </div>
     </header>`);
 
@@ -129,6 +130,7 @@
   document.getElementById('simpleSw').onchange = e => {
     document.body.classList.toggle('simple', e.target.checked);
     set('dst.simple', e.target.checked ? '1' : '0');
+    document.getElementById('simpleLib').textContent = e.target.checked ? 'Mode simple' : 'Mode avancé';
   };
 
   /* Recherche dans le menu : masque ce qui ne correspond pas et ouvre les groupes concernés */

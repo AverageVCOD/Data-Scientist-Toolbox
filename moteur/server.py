@@ -477,7 +477,7 @@ def api_installer(corps: dict = Body(default={})):
 @app.post("/api/env/maj-pip")
 def api_maj_pip():
     """Met à jour pip lui-même (sans toucher aux autres outils)."""
-    return _demarrer("Mise à jour de", [
+    return _demarrer("Mise à jour :", [
         ("pip", [sys.executable, "-m", "pip", "install", "--upgrade", "pip"])])
 
 
@@ -543,8 +543,8 @@ def api_maj_appliquer():
                                  "le ZIP sur GitHub.")
     miseajour.oublier()
     if e["depot"]:
-        return _demarrer("Mise à jour de", [("DST", miseajour.commande_maj())])
-    return _demarrer("Mise à jour de", miseajour.commandes_relier())
+        return _demarrer("Mise à jour :", [("DST", miseajour.commande_maj())])
+    return _demarrer("Mise à jour :", miseajour.commandes_relier())
 
 
 @app.post("/api/maj/installer-git")
@@ -873,8 +873,9 @@ def api_methodes():
 @app.get("/api/decoupage")
 def api_decoupage():
     etat = donnees.etat()
+    # les lignes du jeu utilisé (avec tes opérations : doublons retirés, etc.), pas du fichier brut
     return {"decoupage": prefs.lire_decoupage(), "defaut": prefs.DECOUPAGE_DEFAUT,
-            "lignes": None if etat["vide"] else etat["lignes"]}
+            "lignes": None if etat["vide"] else len(donnees.jeu()[0])}
 
 
 @app.post("/api/decoupage")
@@ -1324,8 +1325,12 @@ def api_projet_exemple(corps: dict = Body(default={})):
         raise HTTPException(404, "Le fichier d'exemple est introuvable dans le dossier de DST.")
     deja = next((p for p in projets.liste() if p["nom"] == nom), None)
     if deja:        # le projet existe déjà : on le rouvre au lieu d'en créer un deuxième
-        return _projet(projets.ouvrir, deja["id"])
-    actif = _projet(projets.nouveau, nom)
+        actif = _projet(projets.ouvrir, deja["id"])
+        if not donnees.etat().get("vide"):
+            return actif
+        # projet vide (un essai précédent a échoué, outils manquants) : on recharge les données
+    else:
+        actif = _projet(projets.nouveau, nom)
     copie = ESPACE / "televersement.tmp"
     shutil.copyfile(exemple, copie)
     try:

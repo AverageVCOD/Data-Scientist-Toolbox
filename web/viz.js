@@ -279,5 +279,18 @@
     return true;
   }
 
-  window.VIZ = { resultat, entrainer, reprendre, decoupage, pc, ACT };
+  /* Les trois façons de régler un modèle, identiques sur toutes les pages de modèles : réglages
+     par défaut, recherche automatique (Optuna) ou valeurs choisies à la main. `o.optuna` : null si
+     Optuna est disponible, sinon la raison pour laquelle la pastille est grisée. */
+  function modeReglage(zone, o) {
+    zone.innerHTML = '<button data-m="defaut">Réglages par défaut</button><button data-m="optuna">Automatique (Optuna)</button><button data-m="manuel">Manuel</button>';
+    const maj = m => zone.querySelectorAll('button').forEach(b => {
+      b.classList.toggle('on', b.dataset.m === m);
+      b.disabled = b.dataset.m === 'optuna' && !!o.optuna;
+      b.title = b.dataset.m === 'optuna' && o.optuna ? o.optuna : '';
+    });
+    zone.onclick = e => { const b = e.target.closest('button[data-m]'); if (b && !b.disabled) { maj(b.dataset.m); o.change(b.dataset.m); } };
+    return maj;
+  }
+  window.VIZ = { resultat, entrainer, reprendre, decoupage, pc, ACT, modeReglage };
 })();

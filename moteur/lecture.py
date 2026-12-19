@@ -374,7 +374,7 @@ LIENS_INDICES = [("Ces valeurs sont des nombres suivis", "verification.html#nomb
                   "Convertir en nombre"),
                  ("Ces valeurs sont des nombres avec", "verification.html#nombre",
                   "Convertir en nombre"),
-                 ("Colonne mixte", "verification.html#rempl", "Remplacer des valeurs"),
+                 ("Colonne mixte", "verification.html#nombre", "Convertir en nombre"),
                  (DEBUT_PROCHES, "verification.html#rempl", "Remplacer des valeurs"),
                  ("Colonne entièrement vide", "verification.html#supp",
                   "Supprimer des colonnes"),

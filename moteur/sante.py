@@ -29,7 +29,10 @@ def _indisponibles(etat):
     dates = [c for c, f in fam if f == "date"]
     textes = [c for c, f in fam if f == "texte"]
     utiles = len(nums) + len(cats) + len(dates)
-    classes = [c for c in cats if 2 <= c.get("uniques", 0) <= 50]
+    # mêmes règles que les pages de modèles (regression.colonnes, modeles.colonnes)
+    classes = [c for c in cats + nums if 2 <= c.get("uniques", 0) <= 50
+               and (donnees.famille(c) == "catégorielle" or c.get("uniques", 0) <= 20)]
+    cibles_reg = [c for c in nums if c.get("uniques", 0) >= 10]
     manque = {
         "univarie": (not utiles, "Il n'y a aucune colonne à décrire."),
         "bivarie": (len(nums) + len(cats) < 2, "Il faut au moins 2 colonnes quantitatives ou "
@@ -48,8 +51,9 @@ def _indisponibles(etat):
                                                  "(2 à 50 modalités) et une autre colonne."),
         "decoupage": (not utiles, "Il n'y a aucune colonne utilisable.")}
     for k in PAGES_REGRESSION.values():
-        manque[k] = (not (nums and utiles > 1), "Il faut une colonne quantitative à prédire et "
-                                                "au moins une autre colonne.")
+        manque[k] = (not (cibles_reg and utiles > 1),
+                     "Il faut une colonne quantitative à prédire (au moins 10 valeurs "
+                     "différentes) et au moins une autre colonne.")
     for k in CLASSIFICATIONS:
         manque[k] = (not (classes and utiles > 1), "Il faut une colonne qualitative à prédire "
                                                    "(2 à 50 modalités) et une autre colonne.")
@@ -110,9 +114,9 @@ _PREP = {}
 
 def preparation():
     """La jauge unique « prêt à analyser » (Accueil, Import, Vérification, mode GIGO).
-    `bloquants` : ce qui empêche d'analyser en mode GIGO (types non confirmés, lignes en double,
-    valeurs extrêmes non regardées). `conseils` : ce qui mérite un coup d'œil sans bloquer (valeurs
-    manquantes, valeurs atypiques moins extrêmes)."""
+    `bloquants` : ce qui empêche d'analyser en mode GIGO (types non confirmés, lignes en double).
+    `conseils` : ce qui mérite un coup d'œil sans bloquer (valeurs manquantes, valeurs atypiques :
+    rares ne veut pas dire fausses)."""
     etat = donnees.etat()
     if etat.get("vide"):
         return {"vide": True}
@@ -133,15 +137,11 @@ def _preparation(etat):
     if doublons:
         bloquants.append({"texte": f"{doublons} ligne(s) en double",
                           "page": "Vérification et nettoyage", "href": "verification.html#doub"})
-    avec_extremes = [a for a in diag["atypiques"] if a["extremes"]]
-    if avec_extremes:
-        extremes = sum(a["extremes"] for a in avec_extremes)
-        bloquants.append({"texte": f"{len(avec_extremes)} variable(s) avec des valeurs extrêmes "
-                                   f"({extremes} valeurs) à corriger, retirer ou valider",
-                          "page": "Vérification et nettoyage", "href": "verification.html#atyp"})
-    autres = sum(a["n"] - a["extremes"] for a in diag["atypiques"])
-    if autres:
-        conseils.append({"texte": f"{autres} valeur(s) atypique(s) non extrêmes",
+    if diag["atypiques"]:
+        # une valeur rare n'est pas une erreur (une latitude sud, un sauropode) : on le signale
+        # sans bloquer, et le graphique de la variable est dans l'Univariée
+        conseils.append({"texte": f"{len(diag['atypiques'])} variable(s) avec des valeurs "
+                                  "atypiques, à regarder : rares ne veut pas dire fausses",
                          "page": "Vérification et nettoyage", "href": "verification.html#atyp"})
     na = sum(1 for c in diag["colonnes"] if c["na"])
     if na:

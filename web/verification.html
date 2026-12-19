@@ -13,23 +13,7 @@
   <section id="vide" hidden><div class="card"><h2>Aucun jeu de données</h2><p class="muted">Commence par l'<a href="importer.html">Import</a>.</p></div></section>
 
   <section id="plein" hidden>
-    <div class="card" id="cadreOps">
-      <div class="row"><h2>Jeu de données utilisé</h2><span class="sp"></span><span class="pill" id="etatJeu"></span></div>
-      <p class="muted small" id="expJeu" style="margin:6px 0 0"></p>
-      <div id="corrections"></div>
-      <div id="etapes"></div>
-      <div class="row" style="margin-top:12px">
-        <label class="small muted" for="nomExport">Nom du fichier</label>
-        <input class="in" id="nomExport" style="width:220px" maxlength="80"><span class="muted">.csv</span>
-        <button class="btn sm" id="exporter">Exporter le jeu de données</button>
-      </div>
-      <p class="muted small" style="margin:4px 0 0">Corrections de l'Import et opérations comprises, dans les formats de tes <a href="parametres.html">paramètres</a>. Les variables ordinales sortent en texte : l'ordre des modalités n'est pas conservé dans le CSV.</p>
-      <div class="row" id="bascule" style="margin-top:12px" hidden>
-        <label class="small"><input type="checkbox" id="actif"> Utiliser le jeu modifié (sinon, DST utilise ton fichier tel quel)</label>
-      </div>
-    </div>
-
-    <div class="tabs" id="tabs" style="margin-top:20px">
+    <div class="tabs" id="tabs">
       <button data-t="na" class="on">Valeurs manquantes</button>
       <button data-t="nombre">Convertir en nombre</button>
       <button data-t="echelle">Échelle et unités</button>
@@ -43,7 +27,7 @@
     <section class="tabpane on" id="p-na">
       <div class="card">
         <h2>Valeurs manquantes</h2>
-        <p class="muted small">Par défaut, DST <b>ignore les lignes incomplètes</b> : elles n'entrent ni dans les graphiques, ni dans les tests, ni dans les modèles. Tu peux aussi <b>supprimer les lignes</b> concernées, ou combler les trous (avec une médiane, une valeur tirée au hasard, ou une valeur fixe de ton choix, comme « RAS » pour une colonne de remarques). Combler invente des valeurs : à faire en connaissance de cause.</p>
+        <p class="muted small">Chaque analyse <b>ignore seulement les lignes où manque une des variables qu'elle utilise</b> : une valeur manquante dans une colonne que tu n'utilises pas ne gêne rien. Tu peux aussi <b>supprimer les lignes</b> concernées, ou combler les trous (avec une médiane, une valeur tirée au hasard, ou une valeur fixe de ton choix, comme « RAS » pour une colonne de remarques). Combler invente des valeurs : à faire en connaissance de cause.</p>
         <div class="stats" id="statsNa" style="margin-bottom:14px"></div>
         <details class="small" id="aideTirage" hidden><summary class="muted">Comment fonctionne « tirage au hasard » ?</summary><p class="muted small">chaque case vide reçoit une valeur choisie au hasard parmi celles que la variable prend déjà (avec remise, avec la graine du projet, 123 par défaut). Les valeurs fréquentes sont donc tirées plus souvent : la forme de la distribution est conservée, mais pas le lien avec les autres variables. Ce n'est pas un tirage uniforme.</p></details>
         <div class="scroll"><table class="tbl" id="tblNa"></table></div>
@@ -126,6 +110,23 @@
         </div>
       </div>
     </section>
+
+    <div class="card" id="cadreOps" style="margin-top:20px">
+      <div class="row"><h2>Jeu de données utilisé</h2><span class="sp"></span><span class="pill" id="etatJeu"></span></div>
+      <p class="muted small" id="expJeu" style="margin:6px 0 0"></p>
+      <div id="corrections"></div>
+      <div id="etapes"></div>
+      <div class="row" style="margin-top:12px">
+        <label class="small muted" for="nomExport">Nom du fichier</label>
+        <input class="in" id="nomExport" style="width:220px" maxlength="80"><span class="muted">.csv</span>
+        <button class="btn sm" id="exporter">Exporter le jeu de données</button>
+      </div>
+      <p class="muted small" style="margin:4px 0 0">Corrections de l'Import et opérations comprises, dans les formats de tes <a href="parametres.html">paramètres</a>. Les variables ordinales sortent en texte : l'ordre des modalités n'est pas conservé dans le CSV.</p>
+      <div class="row" id="bascule" style="margin-top:12px" hidden>
+        <label class="small"><input type="checkbox" id="actif"> Utiliser le jeu modifié (décoché, toutes les analyses repartent de ton fichier tel quel, sans aucune correction)</label>
+      </div>
+    </div>
+
   </section>
 </main>
 <script src="layout.js"></script>
@@ -192,7 +193,7 @@
     try {
       const r = await api('/api/verification/atypiques?col=' + encodeURIComponent(nom));
       zone.innerHTML = `<div class="row" style="margin-bottom:8px"><button class="btn sm" data-validerat="${esc(nom)}" title="Ces valeurs sont réelles : DST ne les signalera plus">Valider tout (${fr(r.total)})</button>
-        <button class="btn sm" data-retirerat="${esc(nom)}">Retirer les ${fr(r.total)} lignes concernées</button></div>
+        <button class="btn sm danger" data-retirerat="${esc(nom)}" data-n="${r.total}">Retirer les ${fr(r.total)} lignes concernées…</button></div>
         <p class="muted small" style="margin:0 0 6px">Ou une par une (${r.total > r.lignes.length ? `les ${fr(r.lignes.length)} plus éloignées sur ${fr(r.total)}` : 'toutes'}) : laisse la valeur telle quelle pour la <b>valider</b>, ou écris la bonne valeur pour la <b>corriger</b>.</p>
         <div class="scroll"><table class="tbl" data-bas="${r.bas}" data-haut="${r.haut}" data-dec="${r.dec}"><tr><th>Ligne n°</th><th>Valeur</th><th>Nouvelle valeur</th><th></th></tr>`
         + r.lignes.map(l => `<tr><td>${fr(l.ligne)}</td><td>${fr(l.valeur, r.dec)}</td><td><input class="in" data-nv="${l.ligne}" data-ancien="${l.valeur}" value="${String(l.valeur).replace('.', ',')}" style="width:110px" aria-label="Nouvelle valeur pour la ligne ${l.ligne}"></td>
@@ -235,13 +236,13 @@
       doub: diag.doublons.n && !diag.operations.etapes.some(e => e.op === 'doublons') ? 1 : 0 };
     document.querySelectorAll('#tabs [data-t]').forEach(b => {
       b.querySelector('.cpt')?.remove();
-      if (reste[b.dataset.t]) b.insertAdjacentHTML('beforeend', ` <span class="cpt pill warn">${reste[b.dataset.t]}</span>`);
+      if (reste[b.dataset.t]) b.insertAdjacentHTML('beforeend', ` <span class="cpt pill ${b.dataset.t === 'doub' ? 'warn' : ''}" title="${b.dataset.t === 'doub' ? 'Bloque les analyses en mode GIGO' : 'À regarder, ne bloque pas les analyses'}">${reste[b.dataset.t]}</span>`);
     });
     const tronq = diag.dec_tronquees.length ? ` Affichage limité à ${diag.dec_limite} décimales pour : ${diag.dec_tronquees.slice(0, 5).join(', ')}${diag.dec_tronquees.length > 5 ? '…' : ''} (réglable dans les Paramètres).` : '';
     $('expJeu').textContent += ' Les nombres sur les onglets disent ce qu\'il reste à regarder ; le bandeau du haut dit si les données sont prêtes à analyser.';
     $('expJeu').textContent += tronq;
     $('statsNa').innerHTML = `<div class="stat"><b>${fr(diag.lignes)}</b><span>lignes</span></div>`
-      + `<div class="stat ${diag.incompletes ? 'warn' : ''}"><b>${fr(diag.incompletes)}</b><span>lignes avec au moins une valeur manquante</span></div>`
+      + `<div class="stat"><b>${fr(diag.incompletes)}</b><span>lignes avec au moins une valeur manquante (toutes colonnes confondues)</span></div>`
       + `<div class="stat"><b>${concernees.length}</b><span>variable(s) concernée(s)</span></div>`;
     $('tblNa').innerHTML = concernees.length ? '<tr><th>Variable</th><th>Manquantes</th><th>Semble lié à</th><th>Combler ou supprimer</th></tr>' + concernees.map(c => {
       const m = COMBLER[c.type] || [];
@@ -255,7 +256,7 @@
     $('aideTirage').hidden = !concernees.length;
 
     const gardee = $('colR').value;
-    const remplacables = diag.colonnes.filter(c => c.uniques <= 30);
+    const remplacables = diag.colonnes.filter(c => c.uniques <= diag.max_remplacer);
     $('colR').innerHTML = remplacables.map(c => `<option value="${esc(c.nom)}">${esc(c.nom)}</option>`).join('');
     if (gardee && remplacables.some(c => c.nom === gardee)) $('colR').value = gardee;
     $('listeSupp').innerHTML = '<tr><th></th><th>Colonne</th><th>Valeurs manquantes</th><th>Repères</th></tr>' + diag.colonnes.map(c => {
@@ -288,15 +289,16 @@
       : '<p class="muted">Aucune paire de colonnes ne se ressemble à 90 % ou plus.</p>';
     const d = diag.doublons, deja = diag.operations.etapes.some(e => e.op === 'doublons');
     $('listeDoub').innerHTML = !d.n ? '<p class="muted">Aucune ligne en double.</p>'
-      : `<p><b>${fr(d.n)}</b> ligne(s) en double (${fr(100 * d.n / diag.lignes, 1)} % du jeu).</p><div class="scroll"><table class="tbl"><tr>${d.colonnes.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${d.exemples.map(l => `<tr>${l.map(v => `<td>${v === null ? '<span class="muted">vide</span>' : esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>
-        <p class="muted small">Exemples de lignes qui répètent une ligne précédente.</p>
-        <button class="btn primary" data-doublons="1" ${deja ? 'disabled' : ''}>Retirer les lignes en double (garde la première)</button>`;
+      : `<p><b>${fr(d.n)}</b> ligne(s) en double (${fr(100 * d.n / diag.lignes, 1)} % du jeu).</p>
+        <button class="btn primary" data-doublons="1" ${deja ? 'disabled' : ''}>Retirer les lignes en double (garde la première)</button>
+        <details style="margin-top:12px"><summary class="small muted">Voir des exemples de lignes en double</summary><div class="scroll"><table class="tbl"><tr>${d.colonnes.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${d.exemples.map(l => `<tr>${l.map(v => `<td>${v === null ? '<span class="muted">vide</span>' : esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>
+        <p class="muted small">Exemples de lignes qui répètent une ligne précédente.</p></details>`;
     majSupp();
     choisirR();
   }
 
   async function choisirR() {
-    if (!$('colR').value) { $('tblR').innerHTML = '<p class="muted">Aucune variable n\'a 30 valeurs différentes ou moins : remplacer les valeurs une à une n\'a pas de sens ici.</p>'; $('oui').hidden = true; vals = []; majR(); return; }
+    if (!$('colR').value) { $('tblR').innerHTML = '<p class="muted">Aucune variable n\'a ' + diag.max_remplacer + ' valeurs différentes ou moins : remplacer les valeurs une à une n\'a pas de sens ici.</p>'; $('oui').hidden = true; vals = []; majR(); return; }
     try { vals = await api('/api/verification/valeurs?col=' + encodeURIComponent($('colR').value)); }
     catch (e) { vals = []; $('tblR').innerHTML = `<p class="muted">${esc(e.message)}</p>`; $('oui').hidden = true; majR(); return; }
     $('tblR').innerHTML = '<table class="tbl"><tr><th>Valeur actuelle</th><th>Lignes</th><th>Nouvelle valeur</th></tr>'
@@ -364,7 +366,10 @@
     if (b.dataset.combler) envoyer('/api/verification/operation', { op: 'combler', col: b.dataset.combler, methode: document.querySelector(`[data-m="${CSS.escape(b.dataset.combler)}"]`).value,
       valeur: (document.querySelector(`[data-v="${CSS.escape(b.dataset.combler)}"]`) || {}).value });
     if (b.dataset.retirerna) envoyer('/api/verification/operation', { op: 'retirer_na', col: b.dataset.retirerna });
-    if (b.dataset.retirerat) envoyer('/api/verification/operation', { op: 'retirer_atypiques', col: b.dataset.retirerat });
+    if (b.dataset.retirerat) {     /* action destructrice : une confirmation avant de retirer des lignes */
+      if (b.dataset.sur !== '1') { b.dataset.sur = '1'; b.textContent = `Confirmer : retirer ${fr(+b.dataset.n)} lignes du jeu modifié`; return; }
+      envoyer('/api/verification/operation', { op: 'retirer_atypiques', col: b.dataset.retirerat });
+    }
     if (b.dataset.supprimer) envoyer('/api/verification/operation', { op: 'supprimer', col: b.dataset.supprimer });
     if (b.dataset.validerat) envoyer('/api/verification/operation', { op: 'valider', col: b.dataset.validerat });
     if (b.dataset.annuler) chargerAtyp(b.closest('details'));

@@ -20,9 +20,10 @@ def _liaison(cible, x, num_cible, num_x, pd):
             return None
         r = float(c.astype(float).corr(v.astype(float), method="spearman"))
         if abs(r) >= lim('seuil_fuite'):
-            fin = "presque une copie" if abs(r) >= 0.999 else "liaison extrêmement forte"
+            copie = abs(r) >= lim('seuil_copie')
+            fin = "presque une copie" if copie else "liaison extrêmement forte"
             texte = f"corrélation des rangs de {r:.2f} avec la cible : {fin}"
-            return abs(r), texte.replace(".", ",")
+            return abs(r), texte.replace(".", ","), copie
     elif not num_cible and not num_x:
         if v.nunique() > len(d) / 5 or c.nunique() < 2:
             return None
@@ -30,12 +31,14 @@ def _liaison(cible, x, num_cible, num_x, pd):
             lambda s: s.value_counts().iloc[0]).sum() / len(d))
         if pur >= lim('seuil_fuite'):
             return pur, (f"connaître cette variable suffit à deviner la cible dans "
-                         f"{100 * pur:.0f} % des cas")
+                         f"{100 * pur:.0f} % des cas"), pur >= lim('seuil_copie')
     return None
 
 
 def chercher(cible, variables):
-    """[{"variable", "texte"}] pour les variables à regarder de près."""
+    """[{"variable", "texte", "copie"}] pour les variables à regarder de près. `copie` : la
+    variable est (presque) la cible elle-même ; sinon le lien est seulement très fort, et peut être
+    légitime (la longueur d'un fémur pour prédire un poids)."""
     pd = prefs._pandas()
     df, types, _ = donnees.jeu()
     if cible not in df.columns:
@@ -47,5 +50,6 @@ def chercher(cible, variables):
             continue
         res = _liaison(df[cible], df[v], num_c, types[v] == "numérique", pd)
         if res:
-            sortie.append({"variable": v, "force": round(res[0], 3), "texte": res[1]})
+            sortie.append({"variable": v, "force": round(res[0], 3), "texte": res[1],
+                           "copie": res[2]})
     return sorted(sortie, key=lambda x: -x["force"])

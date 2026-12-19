@@ -51,8 +51,8 @@ def _pandas():
     try:
         import pandas as pd
     except ImportError:
-        raise ErreurImport("Il manque l'outil pandas. Ouvre l'Accueil, onglet « Mon ordinateur », "
-                           "puis clique sur « Tout installer ».")
+        raise ErreurImport("Il manque l'outil pandas. Sur l'Accueil, clique sur « Installer "
+                           "l'essentiel » (ou « Tout installer » dans « Mon ordinateur »).")
     return pd
 
 
@@ -138,6 +138,10 @@ LIMITES = [
     ("seuil_fuite", "Modèles", "Alerte « fuite de données » à partir de",
      "Corrélation (valeur absolue) ou pureté entre une variable et la cible.", 0.98, 0.5, 1.0,
      False),
+    ("seuil_copie", "Modèles", "Alerte « tricher » (copie de la cible) à partir de",
+     "Corrélation des rangs au-delà de laquelle une variable est considérée comme une copie de "
+     "la cible (même valeur dans une autre unité) ; en dessous, simple lien très fort.", 0.995,
+     0.9, 1.0, False),
     ("min_lignes_modele", "Modèles", "Lignes complètes minimum pour un modèle",
      "En dessous, un modèle refuse de s'entraîner.", 30, 10, 10000, True),
     ("max_classes", "Modèles", "Classes de la cible (max)",

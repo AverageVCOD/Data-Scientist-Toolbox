@@ -55,6 +55,7 @@
         <p class="muted small">DST propose un type pour chaque colonne. Tu peux le corriger, ainsi que le nom, directement dans le tableau. Les types qui n'auraient pas de sens sont grisés (un identifiant avec des doublons, une mesure à 1 200 valeurs en catégories…) : le réglage « Forcer les types » des <a href="parametres.html">Paramètres</a> les autorise.</p>
         <details style="margin-bottom:12px"><summary class="small" style="cursor:pointer;color:var(--orange-dark);font-weight:650">Quel type choisir ?</summary>
           <div id="legendeTypes" style="margin-top:6px"></div></details>
+        <label class="small" id="filtreConf" hidden style="display:block;margin:0 0 10px"><input type="checkbox" id="seulConf"> Seulement les colonnes à confirmer (<span id="nbConf"></span>) : celles que DST n'est pas sûr d'avoir bien comprises</label>
         <div class="scroll"><table class="tbl" id="tblCol"></table></div>
         <p class="muted small adv" id="noteImpossibles" hidden>Les types « impossibles » n'auraient pas de sens pour la colonne concernée : survole-les dans la liste des types pour voir pourquoi.</p>
       </div>
@@ -128,7 +129,7 @@
     xhr.onload = () => {
       $('envoi').hidden = true;
       let d = null; try { d = JSON.parse(xhr.responseText); } catch (e) {}
-      if (xhr.status >= 200 && xhr.status < 300) { etat = d; dessiner(); }
+      if (xhr.status >= 200 && xhr.status < 300) { etat = d; aConfirmer = null; dessiner(); }
       else { note((d && d.detail) || 'L\'import a échoué.'); dessiner(); }
     };
     xhr.onerror = () => { $('envoi').hidden = true; note('DST ne répond plus. Il a peut-être été fermé : relance lancer.bat.'); };
@@ -154,7 +155,7 @@
   };
   $('retirer').onclick = async () => {
     if (!confirm('Retirer ce jeu de données ? Le fichier copié dans DST sera supprimé (ton fichier d\'origine n\'est pas touché).')) return;
-    try { etat = await api('/api/projet', { method: 'DELETE' }); note(''); dessiner(); } catch (e) { note(e.message); }
+    try { etat = await api('/api/projet', { method: 'DELETE' }); aConfirmer = null; note(''); dessiner(); } catch (e) { note(e.message); }
   };
 
   /* ---------------- affichage */
@@ -179,13 +180,22 @@
   const visibles = () => etat.colonnes.filter(c => origine() || !c.supprimee);
   $('origine').onchange = () => { dessinerStats(); dessinerColonnes(); dessinerApercu(); };
 
+  /* Les colonnes à confirmer au chargement : elles restent dans la liste filtrée même une fois
+     corrigées (sinon la ligne disparaît pendant qu'on la modifie) */
+  let aConfirmer = null;
+  $('seulConf').onchange = () => dessinerColonnes();
   function dessinerColonnes() {
     if (origine()) return dessinerOrigine();
+    if (!aConfirmer) {
+      aConfirmer = new Set(etat.colonnes.filter(c => c.indice && !c.valide && !c.supprimee).map(c => c.orig));
+      $('seulConf').checked = aConfirmer.size > 0;
+    }
+    $('filtreConf').hidden = !aConfirmer.size; $('nbConf').textContent = aConfirmer.size;
     $('legendeTypes').innerHTML = etat.types.map(t => `<div class="kv"><b style="width:190px;flex:none">${esc(typeAff(t))}</b><span class="small" style="flex:1">${esc(etat.definitions[t])}</span></div>`).join('')
       + '<p class="small muted" style="margin:8px 0 0">Pour une variable qualitative ordinale écrite en texte (faible, moyen, élevé), DST la traite comme une catégorie tant que tu n\'as pas donné l\'ordre des modalités : un bouton « Définir l\'ordre » apparaît alors sous son type. Une ordinale codée par des nombres (1 à 5) garde son ordre.</p>';
     $('noteImpossibles').hidden = !visibles().some(c => Object.keys(c.refuses).length);
     $('tblCol').innerHTML = `<thead><tr><th>Nom</th><th>Type</th><th>Valeurs manquantes</th><th>Valeurs différentes</th><th>Exemples</th></tr></thead><tbody>`
-      + visibles().map(c => `<tr>
+      + visibles().filter(c => !($('seulConf').checked && aConfirmer.size) || aConfirmer.has(c.orig)).map(c => `<tr>
         <td><input class="in" data-champ="nom" data-orig="${esc(c.orig)}" value="${esc(c.nom)}" maxlength="80" aria-label="Nom de la colonne ${esc(c.orig)}">
           <div class="muted small ${c.indice ? '' : 'adv'}">Détecté : ${esc(typeAff(c.type_auto))} (${esc(c.pourquoi)})</div>
           ${c.type !== c.type_auto ? `<div class="muted small">✓ Corrigé (DST avait détecté : ${esc(typeAff(c.type_auto))})</div>`

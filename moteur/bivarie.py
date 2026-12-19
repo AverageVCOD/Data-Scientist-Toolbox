@@ -266,6 +266,33 @@ def _welch_anova(groupes):
     return float(F), k - 1, float(ddl2), float(stats.f.sf(F, k - 1, ddl2))
 
 
+def _games_howell(noms, gs):
+    """Comparaisons deux à deux sans supposer des variances égales (après l'ANOVA de Welch)."""
+    from scipy import stats
+    k, res = len(gs), []
+    for i in range(k):
+        for j in range(i + 1, k):
+            vi, vj = gs[i].var(ddof=1) / len(gs[i]), gs[j].var(ddof=1) / len(gs[j])
+            ecart = gs[i].mean() - gs[j].mean()
+            if vi + vj == 0:
+                continue
+            ddl = (vi + vj) ** 2 / (vi ** 2 / (len(gs[i]) - 1) + vj ** 2 / (len(gs[j]) - 1))
+            q = abs(ecart) / np.sqrt((vi + vj) / 2)
+            res.append({"a": noms[i], "b": noms[j], "ecart": _f(ecart),
+                        "p": _f(float(stats.studentized_range.sf(q, k, ddl)))})
+    return res
+
+
+def _paires_rangs(noms, gs):
+    """Comparaisons deux à deux par Mann-Whitney, p-values corrigées par Holm (après Kruskal)."""
+    from scipy import stats
+    import multiples
+    paires = [(i, j) for i in range(len(gs)) for j in range(i + 1, len(gs))]
+    ps = [float(stats.mannwhitneyu(gs[i], gs[j]).pvalue) for i, j in paires]
+    return [{"a": noms[i], "b": noms[j], "ecart": _f(np.median(gs[i]) - np.median(gs[j])),
+             "p": _f(p)} for (i, j), p in zip(paires, multiples.holm(ps))]
+
+
 def _moustaches(g):
     """Extrémités de la boîte à moustaches (règle de 1,5 × écart interquartile) et valeurs hors."""
     q1, q3 = np.percentile(g, [25, 75])
@@ -361,7 +388,10 @@ def _ql(a, b, sous, ordres, discrete=False, forcer=False):
             F, d1, d2, p = _welch_anova(gs)
             principal = {"nom": "ANOVA de Welch (variances inégales)", "stat_nom": "F",
                          "stat": _f(F), "p": _f(p), "ddl": [d1, _f(d2)]}
-            taille = None
+            tout = np.concatenate(gs)
+            ssb = sum(len(g) * (g.mean() - tout.mean()) ** 2 for g in gs)
+            taille = {"nom": "η² (part de variance expliquée)",
+                      "valeur": _f(ssb / ((tout - tout.mean()) ** 2).sum())}
         else:
             h = stats.kruskal(*gs)
             n_tot = sum(len(g) for g in gs)
@@ -381,6 +411,8 @@ def _ql(a, b, sous, ordres, discrete=False, forcer=False):
                     post.append({"a": noms[i], "b": noms[j],
                                  "ecart": _f(gs[i].mean() - gs[j].mean()),
                                  "p": _f(tk.pvalue[i, j])})
+        elif principal["p"] < lim('seuil_alpha'):
+            post = _games_howell(noms, gs) if param else _paires_rangs(noms, gs)
     sig = principal["p"] < lim('seuil_alpha')
     phrase = f"{principal['nom']} : {principal['stat_nom']} = {nb(principal['stat'])}, "
     ddl = principal.get("ddl")
@@ -409,5 +441,7 @@ def _ql(a, b, sous, ordres, discrete=False, forcer=False):
     return {"cas": "ql", "arbre": arbre, "choix": choix, "principal": principal,
             "phrase": phrase,
             "autres": autres, "groupes": resume, "post_hoc": post, "taille": taille,
+            "post_hoc_nom": ("Tukey" if egales and param else "Games-Howell" if param
+                             else "Mann-Whitney deux à deux, corrigé par Holm") if post else None,
             "attention": "Un test dit si un écart est peu probable par hasard, pas s'il est "
                          "important : regarde la taille d'effet et le graphique."}

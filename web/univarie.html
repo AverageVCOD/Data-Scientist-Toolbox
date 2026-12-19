@@ -171,7 +171,7 @@
     : `Test de Shapiro-Wilk : W = ${nb(c.w_shapiro)}, p-value ${c.p_shapiro < 0.001 ? '< 0,001' : '= ' + nb(c.p_shapiro)} (seuil 0,05)`;
   async function ensemble() {
     const e = await api('/api/univarie/ensemble');
-    const ligne = (c, cases) => `<tr data-voir="${esc(c.nom)}" style="cursor:pointer"><td><b>${esc(c.nom)}</b></td>${cases}</tr>`;
+    const ligne = (c, cases) => `<tr data-voir="${esc(c.nom)}" tabindex="0" role="button" style="cursor:pointer"><td><b>${esc(c.nom)}</b></td>${cases}</tr>`;
     let h = '';
     if (e.quanti.length) h += `<div class="card"><h2>Variables quantitatives</h2><p class="muted small">Clique une ligne pour l'étudier en détail. Les valeurs manquantes sont ignorées.</p><div class="scroll"><table class="tbl"><tr><th>Variable</th><th>Valeurs</th><th>Vides</th><th>Moyenne</th><th>Médiane</th><th>Variance</th><th>Écart-type</th><th>Min</th><th>Max</th><th class="adv">Asymétrie</th><th>Atypiques</th><th>Loi normale ?</th></tr>`
       + e.quanti.map(c => ligne(c, `<td>${fr(c.n || 0)}</td><td>${fr(c.na)}${vides(c)}</td><td>${nb(c.moyenne)}</td><td>${nb(c.mediane)}</td><td>${nb(c.variance)}</td><td>${nb(c.ecart_type)}</td><td>${nb(c.min)}</td><td>${nb(c.max)}</td><td class="adv">${nb(c.asymetrie)}</td><td>${c.atypiques ?? '—'}</td><td title="${esc(titreShapiro(c))}">${c.normale == null ? '—' : c.normale ? '<span class="pill ok">compatible</span>' : '<span class="pill warn">non</span>'}</td>`)).join('') + '</table></div><p class="muted small" style="margin:10px 0 0">« Loi normale ? » : test de Shapiro-Wilk à 5 %. Avec plusieurs centaines de lignes, il répond « non » pour le moindre écart : regarde aussi l\'histogramme de la variable avant de conclure. « Atypiques » : valeurs au-delà de 1,5 fois l\'écart interquartile (cela ne veut pas dire erreur).</p></div>';
@@ -204,7 +204,7 @@
     return entete(r, tuile(nb(s.moyenne), 'moyenne') + tuile(nb(s.mediane), 'médiane'))
       + `<div class="card" style="margin-top:16px"><h3>Résumé</h3>
         <b class="small">Position : du plus petit au plus grand</b>
-        <div class="stats ligne" style="margin:6px 0 14px">${tuile(nb(s.min), 'Minimum (Q0)')}${tuile(nb(s.q1), '1er quartile (Q1)')}${tuile(nb(s.mediane), 'Médiane (Q2)')}${tuile(nb(s.q3), '3e quartile (Q3)')}${tuile(nb(s.max), 'Maximum (Q4)')}${tuile(nb(s.iqr), 'Écart interquartile (Q3 − Q1)', 'adv')}</div>
+        <div class="stats ligne" style="margin:6px 0 14px">${tuile(nb(s.min), 'Minimum')}${tuile(nb(s.q1), '1er quartile (Q1)')}${tuile(nb(s.mediane), 'Médiane (Q2)')}${tuile(nb(s.q3), '3e quartile (Q3)')}${tuile(nb(s.max), 'Maximum')}${tuile(nb(s.iqr), 'Écart interquartile (Q3 − Q1)', 'adv')}</div>
         <b class="small">Dispersion et forme</b>
         <div class="stats" style="margin-top:6px">${tuile(nb(s.variance), 'variance') + tuile(nb(s.ecart_type), 'écart-type')}${tuile(nb(s.cv), 'coefficient de variation', 'adv')}${tuile(nb(s.asymetrie), 'asymétrie', 'adv')}${tuile(nb(s.aplatissement), 'aplatissement (excès)', 'adv')}</div></div>`
       + centiles(r)
@@ -253,6 +253,7 @@
   }
 
   $('vlist').onclick = e => { const b = e.target.closest('[data-nom]'); if (b) voir(b.dataset.nom); };
+  $('ensemble').onkeydown = e => { const tr = e.target.closest('[data-voir]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ouvrir(tr.dataset.voir); } };
   $('ensemble').onclick = e => { const tr = e.target.closest('[data-voir]'); if (tr) ouvrir(tr.dataset.voir); };
 
   (async () => {

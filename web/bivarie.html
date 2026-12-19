@@ -138,8 +138,8 @@
     const nl = r.lignes.length, nc = r.colonnes.length, E = r.effectifs;
     const tl = E.map(l => l.reduce((a, c) => a + c, 0)), tc = r.colonnes.map((_, j) => E.reduce((a, l) => a + l[j], 0));
     const N = tl.reduce((a, c) => a + c, 0);
-    const fond = z => z == null ? '' : Math.abs(z) >= 2 ? (z > 0 ? 'background:#f9dcc0' : 'background:#d6dce6') : '';
-    const T = 'font-weight:650;background:#f4f2ee';
+    const fond = z => z == null ? '' : Math.abs(z) >= 2 ? (z > 0 ? 'background:var(--res-pos)' : 'background:var(--res-neg)') : '';
+    const T = 'font-weight:650;background:var(--tot)';
     let cell, ligneTot, colTot, grand, legende;
     if (vueCroise === 'eff') {
       cell = (i, j) => `<td style="${fond(r.residus[i][j])}">${fr(E[i][j])}</td>`;
@@ -182,7 +182,7 @@
   function resumeGroupes(r) {
     return `<div class="card" style="margin-top:16px"><h3>Résumé par groupe</h3><div class="scroll"><table class="tbl"><tr><th>Groupe</th><th>Lignes</th><th>Moyenne</th><th>Médiane</th><th>Écart-type</th></tr>
       ${r.groupes.map(g => `<tr><td><b>${esc(g.groupe)}</b></td><td>${fr(g.n)}</td><td>${nb(g.moyenne)}</td><td>${nb(g.mediane)}</td><td>${nb(g.ecart_type)}</td></tr>`).join('')}</table></div>
-      ${r.post_hoc ? `<h4 style="margin:14px 0 4px">Quels groupes diffèrent ? (test de Tukey)</h4><div class="scroll"><table class="tbl"><tr><th>Groupes</th><th>Écart de moyennes</th><th>p-value</th></tr>${r.post_hoc.map(p => `<tr><td>${esc(p.a)} − ${esc(p.b)}</td><td>${nb(p.ecart)}</td><td>${pv(p.p)} ${p.p < 0.05 ? '<span class="pill ok">différent</span>' : ''}</td></tr>`).join('')}</table></div>` : ''}
+      ${r.post_hoc ? `<h4 style="margin:14px 0 4px">Quels groupes diffèrent ? (${esc(r.post_hoc_nom)})</h4><div class="scroll"><table class="tbl"><tr><th>Groupes</th><th>Écart (moyennes ou médianes)</th><th>p-value</th></tr>${r.post_hoc.map(p => `<tr><td>${esc(p.a)} − ${esc(p.b)}</td><td>${nb(p.ecart)}</td><td>${pv(p.p)} ${p.p < 0.05 ? '<span class="pill ok">différent</span>' : ''}</td></tr>`).join('')}</table></div>` : ''}
       <p class="muted small">Boîte : 50 % des valeurs ; trait épais : médiane ; losange : moyenne ; cercles rouges : valeurs atypiques.</p></div>`;
   }
 

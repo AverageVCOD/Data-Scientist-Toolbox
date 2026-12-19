@@ -51,13 +51,14 @@
           <div class="var" id="vars"></div>
           <div id="fuites"></div>
           <h3 style="margin-top:18px" data-aide="reglages">3. Réglages</h3>
+          <div class="tabs adv" id="modeReglage" style="margin:0 0 12px" hidden></div>
+          <p class="muted small" id="defautTxt" hidden></p>
           <div class="adv" id="blocAlpha" hidden>
-            <label class="small muted" for="alpha">Force de la régularisation (laisser vide : DST la choisit par validation croisée)</label>
+            <label class="small muted" for="alpha">Force de la régularisation (laisse vide pour que DST la choisisse par validation croisée)</label>
             <input class="in" id="alpha" type="text" inputmode="decimal" placeholder="automatique" style="width:100%;max-width:340px">
           </div>
           <div id="blocOptuna" hidden>
-            <label class="small adv"><input type="checkbox" id="optuna"> Laisser DST chercher les meilleurs réglages (Optuna, jusqu'à 1,5 minute)</label>
-            <p class="muted small" id="optunaAide" style="margin:4px 0 0"></p>
+            <p class="muted small" id="optunaAide" style="margin:0"></p>
           </div>
           <div class="adv" id="blocMlp" hidden>
             <p class="muted small">Réseau : laisse vide pour que DST choisisse (il affiche ses choix dans le résultat).</p>
@@ -116,11 +117,14 @@
       if (!cible || !variables.length) { z.innerHTML = ''; return; }
       try {
         const r = await post('/api/fuites', { cible, variables });
-        z.innerHTML = r.length ? `<div class="alert" style="margin-top:10px"><b>À regarder avant de calculer : le modèle risque de tricher.</b>
-          <ul class="small">${r.map(x => `<li>« ${esc(x.variable)} » : ${esc(x.texte)}.</li>`).join('')}</ul>
+        z.innerHTML = !r.length ? '' : (r.some(x => x.copie)
+          ? `<div class="alert" style="margin-top:10px"><b>À regarder avant de calculer : le modèle risque de tricher.</b>
+          <ul class="small">${r.filter(x => x.copie).map(x => `<li>« ${esc(x.variable)} » : ${esc(x.texte)}.</li>`).join('')}</ul>
           <p class="small" style="margin:0 0 8px">Une copie de la cible, une mesure prise après coup ou la même valeur dans une autre unité donnent un score magnifique, et inutile.</p>
-          <button class="btn sm" id="retirerFuites">Retirer ces variables</button></div>` : '';
-        const b = $('retirerFuites'); if (b) b.onclick = () => retirer(r.map(x => x.variable));
+          <button class="btn sm" id="retirerFuites">Retirer ces variables</button></div>` : '')
+          + (r.some(x => !x.copie) ? `<div class="tip small" style="margin-top:10px"><b>Lien très fort avec la cible.</b> Ce n'est pas forcément un problème (une longueur d'os explique un poids) : vérifie seulement que cette variable est connue <i>avant</i> la cible.
+          <ul class="small" style="margin:6px 0 0">${r.filter(x => !x.copie).map(x => `<li>« ${esc(x.variable)} » : ${esc(x.texte)}.</li>`).join('')}</ul></div>` : '');
+        const b = $('retirerFuites'); if (b) b.onclick = () => retirer(r.filter(x => x.copie).map(x => x.variable));
       } catch (e) { z.innerHTML = ''; }
     }, 500);
   }
@@ -131,7 +135,7 @@
     const n = choisies().length, ok = n >= 1 && $('cible').value;
     verifierFuites($('cible').value, choisies(), noms => { document.querySelectorAll('#vars input').forEach(i => { if (noms.includes(i.dataset.v)) i.checked = false; }); majBouton(); });
     $('lancer').disabled = !ok;
-    $('raison').textContent = !$('cible').value ? 'Aucune variable numérique à prédire dans ce jeu de données.' : n < 1 ? 'Coche au moins 1 variable.' : `${n} variable(s) choisie(s) pour prédire « ${$('cible').value} ».`;
+    $('raison').textContent = !$('cible').value ? (cand.colonnes.some(v => v.cible_ok) ? 'Choisis d\'abord la variable à prédire.' : 'Aucune variable numérique à prédire dans ce jeu de données.') : n < 1 ? 'Coche au moins 1 variable.' : `${n} variable(s) choisie(s) pour prédire « ${$('cible').value} ».`;
   }
   function dessinerVars(cochees) {
     const c = $('cible').value;
@@ -141,12 +145,27 @@
     }).join('');
     majBouton();
   }
+  /* Trois façons de régler : par défaut, Optuna, manuel (mêmes pastilles que les autres modèles) */
+  let mode = 'defaut', pastilles = null;
+  function majMode() {
+    pastilles(mode);
+    $('blocAlpha').hidden = KIND === 'mlp' || mode !== 'manuel'; $('blocMlp').hidden = KIND !== 'mlp' || mode !== 'manuel';
+    $('blocOptuna').hidden = KIND !== 'mlp' || mode !== 'optuna';
+    $('defautTxt').hidden = mode !== 'defaut';
+    $('defautTxt').textContent = KIND === 'mlp' ? 'DST choisit la taille du réseau et le nombre de passages d\'après la taille de tes données, et montre ses choix dans le résultat.' : 'DST choisit la force de la régularisation par validation croisée, et la montre dans le résultat.';
+  }
   function dessinerChoix() {
     const cibles = cand.colonnes.filter(v => v.cible_ok);
-    $('cible').innerHTML = cibles.map(v => `<option>${esc(v.nom)}</option>`).join('');
-    $('blocAlpha').hidden = KIND === 'lineaire' || KIND === 'mlp'; $('blocMlp').hidden = KIND !== 'mlp'; $('blocOptuna').hidden = KIND !== 'mlp'; $('aucunReglage').hidden = KIND !== 'lineaire';
+    $('cible').innerHTML = (cibles.length ? '<option value="">— choisis la variable à prédire —</option>' : '') + cibles.map(v => `<option>${esc(v.nom)}</option>`).join('');
+    $('aucunReglage').hidden = KIND !== 'lineaire'; $('modeReglage').hidden = KIND === 'lineaire';
+    if (KIND !== 'lineaire') {
+      const optunaOk = KIND === 'mlp' && cand.optuna;
+      pastilles = VIZ.modeReglage($('modeReglage'), { change: v => { mode = v; majMode(); },
+        optuna: optunaOk ? null : KIND !== 'mlp' ? 'Non proposé ici : la force de la régularisation est déjà choisie automatiquement par validation croisée.' : 'Optuna n\'est pas installé : installe-le depuis l\'Accueil, onglet « Mon ordinateur ».' });
+      mode = optunaOk ? 'optuna' : 'defaut'; majMode();
+    }
     $('intro').textContent = 'Choisis ce que tu veux prédire et les variables qui servent à le prédire, puis lance le calcul. Tu obtiendras la qualité des prédictions sur des données jamais vues, la formule, et le rôle de chaque variable.';
-    if (KIND === 'mlp') { $('optuna').disabled = !cand.optuna; $('optuna').checked = !!cand.optuna; $('optunaAide').textContent = cand.optuna ? 'DST essaie 12 réseaux sur les données d\'apprentissage et garde le meilleur : ce n\'est pas une garantie de mieux prédire sur le test.' : 'Optuna n\'est pas installé : installe-le depuis l\'Accueil, onglet « Mon ordinateur ».'; }
+    if (KIND === 'mlp') { $('optunaAide').textContent = cand.optuna ? 'DST essaie 12 réseaux sur les données d\'apprentissage et garde le meilleur : ce n\'est pas une garantie de mieux prédire sur le test.' : 'Optuna n\'est pas installé : installe-le depuis l\'Accueil, onglet « Mon ordinateur ».'; }
     dessinerVars();
   }
 
@@ -341,22 +360,23 @@
   $('lancer').onclick = async () => {
     note('');
     let alpha = null;
-    if (KIND !== 'lineaire' && $('alpha').value.trim()) {
+    if (KIND !== 'lineaire' && mode === 'manuel' && $('alpha').value.trim()) {
       alpha = parseFloat($('alpha').value.replace(',', '.'));
       if (!isFinite(alpha) || alpha <= 0) { note('Écris un nombre positif pour la force de la régularisation, ou laisse vide.'); return; }
     }
     let reglages = null;
-    if (KIND === 'mlp' && ($('couches').value.trim() || $('epochs').value.trim() || $('lr').value.trim())) {
+    if (KIND === 'mlp' && mode === 'manuel' && ($('couches').value.trim() || $('epochs').value.trim() || $('lr').value.trim())) {
       reglages = {};
       if ($('couches').value.trim()) reglages.couches = $('couches').value.split(',').map(v => parseInt(v, 10));
       if ($('epochs').value.trim()) reglages.epochs = parseInt($('epochs').value, 10);
       if ($('lr').value.trim()) reglages.lr = parseFloat($('lr').value.replace(',', '.'));
       if (Object.values(reglages).flat().some(v => !isFinite(v))) { note('Les réglages du réseau doivent être des nombres (ex. 16,8).'); return; }
     }
-    $('lancer').disabled = true; $('raison').textContent = KIND === 'mlp' ? ($('optuna').checked ? 'Recherche des réglages puis entraînement… (jusqu\'à 2 minutes)' : 'Entraînement du réseau en cours… (quelques secondes à une minute)') : 'Calcul en cours…';
+    $('lancer').disabled = true; $('raison').textContent = KIND === 'mlp' ? (mode === 'optuna' ? 'Recherche des réglages puis entraînement… (jusqu\'à 2 minutes)' : 'Entraînement du réseau en cours… (quelques secondes à une minute)') : 'Calcul en cours…';
     try {
-      res = await post('/api/regression/' + ID, { cible: $('cible').value, variables: choisies(), alpha, reglages, optuna: KIND === 'mlp' && $('optuna').checked });
+      res = await post('/api/regression/' + ID, { cible: $('cible').value, variables: choisies(), alpha, reglages, optuna: KIND === 'mlp' && mode === 'optuna' });
       vue = 'resume'; window.DST.memo(CLE, { vue }); await afficher(); mesModeles();
+      $('resultat').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) { note(e.message); }
     majBouton();
   };
@@ -372,14 +392,16 @@
       const c = JSON.parse(copie);
       if ([...$('cible').options].some(o => o.value === c.cible)) {
         $('cible').value = c.cible; dessinerVars(c.variables);
-        ['alpha', 'couches', 'epochs', 'lr'].forEach(k => { if ($(k) && c[k]) $(k).value = c[k]; });
+        ['alpha', 'couches', 'epochs', 'lr'].forEach(k => { if ($(k) && c[k]) { $(k).value = c[k]; mode = 'manuel'; } });
+        if (KIND !== 'lineaire') majMode();
       }
       return;
     }
     if (r.vide || ![...$('cible').options].some(o => o.value === r.cible)) return;
     $('cible').value = r.cible; dessinerVars(r.variables);
-    if (r.alpha_manuel) $('alpha').value = String(r.alpha).replace('.', ',');
-    if (r.reseau && r.reseau.manuel) { $('couches').value = r.reseau.reglages.couches.join(','); $('epochs').value = r.reseau.reglages.epochs; $('lr').value = String(r.reseau.reglages.lr).replace('.', ','); }
+    if (r.alpha_manuel) { $('alpha').value = String(r.alpha).replace('.', ','); mode = 'manuel'; }
+    if (r.reseau && r.reseau.manuel) { mode = 'manuel'; $('couches').value = r.reseau.reglages.couches.join(','); $('epochs').value = r.reseau.reglages.epochs; $('lr').value = String(r.reseau.reglages.lr).replace('.', ','); }
+    if (KIND !== 'lineaire') majMode();
     res = r; await afficher();
   }
 
