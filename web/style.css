@@ -110,6 +110,8 @@ button{font:inherit;cursor:pointer}
 .pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.warn{background:var(--warn-bg);color:var(--warn)}
 .pill.bad{background:var(--bad-bg);color:var(--bad)}.pill.run{background:var(--orange-pale);color:var(--orange-dark)}
 .tip+.card,.tip+.tip{margin-top:14px}
+.tip.bonbox{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.tip.bonbox .muted{color:var(--ok)}
 .tip{background:var(--orange-pale);border:1px solid var(--tipbd);border-radius:10px;padding:11px 14px;font-size:13px;color:var(--tipfg);margin-top:14px}
 .alert{background:var(--bad-bg);border:1px solid var(--alertbd);border-radius:10px;padding:11px 14px;font-size:13px;color:var(--alertfg);margin:0 0 14px}
 .tabs{display:flex;flex-wrap:wrap;gap:6px 22px;border-bottom:1px solid var(--line);margin-bottom:20px}
@@ -311,3 +313,11 @@ html[data-theme=dark] .bloc.fixe,html[data-theme=dark] .bloc{background:var(--wh
 .skip{position:absolute;left:-999px;top:8px;z-index:100;background:var(--white);color:var(--ink);padding:8px 14px;border:2px solid var(--orange);border-radius:8px}
 .skip:focus{left:8px}
 #contenu:focus{outline:none}
+
+/* Pop-up de confirmation */
+dialog.popup{max-width:460px;width:calc(100% - 32px);border:1px solid var(--line2);border-radius:12px;background:var(--white);color:var(--ink);padding:18px 20px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog.popup::backdrop{background:rgba(0,0,0,.45)}
+h2.pliable{cursor:pointer;display:flex;align-items:center;gap:8px}
+h2.pliable::before{content:'▸';color:var(--mut);font-size:12px}
+h2.pliable[aria-expanded=true]::before{content:'▾'}
+h2.pliable:focus-visible{outline:2px solid var(--orange);outline-offset:2px;border-radius:4px}

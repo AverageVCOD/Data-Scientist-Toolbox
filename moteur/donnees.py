@@ -555,10 +555,7 @@ def ajouter_operation(corps):
             if not corps.get("force"):
                 raise ErreurImport("Cette colonne ne ressemble pas à des nombres suivis d'une "
                                    "unité.")
-            if not lire_config()["forcer_types"]:
-                raise ErreurImport("Pour forcer une colonne en nombres, active d'abord « Forcer "
-                                   "les types » dans les Paramètres.")
-            etape["force"] = True
+            etape["force"] = True      # la confirmation est demandée par la page (pop-up)
         etape["unite"] = unite if part >= 0.8 else ""
     elif op != "supprimer":
         raise ErreurImport("Opération inconnue.")

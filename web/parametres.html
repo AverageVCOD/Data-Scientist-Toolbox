@@ -9,7 +9,8 @@
 <body data-page="parametres" data-title="Paramètres" data-sub="Tes préférences par défaut : elles sont enregistrées dès que tu les changes.">
 <main>
   <div id="note"></div>
-  <nav class="small" aria-label="Sections des paramètres" style="margin-bottom:14px"><a href="#s-affichage">Affichage</a> · <a href="#s-donnees">Données</a> · <a href="#s-analyses">Analyses</a> · <a href="#s-export">Export</a> · <a href="#s-limites">Limites et seuils</a></nav>
+  <nav class="small" aria-label="Sections des paramètres" style="margin-bottom:14px"><a href="#s-affichage">Affichage</a> · <a href="#s-donnees">Données</a> · <a href="#s-analyses">Analyses</a> · <a href="#s-export">Export</a> · <a class="adv" href="#s-limites">Limites et seuils</a></nav>
+  <div class="row" style="margin-bottom:14px"><label for="chercher" class="small"><b>Chercher un réglage</b></label><input class="in" id="chercher" type="search" placeholder="par exemple : date, Optuna, graine, nombre…" style="max-width:340px" autocomplete="off"><span class="muted small" id="trouves"></span></div>
   <h2 class="section" id="s-affichage">Affichage</h2>
   <p class="muted small" style="margin:-6px 0 12px">Ce que DST montre, et comment.</p>
   <div class="card" id="themeCarte">
@@ -23,7 +24,7 @@
     <label class="small"><input type="checkbox" id="masquer_inutiles"> Masquer les pages inutiles pour ce jeu de données (elles disparaissent du menu)</label>
     <p class="muted small">Activé par défaut : une page qui ne peut rien faire avec tes données (la série temporelle sans colonne de date, l'AFCM sans colonne qualitative…) est retirée du menu. La liste complète reste visible, grisée avec la raison, dans le bilan de l'Accueil, et une page ouverte à la main explique ce qui lui manque.</p>
   </div>
-  <div class="card">
+  <div class="card adv">
     <h2>Graphiques</h2>
     <label class="small"><input type="checkbox" id="forcer_graphiques"> Forcer les modifications de graphiques</label>
     <p class="muted small" style="margin-bottom:0">Dans « Modifier le graphique », certains éléments ne peuvent pas être masqués quand le graphique deviendrait illisible (par exemple les titres d'un graphique en barres empilées). Coché, DST te laisse tout masquer malgré tout.</p>
@@ -42,10 +43,10 @@
     <input class="in" id="decimales_max" type="number" min="1" max="8" style="width:90px">
     <p class="muted small" style="margin-bottom:0">Quand une colonne en a davantage, DST l'indique : « affichage limité à N décimales ». Les calculs gardent toute la précision.</p>
   </div>
-  <div class="card">
+  <div class="card adv">
     <h2>Types de colonnes</h2>
     <label class="small"><input type="checkbox" id="forcer_types"> Forcer les types</label>
-    <p class="muted small">Par défaut, DST ne propose pas un type qui n'aurait pas de sens : un identifiant avec des doublons ou des valeurs manquantes, une mesure à 1 200 valeurs différentes en catégorie, du texte en nombre. Activé, tu peux tout choisir, à tes risques.</p>
+    <p class="muted small">Par défaut, DST ne propose pas un type qui n'aurait pas de sens : un identifiant avec des doublons ou des valeurs manquantes, une mesure à 1 200 valeurs différentes en catégorie, du texte en nombre. Activé, tu peux tout choisir, à tes risques, et DST ne te demande plus confirmation avant de forcer une colonne en nombre (Vérification › Valeurs en nombres).</p>
     <label class="small"><input type="checkbox" id="types_techniques"> Afficher les types en noms techniques</label>
     <p class="muted small" style="margin-bottom:0">Désactivé : « quantitative discrète », « quantitative continue ». Activé : « entier (int) », « réel (float) », « catégorie (category) »… pour faire le lien avec le code.</p>
   </div>
@@ -77,7 +78,7 @@
   </div>
   <h2 class="section" id="s-analyses">Analyses</h2>
   <p class="muted small" style="margin:-6px 0 12px">Valeurs de départ des analyses et des modèles.</p>
-  <div class="card" id="groupes">
+  <div class="card adv" id="groupes">
     <h2>Comparaison de groupes (Bivariée)</h2>
     <div class="row">
       <label class="muted small" for="groupes_max">Nombre maximal de groupes comparés</label>
@@ -85,7 +86,7 @@
     </div>
     <p class="muted small" style="margin-bottom:0">Au-delà, DST propose de regrouper des modalités plutôt que d'afficher un graphique illisible ; un bouton permet de l'afficher quand même.</p>
   </div>
-  <div class="card">
+  <div class="card adv">
     <h2 data-aide="axes-acp">Analyses multivariées (ACP, AFCM)</h2>
     <div class="row">
       <label class="muted small" for="axes_max">Nombre d'axes calculés par défaut</label>
@@ -93,7 +94,7 @@
     </div>
     <p class="muted small" style="margin-bottom:0">Tu peux aussi le choisir analyse par analyse (jusqu'à « tous les axes »). Tous les axes sont toujours visibles dans l'éboulis ; ce réglage limite seulement ceux qu'on peut afficher en graphique.</p>
   </div>
-  <div class="card" id="cah">
+  <div class="card adv" id="cah">
     <h2>Classification ascendante hiérarchique (CAH)</h2>
     <div class="row">
       <label class="muted small" for="cah_max_lignes">Nombre maximal de lignes</label>
@@ -101,7 +102,7 @@
     </div>
     <p class="muted small" style="margin-bottom:0">La CAH compare toutes les lignes deux à deux : le calcul grossit très vite. Au-delà de cette limite, DST refuse avec un message clair plutôt que de tirer des lignes sans te le dire.</p>
   </div>
-  <div class="card">
+  <div class="card adv">
     <h2 data-aide="optuna">Recherche automatique des réglages (Optuna)</h2>
     <p class="muted small">Valeurs de départ pour chaque modèle de classification ; tu peux les changer modèle par modèle sur sa page.</p>
     <label class="small"><input type="checkbox" id="optuna"> Activée par défaut dans les nouveaux modèles</label>
@@ -122,10 +123,10 @@
     <p class="muted small" id="descRTexte" style="margin:6px 0 10px"></p>
     <p class="muted small" style="margin-bottom:0">Deux lignes de commentaire : « Ce script a été généré par DST », la date et l'heure, le jeu de données et le nombre d'analyses.</p>
   </div>
-  <h2 class="section" id="s-limites">Limites et seuils</h2>
-  <p class="muted small" style="margin:-6px 0 12px">Les valeurs que DST a choisies pour avertir, refuser ou simplifier. Rien n'est figé : change celles qui ne te conviennent pas.</p>
-  <div id="limites"></div>
-  <p><button class="btn" id="limitesDefaut">Rétablir les valeurs par défaut des limites</button></p>
+  <h2 class="section adv" id="s-limites">Limites et seuils</h2>
+  <p class="muted small adv" style="margin:-6px 0 12px">Les valeurs que DST a choisies pour avertir, refuser ou simplifier. Rien n'est figé : change celles qui ne te conviennent pas.</p>
+  <div id="limites" class="adv"></div>
+  <p class="adv"><button class="btn" id="limitesDefaut">Rétablir les valeurs par défaut des limites</button></p>
 </main>
 <script src="layout.js"></script>
 <script>
@@ -151,6 +152,34 @@
   const exemple = () => {
     $('exDate').textContent = `Le 5 mars 2024 sera écrit « ${ecrire(d.valeurs.format_date)} », et à 14 h 30 « ${avecHeure(d.valeurs.format_heure)} ».`;
   };
+  /* Sections repliées + recherche : un réglage se trouve en tapant un mot */
+  const ouvertes = new Set(), sans = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function organiser() {
+    document.querySelectorAll('main .card').forEach(c => {
+      const t = c.querySelector(':scope > h2'); if (!t || c.dataset.pli) return;
+      c.dataset.pli = '1';
+      const corps = document.createElement('div'); corps.className = 'corps';
+      while (t.nextSibling) corps.appendChild(t.nextSibling);
+      c.appendChild(corps);
+      t.setAttribute('role', 'button'); t.tabIndex = 0; t.classList.add('pliable');
+      const bascule = () => { const o = corps.hidden; corps.hidden = !o; t.setAttribute('aria-expanded', String(o)); o ? ouvertes.add(t.textContent) : ouvertes.delete(t.textContent); };
+      t.onclick = bascule; t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bascule(); } };
+      corps.hidden = !ouvertes.has(t.textContent); t.setAttribute('aria-expanded', String(!corps.hidden));
+    });
+    filtrer();
+  }
+  function filtrer() {
+    const q = sans($('chercher').value.trim());
+    let n = 0;
+    document.querySelectorAll('main .card').forEach(c => {
+      const t = c.querySelector(':scope > h2'), corps = c.querySelector(':scope > .corps'); if (!t || !corps) return;
+      if (!q) { c.hidden = false; corps.hidden = !ouvertes.has(t.textContent); t.setAttribute('aria-expanded', String(!corps.hidden)); return; }
+      const texte = sans(t.textContent + ' ' + c.textContent + ' ' + [...c.querySelectorAll('select option')].map(o => o.textContent).join(' '));
+      const ok = texte.includes(q); c.hidden = !ok; if (ok) { corps.hidden = false; t.setAttribute('aria-expanded', 'true'); n++; }
+    });
+    $('trouves').textContent = q ? (n ? `${n} section(s) trouvée(s)` : 'Aucun réglage ne correspond.') : '';
+  }
+  $('chercher').oninput = filtrer;
   const remplir = () => {
     CHOIX.forEach(k => { $(k).innerHTML = d.choix[k].map(o => `<option ${o === d.valeurs[k] ? 'selected' : ''}>${esc(o)}</option>`).join(''); });
     NOMBRES.forEach(k => { $(k).value = d.valeurs[k]; });
@@ -159,6 +188,7 @@
       + d.limites.filter(l => l.groupe === g).map(l => `<div class="kv" style="align-items:flex-start;gap:14px"><span style="flex:1"><label for="lim_${l.cle}"><b>${esc(l.nom)}</b></label><div class="muted small">${esc(l.aide)} Par défaut : ${esc(String(l.defaut).replace('.', ','))}.</div></span>
         <input class="in" id="lim_${l.cle}" data-lim="${l.cle}" type="number" min="${l.min}" max="${l.max}" step="${l.entier ? 1 : 'any'}" value="${d.valeurs[l.cle]}" style="width:110px"></div>`).join('') + '</div>').join('');
     exemple();
+    organiser();
     document.querySelectorAll('#descR button').forEach(b => b.classList.toggle('on', b.dataset.v === d.valeurs.description_r));
     $('descRTexte').textContent = DESC_R[d.valeurs.description_r];
   };

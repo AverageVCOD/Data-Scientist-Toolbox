@@ -256,6 +256,21 @@ def liste_modeles():
     return _tous(MODELES)
 
 
+def purger_vides(garder=None):
+    """Retire les modèles jamais réglés, jamais calculés, jamais renommés et absents des
+    architectures : un modèle existe à partir de son premier réglage ou calcul, pas d'un clic sur
+    « + Nouveau » laissé sans suite."""
+    derniere = _lire(ETAT, {"derniere": {}})["derniere"]
+    en_archi = {m for a in liste_architectures() for e in a["etages"] for m in e["modeles"]}
+    for m in liste_modeles():
+        base = KINDS[m["kind"]]["nom"]
+        defaut = m["nom"] == base or re.fullmatch(re.escape(base) + r" \d+", m["nom"])
+        calcule = any(c.startswith(f"{m['id']}@") for c in derniere)
+        if m["id"] != garder and not m.get("cible") and not m.get("vars") and defaut \
+                and not calcule and m["id"] not in en_archi:
+            supprimer_modele(m["id"])
+
+
 def modele(mid):
     spec = _lire(MODELES / f"{mid}.json")
     if not spec:

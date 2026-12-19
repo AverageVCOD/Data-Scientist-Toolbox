@@ -133,12 +133,15 @@ def _preparation(etat):
     n = etat.get("a_verifier", 0)
     if n:
         bloquants.append({"texte": f"le type de {n} colonne{'s' if n > 1 else ''} n'est pas "
-                                   "confirmé", "page": "Import", "href": "importer.html"})
+                                   "confirmé", "code": "types", "page": "Import",
+                          "href": "importer.html"})
     diag = donnees.diagnostic()
     doublons = diag["doublons"]["n"]
     if doublons:
-        bloquants.append({"texte": f"{doublons} ligne(s) en double",
-                          "page": "Vérification et nettoyage", "href": "verification.html#doub"})
+        phrase = "il reste 1 ligne en double" if doublons == 1 \
+            else f"il reste {doublons} lignes en double"
+        bloquants.append({"texte": phrase, "code": "doublons", "page": "Vérification et nettoyage",
+                          "href": "verification.html#doub"})
     if diag["atypiques"]:
         # une valeur rare n'est pas une erreur (une latitude sud, un sauropode) : on le signale
         # sans bloquer, et le graphique de la variable est dans l'Univariée
@@ -151,17 +154,22 @@ def _preparation(etat):
                                   "ignore seulement les lignes incomplètes dans ses propres "
                                   "variables)", "page": "Vérification et nettoyage",
                          "href": "verification.html#na"})
-    return {"vide": False, "pret": not bloquants, "bloquants": bloquants, "conseils": conseils}
+    return {"vide": False, "pret": not bloquants, "bloquants": bloquants, "conseils": conseils,
+            "jeu": {"lignes": diag["lignes"], "colonnes": len(diag["colonnes"])}}
 
 
-def gigo():
+def gigo(ignorer=()):
     """Garbage In, Garbage Out : message de blocage quand le mode GIGO est actif et que les données
-    ne sont pas prêtes, sinon None (l'analyse peut se lancer)."""
+    ne sont pas prêtes, sinon None (l'analyse peut se lancer). `ignorer` : codes de blocages sans
+    effet sur l'analyse demandée (les doublons ne gênent pas une analyse de texte)."""
     if not prefs.lire_config()["gigo"]:
         return None
     prep = preparation()
     if prep.get("vide") or prep["pret"]:
         return None
-    restes = [f"{b['texte']} ({b['page']})" for b in prep["bloquants"]]
+    restes = [f"{b['texte']} ({b['page']})" for b in prep["bloquants"]
+              if b["code"] not in ignorer]
+    if not restes:
+        return None
     return ("Mode GIGO activé : impossible de lancer l'analyse tant que " + " ; ".join(restes)
             + ". Tu peux aussi retirer le mode GIGO dans les paramètres.")

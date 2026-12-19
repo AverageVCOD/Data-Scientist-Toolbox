@@ -6,6 +6,7 @@ Fichiers (dossier `clustering/` de l'espace de travail) : `modeles.json` (la lis
 `<id>_historique.json`. Le premier modèle d'une méthode a pour id le nom de la méthode
 (`kmeans`, `cah`) : c'est le fichier que les versions précédentes écrivaient déjà."""
 import json
+import re
 import time
 
 import donnees
@@ -138,10 +139,25 @@ def historique(mid):
     return {"entrees": list(reversed(suite)), "donnees_actuelles": donnees.signature()}
 
 
-def resumes(kind=None):
+def _nom_par_defaut(m):
+    base = KINDS[m["kind"]]
+    return m["nom"] == base or bool(re.fullmatch(re.escape(base) + r" \d+", m["nom"]))
+
+
+def purger_vides(garder=None):
+    """Retire les modèles jamais calculés ni renommés (créés à un clic sur « + Nouveau » resté
+    sans suite) : un modèle existe à partir de son premier calcul."""
+    for m in _lire_registre():
+        if m["id"] != garder and lire_fichier(m["id"]) is None and _nom_par_defaut(m):
+            supprimer(m["id"])
+
+
+def resumes(kind=None, garder=None):
     """Une ligne par modèle (pour les comparer), à partir des résultats enregistrés."""
     import cah
     import clustering
+    if garder is not None:      # seule la page d'un modèle le demande : elle sait lequel est ouvert
+        purger_vides(garder or None)
     sortie = []
     for m in modeles(kind):
         r = (clustering if m["kind"] == "kmeans" else cah).lire(m["id"])

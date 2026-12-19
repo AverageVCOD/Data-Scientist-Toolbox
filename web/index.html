@@ -140,7 +140,16 @@
     $('pipMaj').onclick = () => lancer('/api/env/maj-pip');
     const aInstaller = env.outils.some(o => !o.installe), aEnlever = env.outils.some(o => o.etat !== 'absent');
     $('allBtn').innerHTML = (aInstaller ? `<button class="btn primary" id="allInstall" ${run ? 'disabled' : ''}>Tout installer</button> ` : '')
-      + (aEnlever ? `<button class="btn" id="allUninstall" ${run ? 'disabled' : ''}>Tout désinstaller</button>` : '');
+      + (aEnlever ? `<button class="btn" id="allUninstall" ${run ? 'disabled' : ''}>Tout désinstaller</button> ` : '')
+      + `<button class="btn" id="resetNeuf" ${run ? 'disabled' : ''} title="Supprime l'environnement Python de DST et le recrée avec l'essentiel">Tout remettre à neuf</button>
+        <p class="muted small" style="margin:8px 0 0">Désinstaller un outil retire l'outil lui-même ; quelques bibliothèques qu'il avait fait venir peuvent rester. « Tout remettre à neuf » supprime l'environnement Python de DST et le recrée avec l'essentiel (quelques minutes, internet nécessaire) : il ne reste plus rien d'autre. Tes projets et tes données ne sont pas touchés.</p>`;
+    $('resetNeuf').onclick = async () => {
+      if (!confirm('Tout remettre à neuf ? DST va se fermer, supprimer ses outils Python, les réinstaller (quelques minutes, internet nécessaire), puis se rouvrir. Tes projets ne sont pas touchés.')) return;
+      try { await post('/api/remettre-a-neuf', {}); } catch (e) { note(e.message); return; }
+      $('allBtn').innerHTML = '<p class="muted">DST se remet à neuf : suis la fenêtre noire (quelques minutes). Cette page se rechargera toute seule quand DST sera de nouveau prêt.</p>';
+      const attendre = async () => { try { await api('/api/env'); location.reload(); } catch (e) { setTimeout(attendre, 3000); } };
+      setTimeout(attendre, 8000);
+    };
     if ($('allInstall')) $('allInstall').onclick = () => installer(env.outils.filter(o => !o.installe).map(o => o.id));
     if ($('allUninstall')) $('allUninstall').onclick = () => desinstaller(env.outils.filter(o => o.etat !== 'absent').map(o => o.id), 'tous les outils Python de DST');
   }
@@ -166,6 +175,7 @@
     if (m.depot) {
       corps = `<div class="kv"><span>Version installée</span><span>${esc(m.version || '—')}</span></div>
         <p class="muted small">Les mises à jour sont publiées sur ${lien} ; chaque modification y est datée. Tes projets (dossier <code>espace</code>) ne sont jamais touchés.</p>
+        <details id="nouveautes" style="margin:0 0 10px"><summary class="small" style="cursor:pointer;color:var(--orange-dark);font-weight:650">Ce qui a changé dans cette version</summary><div class="small" id="nouveautesTexte" style="margin-top:6px"></div></details>
         <div class="row"><button class="btn" id="majVerif" ${dis}>Vérifier les mises à jour</button><button class="btn primary" id="majGo" ${dis}>Mettre à jour</button>
           <button class="btn" id="majRedem" title="Relance DST pour prendre en compte une mise à jour">Redémarrer DST</button><span class="small muted" id="majMsg"></span></div>`;
     } else if (m.git) {
@@ -180,6 +190,14 @@
     if (m.git && m.winget) corps += `<p style="margin:12px 0 0"><button class="btn sm" id="gitUninstall" ${dis}>Désinstaller git</button> <span class="small muted">git sert uniquement à mettre DST à jour.</span></p>`;
     $('majbox').innerHTML = corps;
     const sur = (id, f) => { if ($(id)) $(id).onclick = f; };
+    if ($('nouveautes')) $('nouveautes').addEventListener('toggle', async () => {
+      if (!$('nouveautes').open || $('nouveautesTexte').dataset.ok) return;
+      try {
+        const l = (await api('/api/maj/nouveautes')).lignes;
+        $('nouveautesTexte').innerHTML = l.length ? '<ul style="margin:0;padding-left:18px">' + l.filter(x => x.startsWith('- ')).map(x => `<li>${esc(x.slice(2)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</li>`).join('') + '</ul>' : 'Pas de liste de nouveautés dans cette version.';
+        $('nouveautesTexte').dataset.ok = '1';
+      } catch (e) { $('nouveautesTexte').textContent = e.message; }
+    });
     sur('majVerif', async () => { $('majMsg').textContent = 'Vérification…'; try { $('majMsg').textContent = (await post('/api/maj/verifier', {})).texte; } catch (e) { $('majMsg').textContent = e.message; } });
     sur('majGo', () => lancer('/api/maj/appliquer'));
     sur('gitInstall', () => lancer('/api/maj/installer-git'));
@@ -291,10 +309,14 @@
 
   /* ---------------- projets */
   let projets = [], edition = null, suppr = null;
-  const decrire = p => p.fichier ? `${esc(p.fichier)} · ${fr(p.lignes)} lignes · ${p.colonnes} colonnes` : 'Aucun jeu de données pour l\'instant';
+  let apresCorrections = null;
+  const decrire = p => p.fichier ? `${esc(p.fichier)} · ${fr(p.lignes)} lignes · ${p.colonnes} colonnes`
+    + (p.actif && apresCorrections && (apresCorrections.lignes !== p.lignes || apresCorrections.colonnes !== p.colonnes)
+      ? ` (après tes corrections : ${fr(apresCorrections.lignes)} lignes · ${apresCorrections.colonnes} colonnes)` : '') : 'Aucun jeu de données pour l\'instant';
 
   function dessinerProjets() {
     const manque = !!(env && env.manquants && env.manquants.length);
+    const raisonManque = manque ? ' <span class="small" style="color:var(--warn)">Grisé : installe d\'abord les outils (bouton « Installer l\'essentiel » en haut de la page).</span><br>' : '';
     const lignes = projets.map(p => {
       const nom = edition === p.id
         ? `<input class="in" id="nomEdit" value="${esc(p.nom)}" maxlength="60" style="max-width:260px">`
@@ -308,9 +330,9 @@
     }).join('');
     $('listeProjets').innerHTML = lignes
       + `<div class="proj"><input class="in" id="nomNouveau" aria-label="Nom du nouveau projet" placeholder="Nom du nouveau projet" maxlength="60" style="max-width:260px"><button class="btn sm primary" id="creer">+ Nouveau projet</button><button class="btn sm" id="importerZip" title="Ouvre un projet exporté par DST (fichier .zip)">Importer un projet (.zip)</button><input type="file" id="fichierZip" accept=".zip" hidden></div>`
-      + (projets.some(p => p.actif && !p.fichier) ? `<div class="tip" style="margin-top:10px">Pas de fichier sous la main ? Deux jeux fictifs, chacun ouvert dans un projet à part :
-      <div style="margin-top:8px"><button class="btn sm primary" id="exemple" ${manque ? `disabled title="Installe d'abord les outils (bouton « Installer l'essentiel » en haut de la page)"` : ''}>Dinosaures</button> 2 409 lignes, 45 colonnes. Fait pour essayer toutes les pages de DST ; il contient des erreurs à corriger exprès (le bouton « Astuce » du projet les explique).</div>
-      <div style="margin-top:8px"><button class="btn sm" id="exempleAvis" ${manque ? `disabled title="Installe d'abord les outils (bouton « Installer l'essentiel » en haut de la page)"` : ''}>Avis de lecteurs</button> 360 avis de livres écrits par des lycéens ou des critiques (colonnes : genre, profil, note, avis). Fait pour l'analyse de texte : comparer le style des deux profils.</div></div>` : '')
+      + `<div class="tip" style="margin-top:10px">${projets.some(p => p.actif && !p.fichier) ? 'Pas de fichier sous la main ?' : 'Jeux d\'exemple :'} Deux jeux fictifs, chacun ouvert dans un projet à part :
+      <div style="margin-top:8px"><button class="btn sm primary" id="exemple" ${manque ? `disabled title="Installe d'abord les outils (bouton « Installer l'essentiel » en haut de la page)"` : ''}>Dinosaures</button>${raisonManque} 2 409 lignes, 45 colonnes. Fait pour essayer toutes les pages de DST ; il contient des erreurs à corriger exprès (le bouton « Astuce » du projet les explique).</div>
+      <div style="margin-top:8px"><button class="btn sm" id="exempleAvis" ${manque ? `disabled title="Installe d'abord les outils (bouton « Installer l'essentiel » en haut de la page)"` : ''}>Avis de lecteurs</button>${raisonManque} 360 avis de livres écrits par des lycéens ou des critiques (colonnes : genre, profil, note, avis). Fait pour l'analyse de texte : comparer le style des deux profils.</div></div>`
       + '<p class="muted small" style="margin:8px 0 0">Un projet regroupe un jeu de données et tout ce que tu en fais (corrections, modèles, résultats). Passer d\'un projet à l\'autre retrouve chacun dans l\'état où tu l\'as laissé.</p>';
     const champ = $('nomEdit'); if (champ) { champ.focus(); champ.select(); }
     $('creer').onclick = () => agir('nouveau', { nom: $('nomNouveau').value }, 'importer.html');
@@ -361,7 +383,12 @@
   }
 
   async function chargerProjets() {
-    try { projets = (await api('/api/projets')).projets; dessinerProjets(); } catch (err) { note(err.message); }
+    try {
+      projets = (await api('/api/projets')).projets;
+      const prep = await api('/api/preparation').catch(() => null);
+      apresCorrections = prep && !prep.vide ? prep.jeu : null;
+      dessinerProjets();
+    } catch (err) { note(err.message); }
   }
 
   async function agir(action, corps, apres) {

@@ -128,8 +128,8 @@
 
   const alerte = t => { $('note').innerHTML = t ? `<div class="alert">${esc(t)}</div>` : ''; };
 
-  async function charger() {
-    const [c, m] = await Promise.all([api('/api/colonnes'), api('/api/modeles')]);
+  async function charger(garder) {
+    const [c, m] = await Promise.all([api('/api/colonnes'), api('/api/modeles?garder=' + encodeURIComponent(garder || (cur && cur.id) || ''))]);
     cols = c.colonnes; liste = m.modeles.filter(x => x.kind === kind);
   }
 
@@ -282,14 +282,14 @@
   /* --- Évènements --- */
   $('liste').onclick = e => { const b = e.target.closest('[data-id]'); if (b) ouvrir(b.dataset.id); };
   $('nouveau').onclick = async () => {
-    try { const s = await post('/api/modeles', { kind }); await charger(); await ouvrir(s.id); }
+    try { const s = await post('/api/modeles', { kind }); await charger(s.id); await ouvrir(s.id); }
     catch (e) { alerte(e.message); }
   };
   $('dupli').onclick = async () => {
     try {
       const { id, cree, ...reste } = cur;
       const s = await post('/api/modeles', { ...reste, nom: `${cur.nom.slice(0, 50)} (copie)` });
-      await charger(); await ouvrir(s.id);
+      await charger(s.id); await ouvrir(s.id);
     } catch (e) { alerte(e.message); }
   };
   $('suppr').onclick = async () => {

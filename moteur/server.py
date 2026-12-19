@@ -530,6 +530,11 @@ def api_maj():
     return miseajour.etat()
 
 
+@app.get("/api/maj/nouveautes")
+def api_maj_nouveautes():
+    return miseajour.nouveautes()
+
+
 @app.post("/api/maj/verifier")
 async def api_maj_verifier():
     return await run_in_threadpool(miseajour.verifier)
@@ -586,6 +591,18 @@ def api_redemarrer():
     return {"ok": True}
 
 
+@app.post("/api/remettre-a-neuf")
+def api_remettre_a_neuf():
+    """Ferme DST avec un code qui demande à lancer.bat de supprimer l'environnement Python (.venv),
+    de le recréer avec l'essentiel, puis de relancer DST. Les données et les modèles ne sont pas
+    touchés : ils sont dans le dossier « espace »."""
+    if not os.environ.get("DST_LANCEUR"):
+        raise HTTPException(400, "DST n'a pas été lancé par lancer.bat : ferme cette fenêtre puis "
+                                 "double-clique de nouveau sur lancer.bat.")
+    threading.Timer(0.5, lambda: os._exit(miseajour.CODE_REMISE_A_NEUF)).start()
+    return {"ok": True}
+
+
 @app.post("/api/quitter")
 def api_quitter():
     """Ferme DST proprement (la fenêtre noire se ferme aussi)."""
@@ -627,7 +644,8 @@ async def mode_gigo(requete: Request, suite):
     analyse = (requete.method == "GET" and chemin in ANALYSES_GET) or \
         (requete.method == "POST" and chemin.startswith(ANALYSES_POST))
     if analyse:
-        message = await run_in_threadpool(sante.gigo)
+        ignorer = ("doublons",) if chemin.startswith("/api/texte/") else ()
+        message = await run_in_threadpool(sante.gigo, ignorer)
         if message:
             return JSONResponse({"detail": message, "gigo": True}, status_code=423)
     return await suite(requete)
@@ -885,7 +903,9 @@ def api_fixer_decoupage(corps: dict = Body(default={})):
 
 
 @app.get("/api/modeles")
-def api_modeles(archi: str = ""):
+def api_modeles(archi: str = "", garder: str = None):
+    if garder is not None:
+        _modele(modeles.purger_vides, garder or None)
     return {"modeles": _modele(lambda: modeles.etat_modeles(_archi(archi)))}
 
 
@@ -1011,8 +1031,8 @@ def api_cah_candidats():
 
 
 @app.get("/api/clustering/resumes")
-def api_clustering_resumes(kind: str = None):
-    return _importe(groupes.resumes, kind)
+def api_clustering_resumes(kind: str = None, garder: str = None):
+    return _importe(groupes.resumes, kind, garder)
 
 
 @app.get("/api/clustering/modeles")
@@ -1077,6 +1097,14 @@ async def api_serie(corps: dict = Body(default={})):
 
 
 # ------------------------------------------------------------------ analyse de texte
+def _champs(corps, *noms):
+    """Une demande incomplète reçoit une phrase en français, jamais une erreur technique."""
+    manque = [n for n in noms if corps.get(n) in (None, "")]
+    if manque:
+        raise HTTPException(400, "La demande est incomplète : il manque " + ", ".join(manque)
+                            + ". Recharge la page ; si cela continue, signale-le.")
+
+
 @app.get("/api/texte/candidats")
 def api_texte_candidats():
     return _importe(texte.candidats)
@@ -1096,21 +1124,25 @@ def api_texte_etat():
 
 @app.post("/api/texte/analyse")
 async def api_texte_analyse(corps: dict = Body(default={})):
+    _champs(corps, "colonne", "langue")
     return await run_in_threadpool(_importe, texte.analyse, corps)
 
 
 @app.post("/api/texte/mots")
 async def api_texte_mots(corps: dict = Body(default={})):
+    _champs(corps, "colonne", "langue")
     return await run_in_threadpool(_importe, texte.mots, corps)
 
 
 @app.post("/api/texte/annoter")
 async def api_texte_annoter(corps: dict = Body(default={})):
+    _champs(corps, "colonne", "langue", "ligne")
     return await run_in_threadpool(_importe, texte.annoter, corps)
 
 
 @app.post("/api/texte/csv")
 async def api_texte_csv(corps: dict = Body(default={})):
+    _champs(corps, "colonne", "langue")
     contenu = await run_in_threadpool(_importe, texte.csv, corps)
     return Response(contenu.encode("utf-8-sig"), media_type="text/csv; charset=utf-8")
 
@@ -1134,8 +1166,8 @@ def api_regression_candidats():
 
 
 @app.get("/api/regression/resumes")
-def api_regression_resumes():
-    return _importe(regression.resumes)
+def api_regression_resumes(garder: str = None):
+    return _importe(regression.resumes, garder)
 
 
 @app.get("/api/regression/modeles")

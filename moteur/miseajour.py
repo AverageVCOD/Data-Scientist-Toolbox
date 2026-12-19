@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEPOT = "https://github.com/AverageVCOD/Data-Scientist-Toolbox"
 WINGET_GIT = "Git.Git"
 CODE_REDEMARRAGE = 42     # lancer.bat relance DST quand il le voit sortir avec ce code
+CODE_REMISE_A_NEUF = 43   # lancer.bat supprime .venv, le recrée avec l'essentiel, puis relance DST
 
 _cache = {"t": 0.0, "v": None}
 
@@ -72,3 +73,23 @@ def commandes_relier():
             ("l'adresse de GitHub", ["git", "remote", "add", "origin", DEPOT + ".git"]),
             ("les nouveautés", ["git", "fetch", "origin", "main"]),
             ("DST", ["git", "checkout", "-f", "-B", "main", "origin/main"])]
+
+
+def nouveautes():
+    """La section « Changelog depuis le dernier commit » du README du dossier (ce qui a changé dans
+    la version installée), en lignes de texte ; liste vide si elle n'existe pas."""
+    try:
+        lignes = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return {"lignes": []}
+    debut = next((i for i, ligne in enumerate(lignes)
+                  if ligne.startswith("## Changelog")), None)
+    if debut is None:
+        return {"lignes": []}
+    section = []
+    for ligne in lignes[debut + 1:]:
+        if ligne.startswith("## "):
+            break
+        if ligne.strip():
+            section.append(ligne.strip())
+    return {"lignes": section}

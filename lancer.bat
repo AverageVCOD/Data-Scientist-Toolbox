@@ -33,6 +33,17 @@ start "" cmd /c "timeout /t 3 /nobreak >nul & start http://127.0.0.1:8000"
 set "DST_LANCEUR=1"
 :serveur
 ".venv\Scripts\python.exe" -m uvicorn server:app --app-dir moteur --host 127.0.0.1 --port 8000
+rem Code 43 = "tout remettre a neuf" demande depuis l'application : on refait .venv
+if errorlevel 43 (
+  echo  Remise a neuf : suppression des outils Python installes pour DST...
+  rmdir /s /q .venv
+  echo  Preparation de DST, cela prend quelques minutes...
+  %PY% -m venv .venv
+  if errorlevel 1 goto erreur
+  ".venv\Scripts\python.exe" -m pip install -q -r requirements.txt
+  if errorlevel 1 goto erreur
+  goto serveur
+)
 rem Code 42 = redemarrage demande depuis l'application (apres une mise a jour)
 if errorlevel 42 (
   echo  Redemarrage de DST...

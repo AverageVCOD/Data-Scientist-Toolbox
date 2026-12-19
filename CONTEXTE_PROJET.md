@@ -76,7 +76,7 @@ Cette philosophie guide les choix d'interface, de fonctionnalités, d'architectu
 1. **L'ergonomie d'abord.** Ce qui semble impossible doit devenir faisable, sans écran surchargé (2.5).
 2. **Ne jamais mentir.** Aucun chiffre simulé, aucune promesse non tenue, chaque limite dite (2.9).
 3. **Expliquer avant d'afficher.** Un résultat vient avec son sens, son choix et ses limites (2.3).
-4. **Simple n'est pas délégué.** Le mode simple cache le superflu, jamais ce qui sert à décider (2.4, 2.6).
+4. **Simple n'est pas délégué.** Le mode simple cache le superflu, jamais ce qui sert à décider (2.4, 2.6). Ce qui est utile mais secondaire (conditions de validité, précautions de lecture, réglages techniques) est **replié derrière « En savoir plus »** en mode simple et ouvert en mode avancé (19/12, relecture ae4911c : la règle de lisibilité l'emporte quand elle s'oppose au « cacher seulement l'inutilisable »).
 5. **Rien d'invisible.** Le fichier d'origine reste intact ; chaque correction est listée et réversible (2.7).
 6. **Toujours reproductible.** Mêmes données, mêmes réglages, même graine : même résultat (2.7).
 7. **Un complément au code.** Chaque traitement doit pouvoir devenir du R ou du Python lisible (2.2).

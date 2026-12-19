@@ -300,11 +300,11 @@
   function hypotheses() {
     const t = res.tests, f = t.fisher, sh = t.shapiro, fortes = res.coefs.filter(c => c.vif != null && c.vif > 10);
     return `<div class="card"><h3>Le modèle est-il utile dans son ensemble ?</h3>${f ? `<p class="small">Test de Fisher : F = ${nb(f.F)}, ddl = ${f.ddl1} et ${f.ddl2}, p-value ${pvt(f.p)}. ${f.p < 0.05 ? 'Les variables choisies expliquent la cible mieux que le hasard.' : 'Rien n\'indique que ces variables expliquent la cible mieux que le hasard.'}</p>` : '<p class="small muted">Non calculable ici.</p>'}</div>
-      <div class="card" style="margin-top:16px"><h3>Les erreurs sont-elles normales ?</h3>${sh ? `<p class="small">Test de Shapiro-Wilk sur les erreurs de l'entraînement (${fr(sh.n)} lignes) : W = ${nb(sh.W)}, p-value ${pvt(sh.p)}. ${sh.normaux ? 'Rien n\'indique que les erreurs s\'écartent d\'une loi normale : les p-values des coefficients sont fiables.' : 'Les erreurs s\'écartent d\'une loi normale : lis les p-values des coefficients avec prudence, surtout avec peu de lignes.'}</p>` : '<p class="small muted">Non calculable ici.</p>'}</div>
-      <div class="card" style="margin-top:16px"><h3>Des variables trop proches ?</h3><p class="small">Le VIF mesure à quel point une variable est déjà expliquée par les autres. Au-dessus de 5 elle devient redondante, au-dessus de 10 le coefficient n'est plus fiable.</p>
+      <details class="card plus" style="margin-top:16px"><summary><b>Les erreurs sont-elles normales ?</b></summary>${sh ? `<p class="small">Test de Shapiro-Wilk sur les erreurs de l'entraînement (${fr(sh.n)} lignes) : W = ${nb(sh.W)}, p-value ${pvt(sh.p)}. ${sh.normaux ? 'Rien n\'indique que les erreurs s\'écartent d\'une loi normale : les p-values des coefficients sont fiables.' : 'Les erreurs s\'écartent d\'une loi normale : lis les p-values des coefficients avec prudence, surtout avec peu de lignes.'}</p>` : '<p class="small muted">Non calculable ici.</p>'}</details>
+      <details class="card plus" style="margin-top:16px"><summary><b>Des variables trop proches ?</b></summary><p class="small">Le VIF mesure à quel point une variable est déjà expliquée par les autres. Au-dessus de 5 elle devient redondante, au-dessus de 10 le coefficient n'est plus fiable.</p>
         <div class="scroll"><table class="tbl"><tr><th>Variable</th><th>VIF</th></tr>${res.coefs.map(c => `<tr><td>${esc(c.nom)}</td><td>${c.vif == null ? '—' : nb(c.vif)} ${c.vif > 10 ? '<span class="pill bad">trop élevé</span>' : c.vif > 5 ? '<span class="pill warn">élevé</span>' : ''}</td></tr>`).join('')}</table></div>
         ${res.paires.length ? `<p class="small" style="margin-top:10px">Paires très corrélées (|r| ≥ 0,9) : ${res.paires.map(p => `${esc(p.a)} et ${esc(p.b)} (r = ${fr(p.r, 2)})`).join(' ; ')}.</p>` : ''}
-        ${fortes.length ? '<p class="small">Essaie Ridge ou Lasso, ou retire une des variables.</p>' : ''}</div>`;
+        ${fortes.length ? '<p class="small">Essaie Ridge ou Lasso, ou retire une des variables.</p>' : ''}</details>`;
   }
 
   async function historiqueVue() {
@@ -318,7 +318,7 @@
   const BASES = { lineaire: 'Régression linéaire', ridge: 'Ridge', lasso: 'Lasso', mlp: 'MLP' };
   const pastille = l => !l.metriques ? '<span class="pill">pas encore calculé</span>' : l.a_jour ? '<span class="pill ok">à jour</span>' : '<span class="pill warn">à relancer</span>';
   async function mesModeles() {
-    liste = await api('/api/regression/resumes');
+    liste = await api('/api/regression/resumes' + '?garder=' + encodeURIComponent(ID || ''));
     const miens = liste.filter(l => l.kind === KIND);
     $('listeVide').hidden = miens.length > 0;
     $('mesModeles').innerHTML = miens.map(l => `<a class="item ${l.id === ID ? 'on' : ''}" href="regression.html?kind=${l.kind}&id=${l.id}" style="text-decoration:none;color:inherit"><span style="flex:1"><b>${esc(l.nom)}</b>

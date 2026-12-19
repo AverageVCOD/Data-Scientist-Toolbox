@@ -36,6 +36,7 @@ Les nouveautés sont publiées sur GitHub ; **chaque modification y est inscrite
 | `lancer.bat` | Lance DST |
 | `moteur/` | Le programme (Python) |
 | `web/` | L'interface (ce que tu vois dans le navigateur) |
+| `tests/` | Les tests automatiques (pour ceux qui modifient DST) |
 | `exemples/` | Deux jeux de données fictifs pour essayer |
 | `DECISIONS.md` | Le journal daté des décisions et des modifications |
 | `ROADMAP.md` | Ce qui est fait et ce qui est prévu |
@@ -53,14 +54,15 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 ## Changelog depuis le dernier commit
 *(Cette section est remplacée à chaque livraison : elle ne décrit que ce qui a changé depuis le dernier commit.)*
 
-- **Clustering et CAH** : fonctionnent maintenant comme la classification et la régression (liste de modèles nommés, dupliquer/supprimer, historique, comparaison).
-- **Réglages des modèles** : mêmes pastilles partout (Par défaut / Automatique Optuna / Manuel). Là où Optuna n'a pas de sens (Ridge, Lasso, clustering), seulement Par défaut / Manuel.
-- **Classification** : la précision sur le test est le premier chiffre clé ; alerte quand le score est presque parfait.
-- **Correctif Windows** : écriture des fichiers d'entraînement plus robuste (réessais) et message d'erreur précis.
-- **Graphiques** : le contour des barres suit la couleur choisie (et dans le code R) ; survol plus visible en mode retouche.
-- **Découpage** : réglé une seule fois dans Données › Découpage ; rappel affiché dans chaque page de modèle.
-- **Exploitation** : bouton « Ajouter à l'exploitation » toujours en haut ; code R d'import et de nettoyage consultable.
-- **Code R** : suppression du code inutilisé (ancienne fonction de découpage) ; découpage identique dans DST et R.
-- **Mode nuit** : texte de la matrice de corrélation lisible.
-- **Variables discrètes** : plus de « 2012,0 » dans l'Import et dans l'export CSV quand la colonne a des valeurs manquantes.
-- **Documentation** : T48 corrigé, dates ajoutées dans DECISIONS.md, règles S29 à S31 notées.
+- **Analyse de texte** : les doublons ne bloquent plus le mode GIGO pour cette page ; les messages de blocage sont corrigés (« il reste 2 lignes en double »).
+- **Accueil** : jeux d'exemple toujours visibles, raison écrite sous les boutons grisés, chiffres du jeu après corrections, bandeau « Prêt à analyser » en vert.
+- **Vérification** : le lien « Remplacer des valeurs » ouvre toujours la bonne colonne ; « Forcer en nombre » s'ouvre dans une fenêtre de confirmation (désactivable avec « Forcer les types » dans les Paramètres) ; explication des doublons créés par les regroupements.
+- **Paramètres** : sections repliées avec une recherche ; les réglages techniques n'apparaissent qu'en mode avancé.
+- **Mode simple** : les conditions de la régression et les précautions de lecture de la Bivariée sont repliées (« En savoir plus »).
+- **Modèles** : un modèle jamais calculé ni renommé disparaît tout seul de la liste ; la multicolinéarité nomme les variables concernées.
+- **Environnement** : bouton « Tout remettre à neuf » (recrée l'environnement Python de DST) ; la désinstallation d'un outil indique que des bibliothèques partagées peuvent rester.
+- **Mise à jour** : « Ce qui a changé dans cette version » affiche cette liste dans l'application.
+- **Code R** : taille d'effet (d de Cohen, η², r, ε²) et test de Fisher des variances ajoutés à la Bivariée.
+- **Entiers** : plus de « 2012,0 » dans l'Import ni dans l'export CSV quand la colonne a des cases vides.
+- **Tests** : nouveau dossier `tests/` (pytest). Pour les lancer : `pip install -r requirements-dev.txt` puis `python -m pytest tests`.
+- **Documentation** : DECISIONS.md (T225 à T236) et ROADMAP.md (§7 : points à détailler).

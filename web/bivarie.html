@@ -115,7 +115,7 @@
       <div class="tip" style="margin:10px 0"><b>${esc(DST.txt(r.phrase))}</b></div>
       <p class="small muted">${fr(r.n)} lignes utilisées${r.ignorees ? `, ${fr(r.ignorees)} ignorée(s) car une des deux valeurs manque` : ''}. Seuil : p-value < 0,05.</p>
       ${r.autres.length ? `<div class="adv"><h4 style="margin:12px 0 4px">Autres mesures</h4><div class="scroll"><table class="tbl"><tr><th>Mesure</th><th>Valeur</th><th>p-value</th></tr>${r.autres.map(ligne).join('')}</table></div></div>` : ''}
-      <p class="small muted">${esc(r.attention)}</p></div>`;
+      <details class="plus" style="margin-top:8px"><summary class="small muted">Précautions de lecture</summary><p class="small muted">${esc(r.attention)}</p></details></div>`;
   }
 
   function arbre(r) {

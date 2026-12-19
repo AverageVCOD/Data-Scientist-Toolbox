@@ -271,6 +271,18 @@
 | T222 | Mode nuit | Texte de la matrice de corrélation lisible ; test de contraste automatique ajouté | 19/12 |
 | T223 | Règles | S29 (date sur chaque ligne), S30 (tout changement de résultat aussi en R), S31 (changelog du README remplacé à chaque livraison) | 19/12 |
 | T224 | Affichage | Une colonne d'entiers avec des cases vides s'affichait en décimaux (2013.0 dans l'Import, 2013,0 dans l'export CSV) ; elle est maintenant écrite en entiers (`affichable` dans `lecture.py`) | 19/12 |
+| T225 | GIGO | Le blocage dépend de l'analyse : les doublons ne gênent pas l'analyse de texte, les types non confirmés bloquent tout. Messages corrigés (« il reste 2 lignes en double ») | 19/12 |
+| T226 | Accueil | Jeux d'exemple toujours visibles, raison du bouton grisé écrite sous le bouton, chiffres du jeu après corrections, bandeau « Prêt à analyser » en vert | 19/12 |
+| T227 | Vérification | Lien `?col=` fiable (une réponse arrivée en retard écrasait la colonne choisie) ; pop-up « Forcer en nombre ? » (désactivé par « Forcer les types ») sans réglage global à activer d'abord ; note sur les doublons créés par les regroupements de modalités | 19/12 |
+| T228 | Régression | L'alerte de multicolinéarité nomme les variables concernées | 19/12 |
+| T229 | Paramètres | Sections repliées, recherche, sections techniques réservées au mode avancé | 19/12 |
+| T230 | Mode simple | Blocs « En savoir plus » (`details.plus`) repliés en mode simple, ouverts en mode avancé : conditions de la régression, précautions de la Bivariée | 19/12 |
+| T231 | Modèles | Un modèle jamais calculé, jamais réglé et jamais renommé est retiré quand on ouvre une autre page de modèle : il existe à partir de son premier calcul | 19/12 |
+| T232 | Environnement | « Tout remettre à neuf » (code de sortie 43, `lancer.bat` recrée `.venv`) ; la promesse « comme s'il n'avait jamais existé » est nuancée : des dépendances partagées peuvent rester après une désinstallation | 19/12 |
+| T233 | Mise à jour | « Ce qui a changé dans cette version » lit la section Changelog du README | 19/12 |
+| T234 | Code R | Taille d'effet (d, η², r, ε²) et test de Fisher des variances dans le code R de la Bivariée (règle S30) | 19/12 |
+| T235 | Tests | Dossier `tests/` (pytest, `requirements-dev.txt`) : 22 tests, dont comparaison à SciPy et pandas ; les tests ont révélé un oubli (code manquant dans le blocage GIGO) corrigé aussitôt | 19/12 |
+| T236 | Routes texte | Une demande incomplète reçoit une phrase en français (T03 de la relecture) | 19/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
@@ -374,3 +386,4 @@
 - 19/12 (12:xx) : relecture UX d'Opus 5.5 (U01 à U24) traitée (T204 à T214). Non faits : U07 (Paramètres repliés + recherche), U12 (modèle créé au premier calcul), U17 (graphique d'abord), Éléments futurs masqués en mode simple (réponse du propriétaire) ; nom Exploitation / Code R inchangé (réponse du propriétaire).
 
 - 19/12 (15:xx) : revue sans relecteur traitée (T215 à T223), dont le clustering sur le modèle « liste de modèles + historique » (désormais fait). À vérifier : correctif Windows, code R jamais exécuté dans R.
+- 19/12 (soir) : relecture externe ae4911c traitée (T225 à T236). Mis de côté : voir ROADMAP §7 (versions figées, propositions non retenues, pickle, X14).

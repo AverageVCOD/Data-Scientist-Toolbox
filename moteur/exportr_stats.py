@@ -228,6 +228,7 @@ def bivarie_analyse(a, b, elements=None):
                      "ANOVA de Welch (variances inégales)": "oneway.test(y ~ g, data = d)",
                      "Test de Kruskal-Wallis": "kruskal.test(y ~ g, data = d)"}[fin]
             code += ["", f"# {fin}", f"print({appel})"]
+            code += _taille_effet(fin)
             if r.get("post_hoc"):
                 code += ["# Quels groupes diffèrent ?"]
                 if "ANOVA à un" in fin:
@@ -242,11 +243,37 @@ def bivarie_analyse(a, b, elements=None):
                      "print(tapply(d$y, d$g, function(v) if (length(v) >= 3) "
                      "shapiro.test(head(v, 5000))$p.value else NA))",
                      paquets("car"), "print(leveneTest(y ~ g, data = d))"]
+            if fin in ("Test t de Student", "Test t de Welch"):
+                code += ["# Test de Fisher : rapport des variances des deux groupes",
+                         "print(var.test(y ~ g, data = d))"]
         if "graphique" in choix:
             code += ["", f"boxplot(y ~ g, data = d, main = paste({va}, \"selon\", {vb}), "
                      f"xlab = {vb}, ylab = {va}, col = {rs(ORANGE)}, las = 2)"]
     return {"titre": f"Bivariée « {a} » et « {b} »", "section": "BIVARIÉE", "sous": f"{a} / {b}",
             "code": "\n".join(code), "ordre": 0}
+
+
+def _taille_effet(test):
+    """Le R de la taille d'effet que DST affiche sous le test (d, η², r ou ε²)."""
+    if test in ("Test t de Student", "Test t de Welch"):
+        return ["# Taille d'effet : d de Cohen (le signe dépend de l'ordre des groupes)",
+                "gs <- split(d$y[!is.na(d$y)], d$g[!is.na(d$y)])",
+                "sp <- sqrt(((length(gs[[1]]) - 1) * var(gs[[1]]) + (length(gs[[2]]) - 1) * "
+                "var(gs[[2]])) / (length(gs[[1]]) + length(gs[[2]]) - 2))",
+                "cat(\"d de Cohen :\", (mean(gs[[1]]) - mean(gs[[2]])) / sp, \"\\n\")"]
+    if test == "Test de Mann-Whitney":
+        return ["# Taille d'effet : r = |2U / (n1 n2) - 1|",
+                "gs <- split(d$y[!is.na(d$y)], d$g[!is.na(d$y)])",
+                "u <- unname(wilcox.test(gs[[1]], gs[[2]], exact = FALSE)$statistic)",
+                "cat(\"r :\", abs(2 * u / (length(gs[[1]]) * length(gs[[2]])) - 1), \"\\n\")"]
+    if test == "Test de Kruskal-Wallis":
+        return ["# Taille d'effet : ε² = H / (n - 1)",
+                "h <- unname(kruskal.test(y ~ g, data = d)$statistic)",
+                "cat(\"ε² :\", h / (sum(complete.cases(d)) - 1), \"\\n\")"]
+    return ["# Taille d'effet : η² = variance entre les groupes / variance totale",
+            "dd <- na.omit(d)",
+            "ssb <- sum(tapply(dd$y, dd$g, function(v) length(v) * (mean(v) - mean(dd$y))^2))",
+            "cat(\"η² :\", ssb / sum((dd$y - mean(dd$y))^2), \"\\n\")"]
 
 
 # ------------------------------------------------------------------ multivariée

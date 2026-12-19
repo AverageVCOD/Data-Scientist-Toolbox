@@ -1,0 +1,4 @@
+# Pour les personnes qui modifient DST (pas nécessaire pour l'utiliser) : pip install -r requirements-dev.txt
+-r requirements.txt
+pytest
+httpx

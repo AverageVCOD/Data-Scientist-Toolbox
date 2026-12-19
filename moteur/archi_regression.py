@@ -216,6 +216,12 @@ def entrainer(a):
     return {**etat(a), "a_jour": True}
 
 
+def utilise(mid):
+    """Le modèle fait-il partie d'une architecture de régression ?"""
+    return any(mid in e["modeles"] for a in modeles.liste_architectures()
+               if a.get("tache") == "regression" for e in a["etages"])
+
+
 def retirer_modele(mid):
     """Retire un modèle de régression supprimé de toutes les architectures de régression."""
     for a in modeles.liste_architectures():

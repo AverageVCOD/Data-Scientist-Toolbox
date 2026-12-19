@@ -174,7 +174,7 @@
   const PAGES = { kmeans: 'clustering.html', cah: 'cah.html' };
   const NOMS = { kmeans: 'K-means', cah: 'CAH' };
   async function mesModeles() {
-    liste = await api('/api/clustering/resumes?kind=' + KIND);
+    liste = await api('/api/clustering/resumes?kind=' + KIND + '&garder=' + encodeURIComponent(ID || ''));
     $('listeVide').hidden = liste.length > 0;
     $('mesModeles').innerHTML = liste.map(l => `<a class="item ${l.id === ID ? 'on' : ''}" href="${PAGES[KIND]}?id=${l.id}" style="text-decoration:none;color:inherit"><span style="flex:1"><b>${esc(l.nom)}</b>
       <small>${l.variables ? `${l.k} groupes · silhouette ${nb(l.silhouette)}` : 'variables à choisir'}</small></span>${l.variables ? (l.a_jour ? '' : '<span class="pill warn">à relancer</span>') : '<span class="pill">pas encore calculé</span>'}</a>`).join('');

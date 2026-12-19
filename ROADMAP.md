@@ -88,4 +88,15 @@ V1.5 premières fonctions de nettoyage (V2 selon ton souvenir, Q2) · V2 ajout m
 - **Trop d'informations pour la L1** : le mode simple cache déjà les réglages techniques ; à étudier : moins de texte d'aide visible par défaut, parcours guidé, pages avancées repliées.
 - **PC personnels sans Python** : `lancer.bat` propose de l'installer par `winget` ; à tester sur de vrais PC, et à rendre plus simple si `winget` manque (installeur autonome ?).
 - **Licence** : MIT (code) et CC BY 4.0 (cours, lexique, guide) proposées ; en attente de la réponse du propriétaire, et de l'accord de l'artiste pour l'identité visuelle.
-- **Clustering** sur le modèle de la classification (liste de modèles, historique) : à faire.
+- **Clustering** sur le modèle de la classification (liste de modèles, historique) : **fait le 19/12**.
+
+## 7. À détailler à l'itération suivante (relecture ae4911c, 19/12)
+Ce qui n'a pas été retenu pour cette itération. Chaque point sera repris avec le propriétaire, avec son détail.
+- **T02 / proposition 08 : versions figées** (`requirements.txt` avec versions, versions écrites en tête du code exporté). Mis de côté jusqu'à l'itération suivante.
+- **05** « Ce que tu peux écrire » (phrase de conclusion prête pour un compte rendu) ; **06** parcours « Premiers pas » sur Dinosaures ; **07** fichier de séance pour l'enseignant.
+- **10** journal de méthodes ; **11** intervalles de confiance des tailles d'effet ; **12** analyse de sensibilité en un clic ; **13** validation croisée ; **14** formats SPSS, Stata, Parquet ; **15** export Python.
+- **16** installateur Windows sans fenêtre noire ; **21** taille du texte réglable.
+- **T05** cache de l'analyse de texte sans `pickle` ; **T06** découper `server.py` ; **T07** prévenir avant d'écraser des fichiers du programme modifiés lors d'une mise à jour.
+- **X14** page de résultat en une seule colonne ; **U17** graphique d'abord dans l'Univariée.
+- **Tests** : la suite `tests/` (pytest) existe depuis le 19/12 ; elle couvre la lecture, l'Univariée, la Bivariée, les corrélations, la régression, K-means, l'export CSV, le GIGO et le code R. Reste à couvrir : texte, série temporelle, ACP/AFCM, CAH, MLP et architectures, mise à jour.
+

@@ -127,7 +127,15 @@
     set('dst.theme', document.documentElement.dataset.theme === 'dark' ? 'clair' : 'sombre');
     appliqueTheme(); majBoutonTheme();
   };
+  /* « En savoir plus » : les blocs details.plus sont repliés en mode simple, ouverts en mode avancé */
+  const initPlus = racine => (racine.querySelectorAll ? racine.querySelectorAll('details.plus:not([data-init])') : []).forEach(d => {
+    d.dataset.init = '1'; d.open = !document.body.classList.contains('simple');
+  });
+  initPlus(document);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches('details.plus')) initPlus(n.parentNode); else initPlus(n); } })))
+    .observe(document.body, { childList: true, subtree: true });
   document.getElementById('simpleSw').onchange = e => {
+    document.querySelectorAll('details.plus').forEach(d => { d.open = !e.target.checked; });
     document.body.classList.toggle('simple', e.target.checked);
     set('dst.simple', e.target.checked ? '1' : '0');
     document.getElementById('simpleLib').textContent = e.target.checked ? 'Mode simple' : 'Mode avancé';
@@ -309,6 +317,18 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fr = (n, d = 0) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
 
+  /* Fenêtre de confirmation (pop-up) : renvoie true si l'utilisateur confirme */
+  function confirmer(titre, html, oui = 'Oui, continuer') {
+    return new Promise(fin => {
+      const d = document.createElement('dialog'); d.className = 'popup'; d.setAttribute('aria-labelledby', 'popupTitre');
+      d.innerHTML = `<h3 id="popupTitre" style="margin:0 0 8px">${esc(titre)}</h3><div class="small">${html}</div>
+        <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-r="0">Annuler</button><button class="btn primary" data-r="1">${esc(oui)}</button></div>`;
+      d.addEventListener('close', () => { fin(d.returnValue === '1'); d.remove(); });
+      d.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) d.close(b.dataset.r); });
+      document.body.appendChild(d); d.showModal(); d.querySelector('[data-r="0"]').focus();
+    });
+  }
+
   /* Appel du serveur local ; en cas d'erreur, un message en français, jamais « Erreur 500 » seul */
   async function api(path, options) {
     let rep;
@@ -335,7 +355,7 @@
       if (p.vide) return;
       const liste = l => l.map(x => `<a href="${x.href}">${esc(x.texte)}</a> <span class="muted">(${esc(x.page)})</span>`).join(' · ');
       const b = document.createElement('div'); b.id = 'pretBandeau';
-      b.className = p.pret ? 'tip' : 'alert'; b.setAttribute('role', 'status');
+      b.className = p.pret ? 'tip bonbox' : 'alert'; b.setAttribute('role', 'status');
       b.innerHTML = (p.pret ? '<b>✓ Prêt à analyser.</b> Aucun point bloquant.' : `<b>Pas encore prêt à analyser</b> : ${liste(p.bloquants)}.`)
         + (p.conseils.length ? `<div class="small" style="margin-top:6px">À regarder, sans bloquer : ${liste(p.conseils)}.</div>` : '');
       document.querySelector('main > header.top').insertAdjacentElement('afterend', b);
@@ -415,5 +435,5 @@
   };
   /* Textes du serveur : le passage entouré de ‹‹ ›› n'est montré qu'en mode avancé */
   const txt = s => String(s).replace(/‹‹(.*?)››/gs, (m, t) => document.body.classList.contains('simple') ? '' : t);
-  window.DST = { txt, perte, api, post, esc, fr, onglets, memo, sante, carte: CARTE, reglages, typeAff, get seuilNa() { return seuilNa; } };
+  window.DST = { confirmer, txt, perte, api, post, esc, fr, onglets, memo, sante, carte: CARTE, reglages, typeAff, get seuilNa() { return seuilNa; } };
 })();

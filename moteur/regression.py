@@ -8,6 +8,7 @@ variable utilisée est vide sont ignorées et comptées (T38).
 import hashlib
 import importlib.util
 import json
+import re
 import time
 
 import numpy as np
@@ -553,8 +554,15 @@ def _avis(res, vif):
                     "peuvent aider.")
     fortes = [v for v in vif if v is not None and v > 10]
     if res["kind"] == "lineaire" and (fortes or res["paires"]):
-        avis.append("Certaines variables sont très liées entre elles (multicolinéarité) : leurs "
-                    "coefficients deviennent instables et difficiles à interpréter. Ridge "
+        liees = [f"« {p['a']} » et « {p['b']} »" for p in res["paires"][:3]]
+        trop = [f"« {ligne['nom']} »" for ligne in res["coefs"]
+                if ligne.get("vif") is not None and ligne["vif"] > 10]
+        nommees = ("Les plus liées : " + ", ".join(liees) + "." if liees
+                   else "Variables concernées : " + ", ".join(trop[:5]) + ".") if (liees or trop) \
+            else ""
+        avis.append("Certaines variables sont très liées entre elles (multicolinéarité). "
+                    + (nommees + " " if nommees else "")
+                    + "Les coefficients deviennent instables et difficiles à interpréter. Ridge "
                     "(qui les partage) ou Lasso (qui en retire) y répondent.")
     if res["kind"] == "mlp" and res["reseau"]["arret_precoce"]:
         avis.append(f"L'entraînement s'est arrêté au passage {res['reseau']['epochs_faits']} : "
@@ -589,8 +597,25 @@ def lire(mid):
     return {**res, "id": mid, "a_jour": bool(a_jour)}
 
 
-def resumes():
+def _nom_par_defaut(m):
+    base = KINDS[m["kind"]]
+    return m["nom"] == base or bool(re.fullmatch(re.escape(base) + r" \d+", m["nom"]))
+
+
+def purger_vides(garder=None):
+    """Retire les modèles jamais calculés, jamais renommés et absents des architectures : un
+    modèle est créé à son premier calcul, pas à un clic sur « + Nouveau » laissé sans suite."""
+    import archi_regression
+    for m in _lire_registre():
+        if m["id"] != garder and not _lire_resultat(m["id"]) and _nom_par_defaut(m) \
+                and not archi_regression.utilise(m["id"]):
+            supprimer(m["id"])
+
+
+def resumes(garder=None):
     """Une ligne par modèle (pour les comparer), à partir des résultats enregistrés."""
+    if garder is not None:      # seule la page d'un modèle le demande : elle sait lequel est ouvert
+        purger_vides(garder or None)
     sortie = []
     for m in _lire_registre():
         r = lire(m["id"])

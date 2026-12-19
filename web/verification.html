@@ -272,10 +272,8 @@
       : '<p class="muted">Aucune variable quantitative.</p>';
     $('listeNombre').innerHTML = diag.convertibles.length ? diag.convertibles.map(c => `<div class="kv" style="align-items:center"><span style="flex:1"><b>${esc(c.nom)}</b> <span class="muted small">${c.unite ? 'unité « ' + esc(c.unite) + ' »' : 'séparateurs de milliers'}</span><div class="small muted">${c.exemples.map(x => esc(x[0]) + ' → ' + esc(x[1])).join(' · ')}</div></span><button class="btn sm primary" data-nombre="${esc(c.nom)}">Convertir en nombre</button></div>`).join('')
       : '<p class="muted">Aucune colonne ne ressemble à des nombres suivis d\'une unité.</p>';
-    $('listeForce').innerHTML = !diag.forcables.length ? '' : !diag.forcer_actif
-      ? `<div class="tip small"><b>${diag.forcables.length} autre(s) colonne(s) ressemblent à des nombres</b> (${diag.forcables.map(c => esc(c.nom)).join(', ')}) mais contiennent aussi d'autres valeurs. Pour les convertir quand même, active « Forcer les types » dans les <a href="parametres.html">Paramètres</a> : DST te dira alors combien de valeurs deviendraient vides.</div>`
-      : `<h3 style="margin:0 0 6px">Forcer en nombre (avancé)</h3><p class="muted small">Ces colonnes sont surtout des nombres, mais certaines valeurs ne le sont pas : elles deviendraient <b>vides</b>. Regarde les exemples avant de forcer.</p>`
-        + diag.forcables.map(c => `<div class="kv" style="align-items:center"><span style="flex:1"><b>${esc(c.nom)}</b> <span class="pill warn">${fr(c.perdues)} valeur(s) sur ${fr(c.total)} deviendraient vides</span>${c.exemples.length ? `<div class="small muted">Par exemple : ${c.exemples.map(x => '« ' + esc(x) + ' »').join(' · ')}</div>` : ''}</span><button class="btn sm" data-force="${esc(c.nom)}">Forcer en nombre</button></div>`).join('');
+    $('listeForce').innerHTML = !diag.forcables.length ? '' : `<h3 style="margin:0 0 6px">Forcer en nombre</h3><p class="muted small">Ces colonnes sont surtout des nombres, mais certaines valeurs ne le sont pas : elles deviendraient <b>vides</b>. DST te demande confirmation avant de forcer${diag.forcer_actif ? ' (désactivé : « Forcer les types » est activé dans les Paramètres)' : ''}.</p>`
+      + diag.forcables.map(c => `<div class="kv" style="align-items:center"><span style="flex:1"><b>${esc(c.nom)}</b> <span class="pill warn">${fr(c.perdues)} valeur(s) sur ${fr(c.total)} deviendraient vides</span>${c.exemples.length ? `<div class="small muted">Par exemple : ${c.exemples.map(x => '« ' + esc(x) + ' »').join(' · ')}</div>` : ''}</span><button class="btn sm" data-force="${esc(c.nom)}">Forcer en nombre</button></div>`).join('');
     $('listeAtyp').innerHTML = diag.atypiques.length ? diag.atypiques.map(a => `<details class="atyp" data-cle="atyp:${esc(a.nom)}" data-atyp="${esc(a.nom)}" style="margin-top:10px" ${ouvert['atyp:' + a.nom] ? 'open' : ''}>
         <summary><b>${esc(a.nom)}</b> : ${fr(a.n)} valeur(s) atypique(s) (${fr(a.pct, 1)} %)${a.extremes ? ` <span class="pill warn">${fr(a.extremes)} extrême(s)</span>` : ''}
           <span class="muted small">· intervalle usuel ${fr(a.bas, a.dec)} à ${fr(a.haut, a.dec)} · les plus éloignées : ${a.exemples.map(v => fr(v, a.dec)).join(' ; ')}</span></summary>
@@ -290,17 +288,25 @@
     const d = diag.doublons, deja = diag.operations.etapes.some(e => e.op === 'doublons');
     $('listeDoub').innerHTML = !d.n ? '<p class="muted">Aucune ligne en double.</p>'
       : `<p><b>${fr(d.n)}</b> ligne(s) en double (${fr(100 * d.n / diag.lignes, 1)} % du jeu).</p>
-        <button class="btn primary" data-doublons="1" ${deja ? 'disabled' : ''}>Retirer les lignes en double (garde la première)</button>
+        ${diag.operations.etapes.some(e => e.op === 'remplacer') ? '<p class="muted small">Ce nombre peut être plus grand que dans ton fichier d\'origine : en regroupant des modalités (par exemple « Cretace » et « Crétacé »), des lignes différentes deviennent identiques et comptent comme des doublons.</p>' : ''}
+        <button class="btn primary" data-doublons="1" ${deja ? 'disabled' : ''}>Retirer les ${fr(d.n)} lignes en double (garde la première)</button>
         <details style="margin-top:12px"><summary class="small muted">Voir des exemples de lignes en double</summary><div class="scroll"><table class="tbl"><tr>${d.colonnes.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${d.exemples.map(l => `<tr>${l.map(v => `<td>${v === null ? '<span class="muted">vide</span>' : esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>
         <p class="muted small">Exemples de lignes qui répètent une ligne précédente.</p></details>`;
     majSupp();
     choisirR();
   }
 
+  let jetonR = 0;   // une réponse arrivée en retard ne doit pas écraser celle de la variable choisie depuis
   async function choisirR() {
+    const jeton = ++jetonR, nom = $('colR').value;
     if (!$('colR').value) { $('tblR').innerHTML = '<p class="muted">Aucune variable n\'a ' + diag.max_remplacer + ' valeurs différentes ou moins : remplacer les valeurs une à une n\'a pas de sens ici.</p>'; $('oui').hidden = true; vals = []; majR(); return; }
-    try { vals = await api('/api/verification/valeurs?col=' + encodeURIComponent($('colR').value)); }
-    catch (e) { vals = []; $('tblR').innerHTML = `<p class="muted">${esc(e.message)}</p>`; $('oui').hidden = true; majR(); return; }
+    let recu;
+    try { recu = await api('/api/verification/valeurs?col=' + encodeURIComponent(nom)); }
+    catch (e) {
+      if (jeton !== jetonR) return;
+      vals = []; $('tblR').innerHTML = `<p class="muted">${esc(e.message)}</p>`; $('oui').hidden = true; majR(); return; }
+    if (jeton !== jetonR) return;
+    vals = recu;
     $('tblR').innerHTML = '<table class="tbl"><tr><th>Valeur actuelle</th><th>Lignes</th><th>Nouvelle valeur</th></tr>'
       + vals.map(v => `<tr><td>${esc(v.valeur)}</td><td>${fr(v.n)}</td><td><input class="in" data-ancien="${esc(v.valeur)}" value="${esc(v.valeur)}" maxlength="60" aria-label="Nouvelle valeur pour ${esc(v.valeur)}"></td></tr>`).join('') + '</table>';
     $('oui').hidden = !(vals.length === 2 && vals.every(v => v.valeur === '0' || v.valeur === '1'));
@@ -352,7 +358,7 @@
     ligne.querySelector('[data-echelle]').disabled = !act || (!['centrer', 'standardiser'].includes(act) && (!isFinite(a) || !isFinite(b) || a === 0));
   };
   $('listeEchelle').addEventListener('input', e => { const l = e.target.closest('tr[data-col]'); if (l) majLigneEchelle(l); });
-  document.body.addEventListener('click', e => {
+  document.body.addEventListener('click', async e => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.echelle) {
@@ -361,7 +367,12 @@
     }
     if (b.dataset.retirer != null) envoyer('/api/verification/retirer', { indice: +b.dataset.retirer });
     if (b.dataset.doublons) envoyer('/api/verification/operation', { op: 'doublons', col: '*' });
-    if (b.dataset.force) envoyer('/api/verification/operation', { op: 'nombre', col: b.dataset.force, force: true });
+    if (b.dataset.force) {
+      const c = diag.forcables.find(x => x.nom === b.dataset.force);
+      const ok = diag.forcer_actif || await window.DST.confirmer(`Forcer « ${c.nom} » en nombre ?`,
+        `DST a détecté <b>${fr(c.total - c.perdues)}</b> nombre(s) sur ${fr(c.total)} valeurs. Les <b>${fr(c.perdues)}</b> autre(s) valeur(s)${c.exemples.length ? ' (par exemple ' + c.exemples.slice(0, 3).map(x => '« ' + esc(x) + ' »').join(', ') + ')' : ''} deviendront <b>vides</b>. Tu pourras annuler cette étape dans l'historique.<br><span class="muted">Pour ne plus voir cette fenêtre : Paramètres › Forcer les types.</span>`, 'Oui, forcer en nombre');
+      if (ok) envoyer('/api/verification/operation', { op: 'nombre', col: b.dataset.force, force: true });
+    }
     if (b.dataset.nombre) envoyer('/api/verification/operation', { op: 'nombre', col: b.dataset.nombre });
     if (b.dataset.combler) envoyer('/api/verification/operation', { op: 'combler', col: b.dataset.combler, methode: document.querySelector(`[data-m="${CSS.escape(b.dataset.combler)}"]`).value,
       valeur: (document.querySelector(`[data-v="${CSS.escape(b.dataset.combler)}"]`) || {}).value });
