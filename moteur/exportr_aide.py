@@ -111,6 +111,16 @@ TEXTES = {
         "On compare des modèles de prévision (naïf, lissage exponentiel, Holt-Winters, ARIMA) "
         "sur la FIN de la série, qu'ils n'ont pas vue ; le meilleur sert ensuite à prévoir. "
         "L'ordre du temps n'est jamais mélangé."),
+    "carte": (
+        "Pose les lignes du jeu sur une carte, d'après une latitude et une longitude.",
+        "Chaque ligne devient un point : x = longitude (−180 à 180, vers l'est), y = latitude "
+        "(−90 à 90, vers le nord). Les lignes sans coordonnée, hors de ces plages ou exactement "
+        "à (0 ; 0) sont écartées.\n"
+        "La couleur suit une variable : une couleur par modalité (les plus rares regroupées dans "
+        "« Autres »), ou sept classes à effectifs voisins (quantiles) pour une variable "
+        "numérique. Les points se superposent : ils sont semi-transparents.\n"
+        "La carte est une projection simple (coord_quickmap) : à grande échelle, les distances "
+        "sont déformées, surtout près des pôles."),
     "architecture_reg": (
         "Assemble plusieurs modèles de régression en étages (empilement).",
         "Dans un empilement (stacking), les modèles de l'étage 1 apprennent à partir des "

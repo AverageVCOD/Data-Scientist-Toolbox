@@ -36,6 +36,7 @@
         { id: 'afcm', nom: 'AFCM', href: 'multivarie.html?m=afcm' },
         { id: 'corr', nom: 'Corrélations', href: 'correlations.html' }] },
       { id: 'serie', nom: 'Série temporelle', href: 'serie.html', rubrique: 'Analyses spécialisées' },
+      { id: 'carte', nom: 'Carte', href: 'carte.html', rubrique: 'Analyses spécialisées' },
       { id: 'texte', nom: 'Analyse de texte', href: 'texte.html', rubrique: 'Analyses spécialisées' },
       { nom: 'Régression', v: 'V1', rubrique: 'Modèles', sous: [
         { id: 'lineaire', nom: 'Régression linéaire', href: 'regression.html?kind=lineaire' },

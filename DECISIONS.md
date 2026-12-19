@@ -283,6 +283,14 @@
 | T234 | Code R | Taille d'effet (d, η², r, ε²) et test de Fisher des variances dans le code R de la Bivariée (règle S30) | 19/12 |
 | T235 | Tests | Dossier `tests/` (pytest, `requirements-dev.txt`) : 22 tests, dont comparaison à SciPy et pandas ; les tests ont révélé un oubli (code manquant dans le blocage GIGO) corrigé aussitôt | 19/12 |
 | T236 | Routes texte | Une demande incomplète reçoit une phrase en français (T03 de la relecture) | 19/12 |
+| T237 | Carte | Nouvelle page « Carte » (Analyses spécialisées) : des points seulement, à partir d'une colonne de latitude et d'une colonne de longitude ; ni GeoJSON, ni Shapefile, ni polygones, ni convertisseurs (demande de l'utilisateur, 19/12 21:04 « commence ») | 19/12 |
+| T238 | Carte, fond | Fond hors ligne : contours des pays Natural Earth (TopoJSON du paquet world-atlas, 110 m pour le monde, 50 m en zoom), licence dans `web/carte-LICENCE.txt` ; aucune tuile en ligne (règle 8 : rien ne sort du PC) ; ni villes, ni routes, ni régions | 19/12 |
+| T239 | Carte, couleurs | « Couleur selon » et « Taille selon » : aucune par défaut, seules les colonnes du jeu sont proposées (« continent » n'était qu'un exemple) ; qualitative : une couleur par modalité, au-delà de 12 les plus rares en « Autres » ; numérique : 7 classes à effectifs voisins ; sans valeur : gris ; palette, opacité, titre, libellés : dans « Modifier le graphique » | 19/12 |
+| T240 | Carte, vue | Hypothèses à corriger si fausses : le cadrage (tous les points, monde, continent, pays = son plus grand morceau) ne change que la vue, il ne filtre pas les lignes ; pas de boutons « voir sur la carte » depuis les autres pages ; zoom molette, glisser, + / − / Tout voir | 19/12 |
+| T241 | Carte, limites | Les lignes écartées sont comptées et expliquées (vides, hors plage, (0 ; 0), latitude et longitude peut-être inversées) ; limites réglables dans les Paramètres : 5 000 points (tirage toujours le même) et 12 couleurs ; la page explique ce que la carte ne fait pas (deux colonnes de nombres seulement, points, contours de pays, projection simple, pas un QGIS) | 19/12 |
+| T242 | Carte, code R | Code R de la carte (ggplot2 + maps) : mêmes points écartés, mêmes classes et couleurs (retouches comprises), même fenêtre ; contours de `maps` un peu différents ; jamais exécuté dans R (S11) | 19/12 |
+| T243 | Tests | `tests/test_carte.py` (10 tests) ; le jeu « dinosaures » est rouvert pour chaque fichier de tests (un test dépendait de l'ordre) ; 32 tests | 19/12 |
+| T244 | Compatibilité | Python 3.11 refuse un antislash dans les accolades d'une f-string : l'export R de la carte plantait au démarrage sur le PC de l'utilisateur (le bac à sable avait Python 3.13) ; corrigé, et `tests/test_syntaxe.py` vérifie désormais tous les fichiers | 19/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
@@ -387,3 +395,4 @@
 
 - 19/12 (15:xx) : revue sans relecteur traitée (T215 à T223), dont le clustering sur le modèle « liste de modèles + historique » (désormais fait). À vérifier : correctif Windows, code R jamais exécuté dans R.
 - 19/12 (soir) : relecture externe ae4911c traitée (T225 à T236). Mis de côté : voir ROADMAP §7 (versions figées, propositions non retenues, pickle, X14).
+- 19/12 (nuit) : page Carte construite après maquette validée (T237 à T244) ; limites de la feature écrites dans la page et dans ROADMAP §8.

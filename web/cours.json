@@ -434,5 +434,9 @@
  "git": {
   "titre": "Git et GitHub",
   "html": "<p><b>Git</b> est un logiciel qui garde l'historique des versions d'un dossier. <b>GitHub</b> est un site qui héberge ces dossiers (des « dépôts ») pour les partager.</p><p>DST s'en sert seulement pour se <i>mettre à jour</i> : « git pull » récupère les nouveautés publiées sur GitHub sans toucher à tes projets.</p>"
+ },
+ "latitude-longitude": {
+  "titre": "Latitude et longitude",
+  "html": "<p>Deux angles qui repèrent un point à la surface de la Terre : la <b>latitude</b> (de −90° au pôle Sud à 90° au pôle Nord, 0° à l'équateur) et la <b>longitude</b> (de −180° à 180°, 0° au méridien de Greenwich, positive vers l'est). On les écrit en degrés décimaux : 48,85 et 2,35 pour Paris, pas « 48°51′ ».</p><div class=\"formule\">x = (longitude − λ₀) · cos(φ₀)      y = latitude − φ₀</div><p>La carte de DST utilise cette projection simple : un degré de longitude est raccourci par cos(φ₀), où φ₀ est la latitude du centre de la vue, car les méridiens se rapprochent vers les pôles. Elle convient pour voir où sont les points ; pour mesurer des distances ou des surfaces avec précision, il faut un vrai outil de cartographie (QGIS). Les lignes sans coordonnée, hors de ces plages ou exactement à (0 ; 0) sont écartées : (0 ; 0) est presque toujours une valeur manquante remplie par un zéro.</p><p>La couleur d'une variable numérique sur la carte suit sept classes à effectifs voisins (quantiles) ; une variable qualitative a une couleur par modalité, les plus rares étant regroupées en « Autres ».</p>"
  }
 }

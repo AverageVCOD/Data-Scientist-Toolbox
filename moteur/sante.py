@@ -4,6 +4,7 @@ Un point est signalé quand une page a quelque chose à régler : un type de col
 l'Import, un modèle à réentraîner (données ou découpage modifiés), un modèle cassé (une variable
 qu'il utilisait n'existe plus), un résultat de régression ou de clustering périmé.
 Rien n'est signalé tant qu'aucun jeu de données n'est importé."""
+import carte
 import donnees
 import groupes
 import modeles
@@ -44,6 +45,8 @@ def _indisponibles(etat):
         "afcm": (len(cats) < 2, "Il faut au moins 2 colonnes qualitatives."),
         "serie": (not (dates and nums), "Il faut une colonne de dates et une colonne "
                                         "quantitative."),
+        "carte": (not carte.possible(), "Il faut deux colonnes de nombres : une latitude "
+                                        "(entre −90 et 90) et une longitude (entre −180 et 180)."),
         "texte": (not textes, "Il faut une colonne de texte (des phrases, des avis…)."),
         "kmeans": (len(nums) < 2, "Il faut au moins 2 colonnes quantitatives."),
         "cah": (len(nums) < 2, "Il faut au moins 2 colonnes quantitatives."),

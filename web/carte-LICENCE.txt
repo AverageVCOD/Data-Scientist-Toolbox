@@ -1,0 +1,19 @@
+Fonds de carte de la page Carte (fichiers carte-monde110.json et carte-monde50.json)
+
+Données : Natural Earth (domaine public, https://www.naturalearthdata.com), contours de pays,
+mises sous forme TopoJSON par le paquet « world-atlas » de Mike Bostock (licence ISC, ci-dessous).
+Le champ « i » (code pays à deux lettres) a été ajouté à partir de la norme ISO 3166-1.
+Ces fichiers sont lus sur ton ordinateur : la carte n'appelle aucun service en ligne.
+
+Copyright 2013-2019 Michael Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
+SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE
+OF THIS SOFTWARE.

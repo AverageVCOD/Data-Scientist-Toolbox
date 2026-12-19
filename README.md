@@ -54,15 +54,9 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 ## Changelog depuis le dernier commit
 *(Cette section est remplacée à chaque livraison : elle ne décrit que ce qui a changé depuis le dernier commit.)*
 
-- **Analyse de texte** : les doublons ne bloquent plus le mode GIGO pour cette page ; les messages de blocage sont corrigés (« il reste 2 lignes en double »).
-- **Accueil** : jeux d'exemple toujours visibles, raison écrite sous les boutons grisés, chiffres du jeu après corrections, bandeau « Prêt à analyser » en vert.
-- **Vérification** : le lien « Remplacer des valeurs » ouvre toujours la bonne colonne ; « Forcer en nombre » s'ouvre dans une fenêtre de confirmation (désactivable avec « Forcer les types » dans les Paramètres) ; explication des doublons créés par les regroupements.
-- **Paramètres** : sections repliées avec une recherche ; les réglages techniques n'apparaissent qu'en mode avancé.
-- **Mode simple** : les conditions de la régression et les précautions de lecture de la Bivariée sont repliées (« En savoir plus »).
-- **Modèles** : un modèle jamais calculé ni renommé disparaît tout seul de la liste ; la multicolinéarité nomme les variables concernées.
-- **Environnement** : bouton « Tout remettre à neuf » (recrée l'environnement Python de DST) ; la désinstallation d'un outil indique que des bibliothèques partagées peuvent rester.
-- **Mise à jour** : « Ce qui a changé dans cette version » affiche cette liste dans l'application.
-- **Code R** : taille d'effet (d de Cohen, η², r, ε²) et test de Fisher des variances ajoutés à la Bivariée.
-- **Entiers** : plus de « 2012,0 » dans l'Import ni dans l'export CSV quand la colonne a des cases vides.
-- **Tests** : nouveau dossier `tests/` (pytest). Pour les lancer : `pip install -r requirements-dev.txt` puis `python -m pytest tests`.
-- **Documentation** : DECISIONS.md (T225 à T236) et ROADMAP.md (§7 : points à détailler).
+- **Nouvelle page « Carte »** (menu Analyse › Analyses spécialisées) : tes lignes en points sur une carte du monde, à partir d'une colonne de latitude et d'une colonne de longitude. Couleur et taille selon une variable, zoom (molette, glisser, + / −), cadrage sur tes points, un continent ou un pays, infobulle, légende, échelle en km, téléchargement SVG/PNG, « Modifier le graphique » et ajout au code R.
+- **Limites de la carte** (écrites dans la page) : seulement deux colonnes de nombres (pas de GeoJSON ni de Shapefile), seulement des points, fond limité aux contours des pays, projection simple. Rien ne sort de l'ordinateur : le fond est embarqué (`web/carte-monde*.json`, licence dans `web/carte-LICENCE.txt`).
+- **Correctif de démarrage** : DST ne se lançait pas sous Python 3.11 (erreur « f-string expression part cannot include a backslash » dans `exportr_carte.py`). Corrigé.
+- **Paramètres** : deux nouvelles limites (points affichés sur la carte, couleurs distinctes).
+- **Tests** : 11 nouveaux tests (`tests/test_carte.py`, `tests/test_syntaxe.py` qui vérifie la compatibilité Python 3.11) ; le jeu d'exemple est rouvert pour chaque fichier de tests.
+- **Documentation** : DECISIONS.md (T237 à T244) et ROADMAP.md (§8 : ce qui reste possible pour la carte).

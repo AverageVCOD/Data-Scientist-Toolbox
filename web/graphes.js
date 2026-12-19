@@ -63,7 +63,7 @@
     ['Verts', ['#2e7d4f', '#58a878', '#9fd3b2', '#1c4d31', '#7cbf97', '#cdeadb']],
     ['Gris', ['#3a3d41', '#6b6e72', '#9a9da1', '#c4c6c9', '#1f2124', '#e1e2e4']],
     ['Violets', ['#6a4c93', '#8d6fb0', '#b49ccd', '#43306a', '#a086c0', '#d9cce8']]];
-  const SANS = new Set(['#d8d6d0', '#aaa', '#aaaaaa', '#fff', '#ffffff', '#6b6e72', '#242424']);
+  const SANS = new Set(['#f1efe9', '#c9c7c0', '#e5e3dd', '#d8d6d0', '#aaa', '#aaaaaa', '#fff', '#ffffff', '#6b6e72', '#242424']);
   const hex = c => { c = (c || '').toLowerCase(); if (/^#[0-9a-f]{3}$/.test(c)) c = '#' + [...c.slice(1)].map(x => x + x).join(''); return /^#[0-9a-f]{6}$/.test(c) ? c : null; };
   const MARQUES = 'rect,circle,ellipse,path,polyline,polygon,line';
   const attrCoul = el => { const f = hex(el.getAttribute('fill')), t = hex(el.getAttribute('stroke')); return f && !SANS.has(f) ? ['fill', f] : t && !SANS.has(t) ? ['stroke', t] : null; };
@@ -157,7 +157,7 @@
     preparer(fig);
     const svg = fig.querySelector('svg'), spec = fig._spec = fig._spec || {}, cfg = await reglages();
     const tx0 = (() => { const c = svg.cloneNode(true); c.innerHTML = fig._orig.svg; return textes(c); })();
-    const gr = [...groupes((() => { const c = svg.cloneNode(true); c.innerHTML = fig._orig.svg; return c; })()).entries()].slice(0, 8);
+    const gr = [...groupes((() => { const c = svg.cloneNode(true); c.innerHTML = fig._orig.svg; return c; })()).entries()].slice(0, 13);
     const rg = (() => { const c = svg.cloneNode(true); c.innerHTML = fig._orig.svg; return rangees(c); })();
     const aValeurs = !!(svg.querySelector('[data-etiq]') || fig._orig.svg.includes('data-lbl'));
     const fixe = svg.dataset.fixe === '1' && !cfg.forcer_graphiques;

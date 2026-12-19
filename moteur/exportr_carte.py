@@ -1,0 +1,94 @@
+"""Code R de la page Carte : les mêmes points, les mêmes couleurs, la même fenêtre."""
+import carte
+from exportr import col, paquets, rs, rv
+from exportr_stats import ORANGE, _choisis, _retouche
+from reglages import ErreurImport
+
+ELEMENTS_CARTE = [("carte", "Carte des points", True)]
+TITRE = "Carte des points"
+
+
+def _vue(params, res):
+    cadre = params.get("cadre")
+    if (isinstance(cadre, list) and len(cadre) == 4
+            and all(isinstance(v, (int, float)) for v in cadre)):
+        return [round(float(v), 3) for v in cadre]
+    return res["cadre"]
+
+
+def _couleurs_r(res, sp, code):
+    """Prépare la colonne de couleur du code R ; vrai s'il y a une échelle de couleurs."""
+    det, leg = res["detail"], res["legende"]
+    if not det or not leg:
+        return False
+    neuves = sp.get("couleurs") or {}
+    teintes = [neuves.get(e["couleur"], e["couleur"]) for e in leg]
+    if det["genre"] == "qualitative":
+        mods = det["modalites"]
+        autres = ', "Autres"' if det["autres"] else ""
+        code += [f"modalites <- {rv(mods)}   # les plus fréquentes, dans l'ordre de DST",
+                 "d$groupe <- as.character(d$groupe)",
+                 "d$groupe[!is.na(d$groupe) & !(d$groupe %in% modalites)] <- \"Autres\"",
+                 f"d$groupe <- factor(d$groupe, levels = c(modalites{autres}))"]
+        noms = [*mods, "Autres"][:len(leg)]
+        paires = ", ".join(f"{rs(n)} = {rs(t)}" for n, t in zip(noms, teintes))
+        code.append(f"couleurs <- c({paires})")
+    else:
+        code += [f"bornes <- {rv([round(b, 6) for b in det['bornes']])}   # 7 classes de DST",
+                 "d$groupe <- cut(d$groupe, breaks = bornes, include.lowest = TRUE, "
+                 "right = FALSE, dig.lab = 4)",
+                 f"couleurs <- setNames({rv(teintes)}, levels(d$groupe))"]
+    return True
+
+
+def carte_r(params, elements=None):
+    p = params or {}
+    if not p.get("lat") or not p.get("lon"):
+        raise ErreurImport("Choisis la latitude et la longitude avant d'ajouter la carte.")
+    if not _choisis(elements, [e[0] for e in ELEMENTS_CARTE]):
+        raise ErreurImport("Coche au moins un élément à ajouter.")
+    res = carte.points(p["lat"], p["lon"], p.get("couleur") or None, p.get("taille") or None)
+    sp = _retouche("carte", TITRE)
+    m = sp.get("masquer", {})
+    titre = '""' if m.get("titre") else rs(sp["titre"]) if "titre" in sp else rs(TITRE)
+    lx = '""' if m.get("x") else rs(sp["x"]) if "x" in sp else rs(p["lon"])
+    ly = '""' if m.get("y") else rs(sp["y"]) if "y" in sp else rs(p["lat"])
+    colonnes = [f"lon = {col(p['lon'])}", f"lat = {col(p['lat'])}"]
+    if p.get("couleur"):
+        colonnes.append(f"groupe = {col(p['couleur'])}")
+    if p.get("taille"):
+        colonnes.append(f"taille = {col(p['taille'])}")
+    x0, y0, x1, y1 = _vue(p, res)
+    code = [paquets("ggplot2", "maps"), f"d <- data.frame({', '.join(colonnes)})",
+            "# comme dans DST : lignes sans coordonnée, hors plage ou à (0 ; 0) écartées",
+            "d <- d[!is.na(d$lon) & !is.na(d$lat) & abs(d$lat) <= 90 & abs(d$lon) <= 180 &",
+            "       !(d$lat == 0 & d$lon == 0), ]"]
+    if res["echantillon"]:
+        code.append(f"# DST n'en dessine que {res['n_affiches']} (tirage au hasard, limite "
+                    "réglable) ; ce code les dessine toutes.")
+    echelle = _couleurs_r(res, sp, code)
+    aes = "aes(x = lon, y = lat"
+    point_fixe = "" if p.get("taille") else ", size = 1.8"
+    if echelle:
+        aes += ", colour = groupe"
+    else:
+        unie = list((sp.get("couleurs") or {}).values())
+        point_fixe += f", colour = {rs(unie[0] if unie else ORANGE)}"
+    if p.get("taille"):
+        aes += ", size = taille"
+    aes += ")"
+    code += ["", "ggplot() +",
+             "  borders(\"world\", colour = \"grey70\", fill = \"white\") +   # contours (maps)",
+             f"  geom_point(data = d, mapping = {aes}, alpha = 0.55{point_fixe}) +"]
+    if echelle:
+        code.append(f"  scale_colour_manual(values = couleurs, na.value = {rs(carte.GRIS)}, "
+                    f"name = {rs(p['couleur'])}) +")
+    if p.get("taille"):
+        code.append(f"  scale_size(range = c(1, 5), name = {rs(p['taille'])}) +"
+                    "   # approximation de la taille de DST")
+    code += [f"  coord_quickmap(xlim = c({x0}, {x1}), ylim = c({y0}, {y1}), expand = FALSE) +",
+             f"  labs(title = {titre}, x = {lx}, y = {ly}) +", "  theme_minimal()",
+             "# Les contours de `maps` datent d'avant 2013 et diffèrent un peu de ceux de DST "
+             "(Natural Earth)."]
+    return {"titre": f"Carte de {p['lat']} et {p['lon']}", "section": "CARTE",
+            "sous": p["lat"], "code": "\n".join(code), "ordre": 0}

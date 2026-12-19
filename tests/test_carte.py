@@ -1,0 +1,104 @@
+"""Page Carte : colonnes reconnues, lignes écartées, couleurs, échantillon, code R."""
+import numpy as np
+import pandas as pd
+import pytest
+
+
+def _faux_jeu(monkeypatch, df):
+    import carte
+    types = {c: "numérique" if df[c].dtype.kind in "fi" else "catégorielle" for c in df.columns}
+    monkeypatch.setattr(carte.univarie, "jeu_actif", lambda: (df, types, False, {}))
+    return carte
+
+
+def test_candidats_reconnait_latitude_et_longitude(client, dinosaures):
+    c = client.get("/api/carte/candidats").json()
+    assert c["lat"] == "latitude" and c["lon"] == "longitude"
+    assert "continent" in [x["nom"] for x in c["cats"]]
+
+
+def test_points_dinosaures_tous_valides(client, dinosaures):
+    r = client.post("/api/carte", json={"lat": "latitude", "lon": "longitude",
+                                        "couleur": "continent"}).json()
+    assert r["n_total"] == len(dinosaures) == r["n_bons"]
+    assert sum(e["n"] for e in r["legende"]) + r["manquants"] == r["n_affiches"]
+    assert len(r["x"]) == len(r["y"]) == len(r["c"]) == len(r["l"]) == r["n_affiches"]
+    assert max(r["x"]) <= 180 and min(r["y"]) >= -90
+
+
+def test_demande_incomplete_ou_mauvaise(client, dinosaures):
+    assert client.post("/api/carte", json={"lat": "latitude"}).status_code == 400
+    r = client.post("/api/carte", json={"lat": "latitude", "lon": "latitude"})
+    assert r.status_code == 422 and "différentes" in r.json()["detail"]
+    r = client.post("/api/carte", json={"lat": "latitude", "lon": "continent"})
+    assert r.status_code == 422 and "quantitative" in r.json()["detail"]
+
+
+def test_lignes_ecartees_et_inversion(monkeypatch):
+    df = pd.DataFrame({"la": [48.8, np.nan, 95.0, 0.0, 10.0, 120.0],
+                       "lo": [2.3, 5.0, 10.0, 0.0, np.nan, 40.0]})
+    carte = _faux_jeu(monkeypatch, df)
+    r = carte.points("la", "lo")
+    assert r["ecartes"]["vides"] == 2 and r["ecartes"]["zero"] == 1
+    assert r["ecartes"]["hors_plage"] == 2 and r["n_bons"] == 1
+    assert r["ecartes"]["inverses"] == 2
+    assert any("inversées" in a for a in r["avis"]) and any("(0 ; 0)" in a for a in r["avis"])
+
+
+def test_echantillon_stable_et_limite(monkeypatch):
+    rng = np.random.default_rng(1)
+    df = pd.DataFrame({"la": rng.uniform(-60, 60, 300), "lo": rng.uniform(-170, 170, 300)})
+    carte = _faux_jeu(monkeypatch, df)
+    monkeypatch.setattr(carte, "lim", lambda cle: 100 if cle == "max_points_carte" else 12)
+    a, b = carte.points("la", "lo"), carte.points("la", "lo")
+    assert a["echantillon"] and a["n_affiches"] == 100 and a["n_bons"] == 300
+    assert a["l"] == b["l"]                                   # toujours les mêmes points
+
+
+def test_couleur_numerique_sept_classes_et_manquants(monkeypatch):
+    n = 140
+    df = pd.DataFrame({"la": np.linspace(-30, 30, n), "lo": np.linspace(-60, 60, n),
+                       "v": np.arange(n, dtype=float)})
+    df.loc[:9, "v"] = np.nan
+    carte = _faux_jeu(monkeypatch, df)
+    r = carte.points("la", "lo", couleur="v")
+    assert len(r["legende"]) == 7 and r["manquants"] == 10
+    assert sum(e["n"] for e in r["legende"]) == n - 10
+    assert [c for c in r["c"] if c == -1] == [-1] * 10
+
+
+def test_modalites_rares_regroupees(monkeypatch):
+    n = 60
+    df = pd.DataFrame({"la": np.linspace(-30, 30, n), "lo": np.linspace(-60, 60, n),
+                       "g": [f"m{i % 20}" for i in range(n)]})
+    carte = _faux_jeu(monkeypatch, df)
+    monkeypatch.setattr(carte, "lim", lambda cle: 5 if cle == "max_modalites_carte" else 5000)
+    r = carte.points("la", "lo", couleur="g")
+    assert len(r["legende"]) == 6 and r["legende"][-1]["nom"].startswith("Autres (15")
+
+
+def test_cadre_auto_entoure_les_points():
+    import carte
+    x0, y0, x1, y1 = carte.cadre_auto([2.0, 3.0], [48.0, 49.0])
+    assert x0 < 2.0 and x1 > 3.0 and y0 < 48.0 and y1 > 49.0
+    assert carte.cadre_auto([], []) == [-180.0, -60.0, 180.0, 85.0]
+
+
+def test_code_r_carte_et_retouche(client, dinosaures):
+    import exploitation
+    p = {"lat": "latitude", "lon": "longitude", "couleur": "continent", "cadre": [-20, -40, 60, 55]}
+    code = exploitation.generer("carte", p, None)["code"]
+    assert "coord_quickmap(xlim = c(-20.0, 60.0), ylim = c(-40.0, 55.0)" in code
+    assert '"Amérique du Nord" = "#e9872c"' in code and 'title = "Carte des points"' in code
+    client.put("/api/graphiques", json={"cle": "carte|Carte des points", "spec": {
+        "titre": "Mes fossiles", "couleurs": {"#e9872c": "#112233"}}})
+    code = exploitation.generer("carte", p, None)["code"]
+    client.put("/api/graphiques", json={"cle": "carte|Carte des points", "spec": None})
+    assert 'title = "Mes fossiles"' in code and '"Amérique du Nord" = "#112233"' in code
+
+
+def test_code_r_exige_les_deux_colonnes(client, dinosaures):
+    import exploitation
+    from reglages import ErreurImport
+    with pytest.raises(ErreurImport):
+        exploitation.generer("carte", {"lat": "latitude"}, None)

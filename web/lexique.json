@@ -479,6 +479,12 @@
    "def": "Une variable mesurée au fil du temps, dont l'ordre compte : on la regarde, on la décompose en tendance et saison, on essaie de la prévoir."
   },
   {
+   "id": "latitude-longitude",
+   "terme": "latitude et longitude",
+   "categorie": "donnees",
+   "def": "Les deux nombres qui placent un point sur la Terre, en degrés : la latitude (−90 au sud, 90 au nord) et la longitude (−180 à l'ouest, 180 à l'est). La page Carte ne lit que ces deux colonnes."
+  },
+  {
    "id": "spacy",
    "terme": "spaCy",
    "categorie": "technos",

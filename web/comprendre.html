@@ -54,7 +54,7 @@
       <div class="card"><h3>6. Un complément au code, pas un remplacement</h3>
         <p class="muted" style="margin:6px 0 0">DST doit pouvoir expliquer ses analyses en code <b>R</b> (puis Python), pour que tu comprennes, reproduises et réutilises. Chaque action est donc enregistrée comme une étape lisible.</p></div>
       <div class="card"><h3>7. Honnête sur ses limites</h3>
-        <p class="muted" style="margin:6px 0 0">Ce qui n'existe pas encore est grisé avec sa version prévue. DST ne promet pas plus qu'il ne sait faire, et formule prudemment (« pas d'écart significatif », jamais « prouvé »).</p></div>
+        <p class="muted" style="margin:6px 0 0">Ce qui n'existe pas encore est grisé avec sa version prévue. DST ne promet pas plus qu'il ne sait faire, et formule prudemment (« pas d'écart significatif », jamais « prouvé »). Exemple : la page Carte ne lit que deux colonnes de nombres (latitude, longitude), dessine des points sur un fond de contours de pays, et n'est pas un remplaçant de QGIS.</p></div>
       <div class="card"><h3>8. Local, sous Windows, individuel</h3>
         <p class="muted" style="margin:6px 0 0">Tes données ne quittent jamais ton ordinateur : pas de compte, pas de serveur distant. Tout est rangé dans un dossier <code>espace/</code> que tu peux supprimer pour repartir de zéro.</p></div>
     </div>
@@ -166,7 +166,8 @@
         <tr><td><code>moteur/modeles.py</code></td><td>Python</td><td>Les modèles et architectures (leurs définitions), les vérifications, les signatures. Pas de gros calcul ici.</td></tr>
         <tr><td><code>moteur/entrainer.py</code>, <code>moteur/recherche.py</code></td><td>Python</td><td>Le calcul lui-même : préparer les données, entraîner, évaluer ; <code>recherche.py</code> essaie plusieurs réglages avec Optuna. Lancé comme un programme à part.</td></tr>
         <tr><td><code>moteur/regression.py</code>, <code>moteur/sante.py</code>, <code>moteur/univarie.py</code>, <code>moteur/multivarie.py</code></td><td>Python</td><td>Régression (linéaire, Ridge, Lasso), statistiques d'une variable, ACP, AFCM et corrélations : calculs rapides faits directement par le serveur.</td></tr>
-        <tr><td><code>moteur/bivarie.py</code>, <code>moteur/clustering.py</code>, <code>moteur/serie.py</code></td><td>Python</td><td>Le test entre deux variables (avec son arbre de décision), K-means, et la série temporelle (décomposition, autocorrélation, prévisions).</td></tr>
+        <tr><td><code>moteur/bivarie.py</code>, <code>moteur/clustering.py</code>, <code>moteur/serie.py</code>, <code>moteur/carte.py</code></td><td>Python</td><td>Le test entre deux variables (avec son arbre de décision), K-means, la série temporelle (décomposition, autocorrélation, prévisions) et la carte (tri des points utilisables, couleurs, tailles).</td></tr>
+        <tr><td><code>web/carte.html</code>, <code>web/carte-monde*.json</code></td><td>HTML + JS, données</td><td>La page Carte et son fond : les contours des pays (Natural Earth), lus sur ton ordinateur. Aucun fond de carte n'est téléchargé.</td></tr>
         <tr><td><code>moteur/projets.py</code></td><td>Python</td><td>Les projets : le projet ouvert vit à la racine de <code>espace/</code>, les autres sont rangés dans <code>espace/projets/</code>.</td></tr>
         <tr><td><code>web/*.html</code></td><td>HTML + JS</td><td>Une page par écran : <code>importer.html</code>, <code>modele.html</code>, <code>architectures.html</code>…</td></tr>
         <tr><td><code>web/layout.js</code></td><td>JavaScript</td><td>Ce qui est commun à toutes les pages : menu, mode simple/avancé, fonction pour parler au serveur.</td></tr>

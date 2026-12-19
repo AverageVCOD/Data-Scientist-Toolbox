@@ -45,6 +45,7 @@ import projets
 import reglages as prefs
 import regression
 import sante
+import carte
 import serie
 import texte
 import univarie
@@ -612,7 +613,7 @@ def api_quitter():
 
 # ------------------------------------------------------------------- mode GIGO
 ANALYSES_GET = ("/api/univarie/ensemble", "/api/univarie/variable", "/api/bivarie")
-ANALYSES_POST = ("/api/multivarie/", "/api/clustering/", "/api/serie",
+ANALYSES_POST = ("/api/multivarie/", "/api/clustering/", "/api/serie", "/api/carte",
                  "/api/texte/",
                  "/api/regression/", "/api/entrainer", "/api/multiples", "/api/architectures/",
                  "/api/exploitation/ajouter", "/api/exploitation/maj")
@@ -1094,6 +1095,20 @@ async def api_serie(corps: dict = Body(default={})):
         _importe, serie.analyser, corps.get("date"), corps.get("valeur"), corps.get("pas"),
         corps.get("agregation", "moyenne"), corps.get("saison"), corps.get("test"),
         corps.get("horizon"), corps.get("multiplicatif"))
+
+
+# ------------------------------------------------------------------------------- carte
+@app.get("/api/carte/candidats")
+def api_carte_candidats():
+    return _importe(carte.candidats)
+
+
+@app.post("/api/carte")
+async def api_carte(corps: dict = Body(default={})):
+    _exiger({"pandas", "numpy"})
+    _champs(corps, "lat", "lon")
+    return await run_in_threadpool(_importe, carte.points, corps.get("lat"), corps.get("lon"),
+                                   corps.get("couleur") or None, corps.get("taille") or None)
 
 
 # ------------------------------------------------------------------ analyse de texte

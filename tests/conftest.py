@@ -24,9 +24,9 @@ def client():
     return TestClient(server.app, base_url="http://127.0.0.1:8000")
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def dinosaures(client):
-    """Le projet d'exemple « Dinosaures » ouvert, et son tableau lu par pandas."""
+    """Le projet d'exemple « Dinosaures » ouvert (rouvert pour chaque fichier de tests), et son tableau lu par pandas."""
     import pandas as pd
     rep = client.post("/api/projets/exemple")
     assert rep.status_code == 200, rep.text
