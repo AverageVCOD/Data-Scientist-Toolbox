@@ -422,5 +422,17 @@
  "r-markdown": {
   "titre": "R Markdown",
   "html": "<p>Document qui mêle du texte, des blocs de code R et leurs résultats : en l'exécutant (« Knit »), R produit un rapport HTML ou PDF reproductible.</p><p>Le code exporté par DST est un R Markdown : chaque analyse est un bloc (<code>```{r}</code>) précédé d'un titre et, selon ton réglage, d'une description. <i>Il n'a pas été exécuté dans R par DST</i> : relis-le et teste-le.</p>"
+ },
+ "centrer-reduire": {
+  "titre": "Centrer et réduire (standardiser)",
+  "html": "<p><b>Centrer</b> une variable, c'est lui retirer sa moyenne : elle est ensuite centrée sur 0. <b>Réduire</b>, c'est diviser par son écart-type : sa dispersion vaut alors 1. Les deux ensemble donnent un <i>score z</i> : « de combien d'écarts-types cette valeur s'éloigne-t-elle de la moyenne ? ».</p><div class=\"formule\">z = (x − moyenne) / écart-type</div><p>Pourquoi ? Pour comparer des variables qui n'ont pas la même unité (des kilos et des mètres), et parce que beaucoup de méthodes (ACP, Ridge, Lasso, K-means, SVM, KNN) sont sensibles aux unités : sans réduction, la variable aux plus grands nombres domine.</p><h4>Pièges</h4><ul><li>Les valeurs ne sont plus dans leur unité d'origine : un « 1,2 » signifie 1,2 écart-type au-dessus de la moyenne.</li><li>L'écart-type utilisé est celui de l'échantillon (n − 1), comme <code>scale()</code> en R.</li><li>Si on découpe en entraînement et test, la moyenne et l'écart-type doivent venir de l'entraînement seul, sinon des informations du test passent dans le modèle.</li></ul>"
+ },
+ "changement-echelle": {
+  "titre": "Changer d'échelle ou d'unité",
+  "html": "<p>Une conversion linéaire remplace chaque valeur x par <b>a × x + b</b>. Passer de mètres en centimètres : a = 100, b = 0. De grammes en kilos : a = 0,001. De °C en kelvins : a = 1, b = 273,15.</p><div class=\"formule\">x' = a · x + b</div><p>Une conversion linéaire ne change pas la forme de la distribution, ni les corrélations : seules les valeurs et les unités changent. Penser à renommer la colonne si l'unité y figure (« longueur_m » devient « longueur_cm »).</p>"
+ },
+ "git": {
+  "titre": "Git et GitHub",
+  "html": "<p><b>Git</b> est un logiciel qui garde l'historique des versions d'un dossier. <b>GitHub</b> est un site qui héberge ces dossiers (des « dépôts ») pour les partager.</p><p>DST s'en sert seulement pour se <i>mettre à jour</i> : « git pull » récupère les nouveautés publiées sur GitHub sans toucher à tes projets.</p>"
  }
 }

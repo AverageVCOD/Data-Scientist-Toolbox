@@ -12,6 +12,12 @@
   <nav class="small" aria-label="Sections des paramètres" style="margin-bottom:14px"><a href="#s-affichage">Affichage</a> · <a href="#s-donnees">Données</a> · <a href="#s-analyses">Analyses</a> · <a href="#s-export">Export</a> · <a href="#s-limites">Limites et seuils</a></nav>
   <h2 class="section" id="s-affichage">Affichage</h2>
   <p class="muted small" style="margin:-6px 0 12px">Ce que DST montre, et comment.</p>
+  <div class="card" id="themeCarte">
+    <h2>Thème</h2>
+    <label class="muted small" for="theme">Apparence de DST (le bouton ☾ en haut à droite fait la même chose)</label>
+    <select class="sel" id="theme" style="width:260px;display:block"><option value="clair">Clair</option><option value="sombre">Mode nuit</option><option value="auto">Comme mon ordinateur</option></select>
+    <p class="muted small" style="margin-bottom:0">Ce réglage est gardé dans ce navigateur. Les graphiques téléchargés gardent un fond blanc, pour s'imprimer et se projeter facilement.</p>
+  </div>
   <div class="card" id="pagesInutiles">
     <h2>Pages du menu</h2>
     <label class="small"><input type="checkbox" id="masquer_inutiles"> Masquer les pages inutiles pour ce jeu de données (elles disparaissent du menu)</label>
@@ -133,6 +139,11 @@
   const CHOIX = ['format_date', 'format_heure', 'lecture_dates', 'separateur', 'decimale'];
   const NOMBRES = ['cah_max_lignes', 'decimales_max', 'taille_max_go', 'optuna_essais', 'optuna_secondes', 'axes_max', 'groupes_max'];
   const CASES = { signature_r: 'signature_r', forcer_graphiques: 'forcer_graphiques', masquer_inutiles: 'masquer_inutiles', gigo: 'gigo_actif', forcer_types: 'forcer_types', types_techniques: 'types_techniques', optuna: 'optuna' };
+  (() => {
+    const sel = $('theme'); let t = 'clair'; try { t = localStorage.getItem('dst.theme') || 'clair'; } catch (e) { /* facultatif */ }
+    sel.value = t;
+    sel.onchange = () => { try { localStorage.setItem('dst.theme', sel.value); } catch (e) { /* facultatif */ } location.reload(); };
+  })();
   /* L'exemple se déduit du nom du format : AAAA = 2024, MM = 03, JJ = 05, HH = 14, mm = 30 */
   const ecrire = f => f.replace('AAAA', '2024').replace('AA', '24').replace('MM', '03').replace('JJ', '05')
     .replace('HH', '14').replace('mm', '30').replace('ss', '00');

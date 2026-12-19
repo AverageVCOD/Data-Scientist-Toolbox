@@ -687,6 +687,24 @@
    "terme": "tests multiples",
    "categorie": "tests",
    "def": "Plus on fait de tests, plus on risque un faux positif : il faut corriger les p-values."
+  },
+  {
+   "id": "centrer-reduire",
+   "terme": "centrer-réduire (standardiser)",
+   "categorie": "methodes",
+   "def": "Retirer la moyenne d'une variable puis la diviser par son écart-type : elle a alors une moyenne de 0 et une dispersion de 1."
+  },
+  {
+   "id": "changement-echelle",
+   "terme": "changement d'échelle",
+   "categorie": "methodes",
+   "def": "Remplacer chaque valeur x par a × x + b : une conversion d'unité (m → cm, °C → K…)."
+  },
+  {
+   "id": "git",
+   "terme": "git / GitHub",
+   "categorie": "technos",
+   "def": "Git garde l'historique des versions d'un dossier ; GitHub l'héberge pour le partager. DST s'en sert seulement pour se mettre à jour."
   }
  ]
 }

@@ -20,7 +20,7 @@
   .colchoix{display:block;padding:7px 9px;border:1px solid var(--line);border-radius:9px;margin-top:6px;cursor:pointer}
   .colchoix.on{border-color:var(--orange);background:var(--orange-pale)}
   .colchoix small{display:block;color:var(--mut);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .sticky1{position:sticky;left:0;background:#fff}
+  .sticky1{position:sticky;left:0;background:var(--white)}
 </style>
 </head>
 <body data-page="texte" data-title="Analyse de texte" data-sub="Mesurer le style de tes textes (longueur, vocabulaire, grammaire, ponctuation), comparer des groupes, repérer les mots qui les distinguent.">
@@ -282,7 +282,7 @@
     note(''); choisies = [...document.querySelectorAll('#colonnes input:checked')].map(i => i.value);
     if (!choisies.length) { note('Choisis au moins une colonne de texte.'); return; }
     const l = cand.langues.find(x => x.id === langue());
-    if (!l.pret) { manqueOutil(l); return; }
+    if (!l.pret) { installerLangue(l); return; }
     active = choisies.includes(active) ? active : choisies[0];
     $('raison').textContent = 'Lecture en cours…';
     try { await lire(choisies); await analyser(); sauver(); }
@@ -328,19 +328,53 @@
   $('groupe').onchange = async () => { if (res) { try { await analyser(); sauver(); } catch (er) { note(er.message); } } };
 
   /* ------------------------------------------------------------ démarrage */
-  /* un outil manque : le bouton reste cliquable et dit quoi installer, avec un lien direct */
-  function manqueOutil(l) {
-    const spacy = l.manque === 'spacy';
-    $('note').innerHTML = `<div class="alert">Pour lire des textes en <b>${esc(l.nom.toLowerCase())}</b>, DST a besoin ${spacy ? 'de la bibliothèque <b>spaCy</b>' : `du modèle de langue <b>${esc(l.modele)}</b>`} (téléchargement unique, quelques dizaines de Mo). <a href="index.html#ordi:${esc(l.manque)}">Voir et installer ${spacy ? 'spaCy' : 'ce modèle'} dans Accueil › Mon ordinateur</a>.</div>`;
+  /* une langue manque : on installe le modèle (et spaCy si besoin) dès qu'on la choisit */
+  let installation = false;
+  const tailleLangue = l => (l.manque === 'spacy' ? 'environ 45 Mo' : 'environ 15 Mo');
+  async function installerLangue(l) {
+    if (installation) return;
+    installation = true; $('lancer').disabled = true;
+    const ids = l.manque === 'spacy' ? ['spacy', l.modele] : [l.modele];
+    const carte = (titre, corps, bouton) => { $('note').innerHTML = `<div class="tip"><b>${titre}</b><div class="small" style="margin-top:4px">${corps}</div>${bouton || ''}</div>`; };
+    carte(`Installation du modèle de langue (${esc(l.nom.toLowerCase())})…`, `DST télécharge ${l.manque === 'spacy' ? 'spaCy et ' : ''}le modèle de langue (${tailleLangue(l)}, une seule fois). Une connexion internet est nécessaire.`);
+    try { await post('/api/env/installer', { ids }); } catch (e) { installation = false; majLancer(); note(e.message); return; }
+    let fiche = null;
+    const suivre = async () => {
+      const [taches, env] = await Promise.all([api('/api/taches'), api('/api/env')]);
+      fiche = taches.find(t => t.etat === 'en cours') || fiche;
+      if (env.occupe) {
+        const p = fiche && fiche.progression;
+        carte(`Installation du modèle de langue (${esc(l.nom.toLowerCase())})…`, `${fiche ? esc(fiche.libelle) : 'Préparation'}${p && p.texte ? ' — ' + esc(p.texte) + (p.pct != null ? ' (' + p.pct + ' %)' : '') : ''}`,
+          fiche ? `<button class="btn sm" id="annulerInstall" style="margin-top:8px">Annuler</button>` : '');
+        if ($('annulerInstall')) $('annulerInstall').onclick = () => api('/api/taches/' + encodeURIComponent(fiche.id) + '/arreter', { method: 'POST' });
+        setTimeout(suivre, 1200); return;
+      }
+      cand.langues = (await api('/api/texte/candidats')).langues;
+      installation = false;
+      const pret = cand.langues.find(x => x.id === l.id);
+      if (pret && pret.pret) {
+        $('langue').innerHTML = boutonsLangue(l.id);
+        note(''); $('note').innerHTML = `<div class="tip">✓ Modèle de langue (${esc(l.nom.toLowerCase())}) installé. Tu peux le désinstaller plus tard dans Accueil › Mon ordinateur.</div>`;
+        majLangueNote();
+      } else {
+        const derniere = (await api('/api/taches')).find(t => t.libelle && /Installation/.test(t.libelle));
+        note(derniere && derniere.conseil ? derniere.conseil : `L'installation n'a pas abouti. Vérifie ta connexion internet puis réessaie (détails : Accueil › Activité).`);
+      }
+      majLancer();
+    };
+    suivre();
   }
+  const majLancer = () => { $('lancer').disabled = installation; };
+  const boutonsLangue = actif => cand.langues.map(l => `<button data-v="${l.id}" ${l.pret ? '' : 'title="Modèle de langue absent : il s\'installera tout seul si tu le choisis"'} class="${l.id === actif ? 'on' : ''}">${esc(l.nom)}${l.pret ? '' : ' ↓'}</button>`).join('');
+  const majLangueNote = () => { $('langueNote').innerHTML = cand.langues.every(l => !l.pret) ? 'Aucun modèle de langue n\'est encore installé : DST l\'installera (environ 15 à 45 Mo, une seule fois) dès que tu choisiras une langue.' : ''; };
   function dessinerLateral() {
     $('colonnes').innerHTML = cand.textes.map((c, i) => `<label class="colchoix" data-lc><input type="checkbox" value="${esc(c.nom)}" ${i === 0 ? 'checked' : ''}> <b>${esc(c.nom)}</b><small>${fr(c.n)} textes · ${fr(c.mots, 0)} mots en moyenne — « ${esc(c.exemple)} »</small></label>`).join('');
-    $('langue').innerHTML = cand.langues.map(l => `<button data-v="${l.id}" ${l.pret ? '' : 'title="Modèle de langue absent : clique pour savoir comment l\'installer"'} class="${l.id === 'fr' ? 'on' : ''}">${esc(l.nom)}</button>`).join('');
+    $('langue').innerHTML = boutonsLangue('fr');
     $('groupe').innerHTML = '<option value="">Aucune comparaison</option>' + cand.groupes.map(g => `<option value="${esc(g.nom)}">${esc(g.nom)} (${g.modalites} groupes)</option>`).join('');
     $('langue').onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       const l = cand.langues.find(x => x.id === b.dataset.v);
-      if (!l.pret) { manqueOutil(l); return; }
+      if (!l.pret) { document.querySelectorAll('#langue button').forEach(x => x.classList.toggle('on', x === b)); installerLangue(l); return; }
       note(''); document.querySelectorAll('#langue button').forEach(x => x.classList.toggle('on', x === b));
     };
     $('colonnes').onchange = e => e.target.closest('label').classList.toggle('on', e.target.checked);
@@ -360,9 +394,8 @@
       }
       lex = cand.listes;
       dessinerLateral();
-      const manque = cand.langues.every(l => !l.pret);
       if (cand.courtes.length) $('colonnes').insertAdjacentHTML('afterend', `<p class="small muted" style="margin:6px 0 0">${cand.courtes.length} colonne(s) de texte très court (moins de ${fr(cand.mots_min, 0)} mots en moyenne) ne sont pas proposées : ${cand.courtes.map(esc).join(', ')}.</p>`);
-      $('langueNote').innerHTML = manque ? 'Il manque <b>spaCy</b> et un modèle de langue : installe-les dans l\'<a href="index.html">Accueil</a>, onglet « Mon ordinateur » (téléchargement d\'environ 50 Mo, une seule fois).' : '';
+      majLangueNote();
       $('plein').hidden = false;
       $('resultat').innerHTML = `<div class="tip">Choisis la ou les colonnes de texte, la langue, et si tu veux une variable pour comparer des groupes (par exemple le profil de l'auteur). DST lit chaque texte avec <b>spaCy</b>, puis mesure sa longueur, son vocabulaire, sa grammaire, sa ponctuation et sa lisibilité. Tout reste sur ton ordinateur.</div>`;
       const m = window.DST.memo(CLE);

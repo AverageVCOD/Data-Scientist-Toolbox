@@ -6,12 +6,14 @@
 <title>Bivariée · DST</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-page="bivarie" data-title="Bivariée" data-sub="Choisis deux variables : DST sélectionne le test adapté à leur nature et à leur forme, l'explique et le montre sur un graphique.">
+<body data-page="bivarie" data-title="Bivariée" data-sub="Choisis deux variables : DST sélectionne le test adapté à leur nature et à leur forme, l'explique et le montre sur un graphique. L'onglet « Tests multiples » en compare beaucoup à la fois, en corrigeant le hasard.">
 <main>
   <div id="note"></div>
   <section id="vide" hidden><div class="card"><h2>Aucun jeu de données</h2><p class="muted">Commence par l'<a href="importer.html">Import</a>.</p></div></section>
 
   <section id="plein" hidden>
+    <div class="tabs" id="tabsBiv" style="margin-bottom:14px"><button data-p="deux" class="on">Deux variables</button><button data-p="multi" id="tabMulti">Tests multiples <span class="small muted">(beaucoup de paires)</span></button></div>
+    <div id="panDeux">
     <div class="split">
       <div class="card">
         <h2>Les deux variables</h2>
@@ -24,6 +26,19 @@
       </div>
       <div id="resultat"><div class="tip">Choisis deux variables différentes.</div></div>
     </div>
+  </div>
+    <div id="panMulti" hidden><div class="split">
+      <div class="card">
+        <h2 data-aide="tests-multiples">Quelles variables ?</h2>
+        <p class="muted small">DST teste chaque paire (le test adapté, comme dans Bivariée), puis corrige les p-values. Choisis de 3 à 12 variables.</p>
+        <div class="row" style="margin:8px 0"><button class="btn sm" id="mtTout">Tout cocher</button><button class="btn sm" id="mtRien">Tout décocher</button></div>
+        <div class="vlist" id="mtVars"></div>
+        <button class="btn primary" id="mtLancer" style="margin-top:14px;width:100%">Tester toutes les paires</button>
+        <p class="small muted" id="mtRaison" style="margin:8px 0 0"></p>
+      </div>
+      <div id="mtResultat"><div class="tip">Avec un seuil de 5 %, un test qui ne devrait rien trouver se trompe une fois sur 20. Sur 20 paires, on s'attend donc à voir en moyenne <b>une</b> fausse alerte. Les corrections de <b>Bonferroni</b> et de <b>Holm</b> durcissent le seuil pour en tenir compte.</div></div>
+    </div>
+  </div>
   </section>
 </main>
 <script src="layout.js"></script>
@@ -219,6 +234,79 @@
       lancer();
     } catch (e) { note(e.message); }
   })();
+})();
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const { api, post, esc, fr } = window.DST;
+  const noteMt = t => { $('note').innerHTML = t ? `<div class="alert">${esc(t)}</div>` : ''; };
+  let cand = null;
+  
+  const pv = p => p == null ? '—' : p < 0.001 ? '< 0,001' : fr(p, 3);
+  const choisies = () => [...document.querySelectorAll('#mtVars input:checked')].map(i => i.dataset.v);
+
+  function majBouton() {
+    const n = choisies().length;
+    $('mtLancer').disabled = n < 3 || n > 12;
+    $('mtRaison').textContent = n < 3 ? 'Coche au moins 3 variables.' : n > 12 ? 'Coche au plus 12 variables.' : `${n} variables : ${n * (n - 1) / 2} paires à tester.`;
+  }
+
+  function resultat(r) {
+    const oui = b => b ? '<span class="pill ok">significatif</span>' : '<span class="muted small">non</span>';
+    const s = r.synthese;
+    $('mtResultat').innerHTML = `<div id="mtExploitMult" style="margin-bottom:10px"></div><div class="card">
+      <h3>${r.m} paires testées</h3>
+      <div class="kvs">
+        <div class="kv"><span>Significatives sans correction</span><b>${s.brut}</b></div>
+        <div class="kv"><span>Après Holm</span><b>${s.holm}</b></div>
+        <div class="kv"><span>Après Bonferroni</span><b>${s.bonferroni}</b></div></div>
+      <p class="small" style="margin-bottom:0">Avec ${r.m} tests au seuil de ${fr(r.alpha * 100, 0)} %, on s'attend à environ <b>${fr(r.hasard, 1)}</b> fausse(s) alerte(s) même si aucune variable n'est liée. ${s.brut > s.holm ? `Ici, <b>${s.brut - s.holm}</b> résultat(s) ne survivent pas à la correction : ils pouvaient venir du hasard.` : 'Ici, tous les résultats significatifs résistent à la correction.'}</p></div>
+      <div class="card" style="margin-top:16px"><h3>Détail par paire</h3>
+      <div class="scroll"><table class="tbl"><tr><th>Paire</th><th>Test</th><th>p-value brute</th><th>Bonferroni</th><th>Holm</th><th>Conclusion</th></tr>
+      ${r.paires.map(x => `<tr><td><b>${esc(x.a)}</b> × <b>${esc(x.b)}</b></td><td>${esc(x.test)}</td><td>${pv(x.p)}</td><td>${pv(x.p_bonferroni)}</td><td>${pv(x.p_holm)}</td>
+        <td>${x.holm ? oui(true) : x.brut ? '<span class="pill warn">significatif seulement sans correction</span>' : '<span class="muted small">non</span>'}</td></tr>`).join('')}</table></div>
+      ${r.ecartees.length ? `<details style="margin-top:10px"><summary class="small">${r.ecartees.length} paire(s) non testée(s)</summary><ul class="small">${r.ecartees.map(e => `<li><b>${esc(e.a)}</b> × <b>${esc(e.b)}</b> : ${esc(e.raison)}</li>`).join('')}</ul></details>` : ''}</div>
+      <details class="card" style="margin-top:16px"><summary><b>Comment ça marche ?</b></summary>
+        <p class="small"><b>Bonferroni</b> : chaque p-value est multipliée par le nombre de tests (${r.m}), puis plafonnée à 1. C'est équivalent à exiger p &lt; ${fr(r.seuil_bonferroni, 4)} au lieu de ${fr(r.alpha, 2)}. Simple et prudent, mais parfois trop sévère : il peut laisser passer de vrais effets.</p>
+        <p class="small"><b>Holm</b> : on trie les p-values de la plus petite à la plus grande. La plus petite est multipliée par ${r.m}, la suivante par ${r.m - 1}, et ainsi de suite (la suite ne peut jamais redescendre). Holm est toujours au moins aussi puissant que Bonferroni, avec la même garantie : la probabilité d'au moins une fausse alerte reste sous ${fr(r.alpha * 100, 0)} %.</p>
+        <p class="small muted" style="margin-bottom:0">Un résultat qui résiste à la correction n'est pas « prouvé » : il est seulement difficile à expliquer par le hasard. Un résultat qui ne résiste pas n'est pas « faux » : on ne peut simplement pas écarter le hasard.</p></details>`;
+    window.DST.exploitation.bouton($('mtExploitMult'), { type: 'multiples', params: { variables: r.variables || choisies() } });
+  }
+
+  $('mtTout').onclick = () => { document.querySelectorAll('#mtVars input:not(:disabled)').forEach((i, k) => { i.checked = k < 12; }); majBouton(); };
+  $('mtRien').onclick = () => { document.querySelectorAll('#mtVars input').forEach(i => { i.checked = false; }); majBouton(); };
+  $('mtVars').onchange = majBouton;
+  $('mtLancer').onclick = async () => {
+    noteMt(''); $('mtLancer').disabled = true; $('mtRaison').textContent = 'Calcul en cours…';
+    try { resultat(await post('/api/multiples', { variables: choisies() })); } catch (e) { noteMt(e.message); }
+    majBouton();
+  };
+
+  let pret = false;
+  window.initMultiples = async () => {
+    if (pret) return; pret = true;
+    try {
+      const cand = await api('/api/bivarie/candidats');
+      $('mtVars').innerHTML = cand.variables.map(v => `<label class="item ${v.ok ? '' : 'off'}" style="cursor:${v.ok ? 'pointer' : 'not-allowed'}"><input type="checkbox" data-v="${esc(v.nom)}" ${v.ok ? '' : 'disabled'}><b>${esc(v.nom)}</b><small>${v.ok ? esc(v.type) : esc(v.raison)}</small></label>`).join('');
+      majBouton();
+    } catch (e) { noteMt(e.message); }
+  };
+
+  const onglet = p => {
+    document.querySelectorAll('#tabsBiv button').forEach(x => x.classList.toggle('on', x.dataset.p === p));
+    document.getElementById('panDeux').hidden = p !== 'deux';
+    document.getElementById('panMulti').hidden = p !== 'multi';
+    if (p === 'multi') window.initMultiples();
+    try { sessionStorage.setItem('bivarie.onglet', p); } catch (e) { /* facultatif */ }
+  };
+  document.getElementById('tabsBiv').onclick = e => { const t = e.target.closest('[data-p]'); if (t && !t.disabled) onglet(t.dataset.p); };
+  window.DST.sante.then(s => {
+    const q = ((s || {}).indisponibles || []).find(x => x.id === 'multiples');
+    const t = document.getElementById('tabMulti');
+    if (q) { t.disabled = true; t.title = q.texte; }
+    else { let p = 'deux'; try { p = location.hash === '#multiples' ? 'multi' : sessionStorage.getItem('bivarie.onglet') || 'deux'; } catch (e) { /* facultatif */ } onglet(p); }
+  });
 })();
 </script>
 </body>

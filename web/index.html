@@ -35,6 +35,7 @@
       <div id="tools"></div>
       <div id="pipbox" class="tool" style="margin-top:8px"></div>
     </div>
+    <div class="card" id="majCarte"><h2 data-aide="git">Mettre à jour DST</h2><div id="majbox"></div></div>
     <div class="card adv"><h2>Détails techniques</h2><div id="tech"></div></div>
   </section>
 
@@ -49,7 +50,7 @@
   const $ = id => document.getElementById(id);
   const { api, post, esc, fr } = window.DST;
   const nomItem = i => i.sous && !i.href ? i.nom + ' (' + i.sous.length + ')' : i.nom;
-  const idsDe = i => [i.id, ...(i.sous || []).map(x => x.id)].filter(Boolean);
+  const idsDe = i => [i.id, ...(i.plus || []), ...(i.sous || []).map(x => x.id)].filter(Boolean);
   const blocs = b => {
     const pts = b && b.points ? b.points : [], indis = b && b.indisponibles ? b.indisponibles : [];
     const vide = !b || b.vide;
@@ -68,7 +69,7 @@
         const apres = '';
         const raisons = siens.filter(p => idsDe(i).includes(p.id)).map(p => p.texte);
         const off = horsJeu(i) ? (indis.find(x => x.id === idsDe(i)[0]) || {}).texte : '';
-        return `${entete}${apres}<span class="chip ${raisons.length ? 'warn' : ''} ${off ? 'off' : ''}" ${raisons.length || off ? `title="${esc(off || raisons.join(' '))}"` : ''}>${esc(nomItem(i))}${i.v ? ` <i class="tag">${esc(i.v)}</i>` : ''}</span>`;
+        return `${entete}${apres}<span class="chip ${raisons.length ? 'warn' : ''} ${off ? 'off' : ''}" ${raisons.length || off ? `title="${esc(off || raisons.join(' '))}"` : ''}>${esc(nomItem(i))}${i.v && !i.href && !(i.sous || []).some(s => s.href) ? ` <i class="tag">${esc(i.v)}</i>` : ''}</span>`;
       }).join('');
       return `<div class="card bloc ${etat}"><h2>${esc(bl.nom)}</h2><p class="muted small">${esc(bl.desc)}</p>
         <div class="chips">${chips}</div>${bilan}</div>`;
@@ -98,7 +99,7 @@
         <span class="sp"></span><button class="btn primary" id="installAll">Installer l'essentiel</button></div>`;
       $('installAll').onclick = () => installer();
     } else {
-      const absents = env.outils.filter(o => !o.requis && o.actif && !o.installe);
+      const absents = env.outils.filter(o => !o.requis && o.actif && !o.installe && !o.langue);
       const facultatifs = absents.length ? `<div class="muted" style="margin-top:4px">Certaines bibliothèques facultatives (nécessaires à certains modèles ou pages : ${absents.slice(0, 4).map(o => esc(o.nom)).join(', ')}${absents.length > 4 ? '…' : ''}) ne sont pas encore installées. <a href="#" id="voirFacultatifs">Voir lesquelles</a></div>` : '';
       $('ready').innerHTML = `<div class="row"><div><h2>Tout est prêt</h2>
         <div class="muted">Les outils dont DST a besoin sont installés sur ton ordinateur.</div>${facultatifs}</div><span class="sp"></span>${pill('ok', 'Prêt')}</div>`;
@@ -121,7 +122,8 @@
 
   function drawTools() {
     const run = enCours() || env.occupe;
-    $('tools').innerHTML = env.outils.map(o => {
+    /* un modèle de langue n'apparaît que s'il est installé : DST l'installe tout seul quand on choisit sa langue */
+    $('tools').innerHTML = env.outils.filter(o => !o.langue || o.installe).map(o => {
       const etat = o.etat === 'ok' ? pill('ok', 'Installé' + (o.version ? ' · ' + o.version : ''))
         : o.etat === 'incomplet' ? pill('bad', 'Installation incomplète')
         : pill(o.requis ? 'warn' : '', o.requis ? 'Manquant' : 'Facultatif');
@@ -131,6 +133,7 @@
         <details style="width:100%"><summary class="small" style="cursor:pointer;color:var(--orange-dark);font-weight:650">Utile pour…</summary>
           <ul class="small muted" style="margin:6px 0 0;padding-left:18px">${o.utile.map(u => `<li>${esc(u)}</li>`).join('')}</ul>
           <p class="small" style="margin:6px 0 0"><b>Sans lui :</b> ${esc(o.sans)}</p>
+          ${o.langue ? '<p class="small muted" style="margin:4px 0 0">Installé automatiquement quand tu choisis cette langue dans Analyse de texte ; tu peux le désinstaller ici pour libérer la place.</p>' : ''}
           <p class="small muted adv" style="margin:4px 0 0">Paquet pip : ${esc(o.pip)} · ${o.requis ? 'nécessaire aujourd\'hui' : 'facultatif'}</p></details></div>`;
     }).join('');
     $('pipbox').innerHTML = `<div style="flex:1;min-width:180px"><b>pip</b><div class="muted small">Le gestionnaire qui installe les outils ci-dessus. Un pip ancien peut provoquer des échecs d'installation.</div></div>${pill('ok', env.pip ? 'Version ' + env.pip : 'Inconnue')}<button class="btn sm" id="pipMaj" ${run ? 'disabled' : ''}>Mettre à jour pip</button>`;
@@ -154,6 +157,39 @@
         <p style="margin-top:12px"><button class="btn" id="rInstall" ${run || env.occupe ? 'disabled' : ''}>Installer R</button></p>`;
       $('rInstall').onclick = installerR;
     }
+  }
+
+  function drawMaj() {
+    const m = env.maj, run = enCours() || env.occupe, dis = run ? 'disabled' : '';
+    const lien = `<a href="${esc(m.lien)}" target="_blank" rel="noopener">DST sur GitHub</a>`;
+    let corps;
+    if (m.depot) {
+      corps = `<div class="kv"><span>Version installée</span><span>${esc(m.version || '—')}</span></div>
+        <p class="muted small">Les mises à jour sont publiées sur ${lien} ; chaque modification y est datée dans le fichier <code>DECISIONS.md</code>. Tes projets (dossier <code>espace</code>) ne sont jamais touchés.</p>
+        <div class="row"><button class="btn" id="majVerif" ${dis}>Vérifier les mises à jour</button><button class="btn primary" id="majGo" ${dis}>Mettre à jour</button>
+          <button class="btn" id="majRedem" title="Relance DST pour prendre en compte une mise à jour">Redémarrer DST</button><span class="small muted" id="majMsg"></span></div>`;
+    } else if (m.git) {
+      corps = `<p class="muted small">Ce dossier vient d'un téléchargement (ZIP). Pour pouvoir le mettre à jour en un clic, DST peut le relier à ${lien} : ses fichiers sont alors remplacés par la dernière version, <b>tes projets (dossier <code>espace</code>) restent intacts</b>.</p>
+        <div class="row"><button class="btn primary" id="majGo" ${dis}>Activer la mise à jour en un clic</button><button class="btn" id="majRedem">Redémarrer DST</button></div>`;
+    } else {
+      corps = `<p class="muted small">Pour mettre à jour DST à la main, télécharge la dernière version sur ${lien} (bouton vert « Code », puis « Download ZIP »), dézippe-la, puis recopie ton dossier <code>espace</code> (tes projets) dans le nouveau dossier.</p>
+        <p class="muted small">Pour mettre à jour en un clic, DST a besoin de <b>git</b> (environ 60 Mo). Tu pourras le désinstaller ici quand tu veux.</p>
+        <div class="row"><a class="btn" href="${esc(m.zip)}" target="_blank" rel="noopener">Télécharger le ZIP</a>
+          ${m.winget ? `<button class="btn primary" id="gitInstall" ${dis}>Installer git</button>` : '<a class="btn" href="https://git-scm.com/download/win" target="_blank" rel="noopener">Télécharger git</a>'}</div>`;
+    }
+    if (m.git && m.winget) corps += `<p style="margin:12px 0 0"><button class="btn sm" id="gitUninstall" ${dis}>Désinstaller git</button> <span class="small muted">git sert uniquement à mettre DST à jour.</span></p>`;
+    $('majbox').innerHTML = corps;
+    const sur = (id, f) => { if ($(id)) $(id).onclick = f; };
+    sur('majVerif', async () => { $('majMsg').textContent = 'Vérification…'; try { $('majMsg').textContent = (await post('/api/maj/verifier', {})).texte; } catch (e) { $('majMsg').textContent = e.message; } });
+    sur('majGo', () => lancer('/api/maj/appliquer'));
+    sur('gitInstall', () => lancer('/api/maj/installer-git'));
+    sur('gitUninstall', () => { if (confirm('Désinstaller git de cet ordinateur ?')) lancer('/api/maj/desinstaller-git'); });
+    sur('majRedem', async () => {
+      try { await post('/api/redemarrer', {}); } catch (e) { note(e.message); return; }
+      $('majbox').innerHTML = '<p class="muted">DST redémarre… cette page se rechargera toute seule.</p>';
+      const attendre = async () => { try { await api('/api/env'); location.reload(); } catch (e) { setTimeout(attendre, 1500); } };
+      setTimeout(attendre, 3000);
+    });
   }
 
   function drawTech() {
@@ -210,7 +246,7 @@
     if (el) { el.style.boxShadow = '0 0 0 3px var(--orange)'; el.style.borderRadius = '12px'; }
     if (!defile) { document.querySelector('#tabs [data-t="ordi"]').click(); defile = true; if (el) el.scrollIntoView({ block: 'center' }); }
   };
-  const drawAll = () => { if (!env) return; drawReady(); drawMachine(); drawTools(); drawR(); drawTech(); drawJobs(); allerAOutil(); };
+  const drawAll = () => { if (!env) return; drawReady(); drawMachine(); drawTools(); drawR(); drawMaj(); drawTech(); drawJobs(); allerAOutil(); };
 
   /* ---------------- données du serveur */
   async function loadEnv() {
@@ -271,7 +307,9 @@
     }).join('');
     $('listeProjets').innerHTML = lignes
       + `<div class="proj"><input class="in" id="nomNouveau" aria-label="Nom du nouveau projet" placeholder="Nom du nouveau projet" maxlength="60" style="max-width:260px"><button class="btn sm primary" id="creer">+ Nouveau projet</button><button class="btn sm" id="importerZip" title="Ouvre un projet exporté par DST (fichier .zip)">Importer un projet (.zip)</button><input type="file" id="fichierZip" accept=".zip" hidden></div>`
-      + (projets.some(p => p.actif && !p.fichier) ? `<div class="tip" style="margin-top:10px">Pas de fichier sous la main ? <button class="btn sm primary" id="exemple">Essayer avec le jeu dinosaures</button> <button class="btn sm" id="exempleAvis">ou avec des textes (avis de lecteurs)</button> Un jeu fictif de 2 409 lignes et 45 colonnes, fait pour essayer toutes les pages de DST (il contient des erreurs à corriger exprès : un bouton « Astuce » les explique).</div>` : '')
+      + (projets.some(p => p.actif && !p.fichier) ? `<div class="tip" style="margin-top:10px">Pas de fichier sous la main ? Deux jeux fictifs, chacun ouvert dans un projet à part :
+      <div style="margin-top:8px"><button class="btn sm primary" id="exemple">Dinosaures</button> 2 409 lignes, 45 colonnes. Fait pour essayer toutes les pages de DST ; il contient des erreurs à corriger exprès (le bouton « Astuce » du projet les explique).</div>
+      <div style="margin-top:8px"><button class="btn sm" id="exempleAvis">Avis de lecteurs</button> 360 avis de livres écrits par des lycéens ou des critiques (colonnes : genre, profil, note, avis). Fait pour l'analyse de texte : comparer le style des deux profils.</div></div>` : '')
       + '<p class="muted small" style="margin:8px 0 0">Un projet regroupe un jeu de données et tout ce que tu en fais (corrections, modèles, résultats). Passer d\'un projet à l\'autre retrouve chacun dans l\'état où tu l\'as laissé.</p>';
     const champ = $('nomEdit'); if (champ) { champ.focus(); champ.select(); }
     $('creer').onclick = () => agir('nouveau', { nom: $('nomNouveau').value }, 'importer.html');

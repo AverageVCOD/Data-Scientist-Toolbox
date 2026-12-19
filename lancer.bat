@@ -30,7 +30,15 @@ echo  DST demarre. Il s'ouvre dans ton navigateur dans quelques secondes.
 echo  Pour quitter : bouton "Quitter DST" dans l'application, ou ferme cette fenetre.
 echo.
 start "" cmd /c "timeout /t 3 /nobreak >nul & start http://127.0.0.1:8000"
+set "DST_LANCEUR=1"
+:serveur
 ".venv\Scripts\python.exe" -m uvicorn server:app --app-dir moteur --host 127.0.0.1 --port 8000
+rem Code 42 = redemarrage demande depuis l'application (apres une mise a jour)
+if errorlevel 42 (
+  echo  Redemarrage de DST...
+  ".venv\Scripts\python.exe" -m pip install -q -r requirements.txt
+  goto serveur
+)
 if errorlevel 1 goto erreur
 goto fin
 

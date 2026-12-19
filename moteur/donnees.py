@@ -351,6 +351,13 @@ def _appliquer(df, types, e, pd):
         df[nom] = lus.map(texte_vers_nombre).astype(float)
         types[nom] = "numérique"
         return df
+    if op == "echelle":
+        df[nom] = df[nom].astype(float) * e["a"] + e["b"]
+        return df
+    if op in ("centrer", "standardiser"):
+        x = df[nom].astype(float)
+        df[nom] = x - x.mean() if op == "centrer" else (x - x.mean()) / x.std()
+        return df
     if op == "retirer_na":
         return df[df[nom].notna()]
     if op == "valider":
@@ -525,6 +532,21 @@ def ajouter_operation(corps):
             raise ErreurImport("Cette ligne n'existe plus ou n'a pas de valeur dans cette colonne.")
         etape.update(ligne=ligne, ancienne=float(df.loc[ligne, nom]),
                      valeur=_lire_valeur(corps.get("valeur"), True, nom))
+    elif op in ("echelle", "centrer", "standardiser"):
+        if types[nom] != "numérique":
+            raise ErreurImport("Seules les variables quantitatives peuvent changer d'échelle.")
+        x = df[nom].astype(float).dropna()
+        if op == "echelle":
+            a = _lire_valeur(corps.get("a"), True, nom)
+            b = _lire_valeur(corps.get("b", 0), True, nom)
+            if not (a == a and b == b and abs(a) != float("inf") and abs(b) != float("inf")):
+                raise ErreurImport("Écris des nombres ordinaires.")
+            if a == 0:
+                raise ErreurImport("Multiplier par 0 effacerait toutes les valeurs.")
+            etape.update(a=a, b=b)
+        elif len(x) < 2 or (op == "standardiser" and x.std() == 0):
+            raise ErreurImport("Cette variable est constante (ou presque vide) : on ne peut pas "
+                               "la centrer-réduire.")
     elif op == "nombre":
         part, unite = unite_dominante(df[nom]) if types[nom] in ("catégorielle", "texte") \
             else (0.0, "")
@@ -699,7 +721,9 @@ def lignes_atypiques(nom, limite=100):
                        for i, v in hors.head(limite).items()]}
 
 
-PHRASES_OPERATIONS = {"nombre": "converti en nombre", "remplacer": "valeurs remplacées",
+PHRASES_OPERATIONS = {"nombre": "converti en nombre", "echelle": "valeurs converties (échelle)",
+                      "centrer": "valeurs centrées", "standardiser": "valeurs centrées-réduites",
+                      "remplacer": "valeurs remplacées",
                       "combler": "valeurs manquantes remplacées",
                       "retirer_na": "lignes sans valeur retirées",
                       "retirer_atypiques": "lignes atypiques retirées",
@@ -806,6 +830,10 @@ def diagnostic():
                      "dec": decimales_colonnes().get(nom, 1),
                      "na_pct": round(100 * na / len(df), 1) if len(df) else 0.0,
                      "uniques": int(df[nom].nunique()), "liens": liens.get(nom, [])})
+        if types[nom] == "numérique" and df[nom].notna().any():
+            x = df[nom].astype(float)
+            cols[-1].update(moy=float(x.mean()), min=float(x.min()), max=float(x.max()),
+                            ecart=float(x.std()) if x.notna().sum() > 1 else 0.0)
     convertibles = []
     for nom in df.columns:
         if types[nom] in ("catégorielle", "texte"):

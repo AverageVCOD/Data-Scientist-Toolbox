@@ -50,7 +50,7 @@ Bibliothèque de modèles (cible, variables, réglages) ; mode simple (DST règl
 - Régression : plusieurs modèles nommés par méthode et régression dans les architectures, avec l'empilement mixte (à valider).
 
 ## 4. Après la V1 (CONTEXTE §4)
-V2 : transformations de colonnes (ex. km → m ×1000, formules).
+Transformations de colonnes : conversions d'unités, centrer et centrer-réduire **livrés le 19/12** (onglet Échelle et unités) ; formules libres entre colonnes et nouvelles colonnes : plus tard (V2).
 V1.5 premières fonctions de nettoyage (V2 selon ton souvenir, Q2) · V2 ajout manuel de lignes, visualisation · V2 ou V3 export Python · V3 génération de données (LLM facultatif).
 
 ## 5. Risques connus
@@ -82,3 +82,10 @@ V1.5 premières fonctions de nettoyage (V2 selon ton souvenir, Q2) · V2 ajout m
 ## Soir du 17/12
 - Fait : analyse de texte (page, 72 mesures, comparaison de groupes, mots, lecture en couleurs, listes de mots, export R).
 - À faire : régression et clustering calqués sur la classification (avec historique) ; pistes pour le texte : sentiment (nécessite un lexique), plusieurs colonnes concaténées, ajouter les mesures comme colonnes du jeu de données pour les utiliser dans les modèles, autres langues.
+
+## 6. Retours des premiers testeurs (19/12)
+- **Linux** : DST est pour Windows seulement. Un portage (lanceur, installation des outils) est à garder en tête, pas pour maintenant.
+- **Trop d'informations pour la L1** : le mode simple cache déjà les réglages techniques ; à étudier : moins de texte d'aide visible par défaut, parcours guidé, pages avancées repliées.
+- **PC personnels sans Python** : `lancer.bat` propose de l'installer par `winget` ; à tester sur de vrais PC, et à rendre plus simple si `winget` manque (installeur autonome ?).
+- **Licence** : MIT (code) et CC BY 4.0 (cours, lexique, guide) proposées ; en attente de la réponse du propriétaire, et de l'accord de l'artiste pour l'identité visuelle.
+- **Clustering** sur le modèle de la classification (liste de modèles, historique) : à faire.

@@ -4,6 +4,15 @@
   const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
+  /* thème : « clair », « sombre » ou « auto » (celui de l'ordinateur) */
+  const sombreAuto = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+  const appliqueTheme = () => {
+    const t = get('dst.theme', 'clair');
+    document.documentElement.dataset.theme = t === 'sombre' || (t === 'auto' && sombreAuto()) ? 'dark' : 'light';
+  };
+  appliqueTheme();
+  window.addEventListener('storage', appliqueTheme);
+
   const simple = get('dst.simple', '1') !== '0';
   document.body.classList.toggle('simple', simple);
   const icone = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#282828"/>'
@@ -21,8 +30,7 @@
       { nom: 'Génération', v: 'V3' }] },
     { id: 'analyse', nom: 'Analyse', desc: 'Comprendre les données, les modéliser, les comparer.', items: [
       { id: 'univarie', nom: 'Univariée', href: 'univarie.html', rubrique: 'Analyse descriptive' },
-      { id: 'bivarie', nom: 'Bivariée', href: 'bivarie.html', rubrique: 'Analyse descriptive', sous: [
-        { id: 'multiples', nom: 'Tests multiples', href: 'multiples.html' }] },
+      { id: 'bivarie', nom: 'Bivariée', href: 'bivarie.html', rubrique: 'Analyse descriptive', plus: ['multiples'] },
       { nom: 'Multivariée', v: 'V1', rubrique: 'Analyse descriptive', sous: [
         { id: 'acp', nom: 'ACP', href: 'multivarie.html?m=acp' },
         { id: 'afcm', nom: 'AFCM', href: 'multivarie.html?m=afcm' },
@@ -55,7 +63,7 @@
   const key = document.body.dataset.page;
   const tag = v => `<i class="tag" title="${/^V\d/.test(v) ? 'Version prévue' : 'En attente de validation de l\'utilisateur'}">${v}</i>`;
   const off = (nom, v, cls) => `<div class="it off ${cls || ''}" title="Pas encore disponible"><span>${nom}</span>${v ? tag(v) : ''}</div>`;
-  const lien = (it, cls) => `<a class="it ${cls || ''} ${it.id === key ? 'on' : ''}" data-id="${it.id}" href="${it.href}"><span>${it.nom}</span>${it.fin ? '<i class="tag" title="Assemble les modèles déjà créés">étape finale</i>' : ''}</a>`;
+  const lien = (it, cls) => `<a class="it ${cls || ''} ${it.id === key ? 'on' : ''}" data-id="${it.id}" href="${it.href}"><span>${it.nom}</span></a>`;
   const entree = it => {
     if (it.href) return lien(it, it.fin ? 'fin' : '') + (it.sous || []).map(s => lien(s, 's2')).join('');
     if (!it.sous) return off(it.nom, it.v);
@@ -78,6 +86,7 @@
         <div class="muted" style="font-size:12px;margin-bottom:8px">Tout reste sur ton ordinateur.</div>
         <button class="btn sm" id="quitBtn">Quitter DST</button>
         <a class="small muted" href="contributeurs.html" style="display:block;margin-top:10px">Contributeurs</a>
+        <a class="small muted" href="https://github.com/AverageVCOD/Data-Scientist-Toolbox" target="_blank" rel="noopener" style="display:block;margin-top:4px">DST sur GitHub</a>
       </div>
     </aside>`);
 
@@ -96,6 +105,7 @@
       <div><h1>${document.body.dataset.title}</h1><p>${document.body.dataset.sub}</p></div>
       <div class="top-r">
         <button type="button" class="btn sm menuBtn" id="menuBtn" aria-label="Ouvrir le menu">☰ Menu</button>
+        <button type="button" class="theme" id="themeBtn" aria-label="Passer en mode nuit" title="Mode nuit / mode clair">☾</button>
         <label class="switch"><input type="checkbox" id="simpleSw" ${simple ? 'checked' : ''}><span></span>Mode simple</label>
       </div>
     </header>`);
@@ -107,6 +117,15 @@
     if (side.classList.contains('ouvert') && !side.contains(e.target) && e.target.id !== 'menuBtn') side.classList.remove('ouvert');
   });
 
+  const majBoutonTheme = () => {
+    const nuit = document.documentElement.dataset.theme === 'dark', b = document.getElementById('themeBtn');
+    b.textContent = nuit ? '☀' : '☾'; b.setAttribute('aria-label', nuit ? 'Passer en mode clair' : 'Passer en mode nuit');
+  };
+  majBoutonTheme();
+  document.getElementById('themeBtn').onclick = () => {
+    set('dst.theme', document.documentElement.dataset.theme === 'dark' ? 'clair' : 'sombre');
+    appliqueTheme(); majBoutonTheme();
+  };
   document.getElementById('simpleSw').onchange = e => {
     document.body.classList.toggle('simple', e.target.checked);
     set('dst.simple', e.target.checked ? '1' : '0');

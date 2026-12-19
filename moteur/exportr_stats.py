@@ -131,8 +131,7 @@ def univarie_variable(variable, elements=None, centiles=None):
     elif genre == "quali":
         ordre = ordres.get(variable)
         if ordre:
-            code[0] = (f"x <- factor({col(variable)}, levels = seq_along({rv(ordre)}), "
-                       f"labels = {rv(ordre)})   # ordinale : rangs → modalités")
+            code[0] = f"x <- ordinale({rs(variable)})   # ordinale : rangs → modalités"
         eff = "table(x)" if ordre else "sort(table(x), decreasing = TRUE)"
         code += ["", f"eff <- {eff}"]
         if "effectifs" in choix:

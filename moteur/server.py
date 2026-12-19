@@ -34,6 +34,7 @@ import clustering
 import donnees
 import exploitation
 import fuites
+import miseajour
 import graphiques
 import modeles
 import exemples
@@ -56,10 +57,11 @@ ESPACE = ROOT / "espace"
 TACHES = ESPACE / "taches"
 WIN = sys.platform == "win32"
 
-def _outil(module, pip, nom, role, requis, utile, sans, spec=None, actif=True):
-    """`pip` : nom du paquet installé ; `spec` : ce qu'on donne à pip pour l'installer."""
+def _outil(module, pip, nom, role, requis, utile, sans, spec=None, actif=True, langue=None):
+    """`pip` : nom du paquet installé ; `spec` : ce qu'on donne à pip pour l'installer ;
+    `langue` : un modèle de langue, installé à la demande quand on choisit sa langue."""
     return {"id": module, "pip": pip, "nom": nom, "role": role, "requis": requis,
-            "utile": utile, "sans": sans, "spec": spec or pip, "actif": actif}
+            "utile": utile, "sans": sans, "spec": spec or pip, "actif": actif, "langue": langue}
 
 
 # id = module importé ; requis = nécessaire à ce que DST sait faire aujourd'hui
@@ -101,13 +103,13 @@ OUTILS = [
            ["L'analyse de texte en français"],
            "Les textes en français ne peuvent pas être analysés.",
            "https://github.com/explosion/spacy-models/releases/download/"
-           "fr_core_news_sm-3.8.0/fr_core_news_sm-3.8.0-py3-none-any.whl"),
+           "fr_core_news_sm-3.8.0/fr_core_news_sm-3.8.0-py3-none-any.whl", langue="fr"),
     _outil("en_core_web_sm", "en-core-web-sm", "Modèle de langue anglais",
            "Ce que spaCy sait de l'anglais (environ 13 Mo)", False,
            ["L'analyse de texte en anglais"],
            "Les textes en anglais ne peuvent pas être analysés.",
            "https://github.com/explosion/spacy-models/releases/download/"
-           "en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"),
+           "en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl", langue="en"),
     _outil("matplotlib", "matplotlib", "Matplotlib", "Graphiques du code Python exporté", False,
            ["Pas encore utilisé : prévu pour les graphiques du code exporté (V2)"],
            "Rien ne change aujourd'hui.", actif=False),
@@ -225,6 +227,7 @@ def api_env():
         "pip": _version("pip"),
         "serveur": [{"nom": n, "pip": p, "version": _version(p)} for n, p in SERVEUR],
         "r": _r(),
+        "maj": miseajour.etat(),
         "dossier": str(ESPACE),
     }
 
@@ -518,6 +521,68 @@ def api_desinstaller_r():
     _cache_r["t"] = 0
     return lancer("Désinstallation de R", ["winget", "uninstall", "-e", "--id", WINGET_R,
                                             "--accept-source-agreements"])
+
+
+# ------------------------------------------------------------- mise à jour de DST
+@app.get("/api/maj")
+def api_maj():
+    return miseajour.etat()
+
+
+@app.post("/api/maj/verifier")
+async def api_maj_verifier():
+    return await run_in_threadpool(miseajour.verifier)
+
+
+@app.post("/api/maj/appliquer")
+def api_maj_appliquer():
+    """Récupère la dernière version (git pull) ; si le dossier vient d'un ZIP, le relie d'abord."""
+    e = miseajour.etat(force=True)
+    if not e["git"]:
+        raise HTTPException(400, "git n'est pas installé : installe-le d'abord, ou télécharge "
+                                 "le ZIP sur GitHub.")
+    miseajour.oublier()
+    if e["depot"]:
+        return _demarrer("Mise à jour de", [("DST", miseajour.commande_maj())])
+    return _demarrer("Mise à jour de", miseajour.commandes_relier())
+
+
+@app.post("/api/maj/installer-git")
+def api_installer_git():
+    """Installe git via winget (Windows 10/11)."""
+    if shutil.which("git"):
+        raise HTTPException(400, "git est déjà installé.")
+    if not (WIN and shutil.which("winget")):
+        raise HTTPException(400, "L'installation automatique de git n'est pas disponible ici : "
+                                 "télécharge-le sur https://git-scm.com/download/win")
+    if _occupe():
+        raise HTTPException(409, "Une opération est déjà en cours : attends la fin.")
+    miseajour.oublier()
+    return lancer("Installation de git", ["winget", "install", "-e", "--id", miseajour.WINGET_GIT,
+                                          "--accept-package-agreements",
+                                          "--accept-source-agreements"])
+
+
+@app.post("/api/maj/desinstaller-git")
+def api_desinstaller_git():
+    """Désinstalle git via winget (Windows 10/11)."""
+    if not (WIN and shutil.which("winget")):
+        raise HTTPException(400, "Désinstalle git depuis les paramètres de ton système.")
+    if _occupe():
+        raise HTTPException(409, "Une opération est déjà en cours : attends la fin.")
+    miseajour.oublier()
+    return lancer("Désinstallation de git", ["winget", "uninstall", "-e", "--id",
+                                             miseajour.WINGET_GIT, "--accept-source-agreements"])
+
+
+@app.post("/api/redemarrer")
+def api_redemarrer():
+    """Ferme DST avec un code que lancer.bat reconnaît pour le relancer aussitôt."""
+    if not os.environ.get("DST_LANCEUR"):
+        raise HTTPException(400, "DST n'a pas été lancé par lancer.bat : ferme cette fenêtre "
+                                 "puis double-clique de nouveau sur lancer.bat.")
+    threading.Timer(0.5, lambda: os._exit(miseajour.CODE_REDEMARRAGE)).start()
+    return {"ok": True}
 
 
 @app.post("/api/quitter")
@@ -1160,7 +1225,13 @@ def api_exploitation_reglages(corps: dict = Body(default={})):
 
 @app.delete("/api/exploitation")
 def api_exploitation_vider():
-    exploitation.vider()
+    exploitation.retirer_tout()
+    return exploitation.etat()
+
+
+@app.post("/api/exploitation/verrou")
+def api_exploitation_verrou(corps: dict = Body(default={})):
+    _exploit(exploitation.verrouiller, corps.get("id"), corps.get("verrou"))
     return exploitation.etat()
 
 

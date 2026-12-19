@@ -232,6 +232,16 @@ def _operation(e, ids):
                 "df <- df[!duplicated(df[, utiles, drop = FALSE]), ]").replace(", )", ")")
     if op == "supprimer":
         return f"{col(nom)} <- NULL   # colonne supprimée"
+    if op == "echelle":
+        a, b = e["a"], e["b"]
+        suite = f" + ({b:g})" if b else ""
+        return (f"{col(nom)} <- {col(nom)} * ({a:g}){suite}"
+                f"   # changement d'échelle : x × {a:g}" + (f" + {b:g}" if b else ""))
+    if op == "centrer":
+        return f"{col(nom)} <- {col(nom)} - mean({col(nom)}, na.rm = TRUE)   # variable centrée"
+    if op == "standardiser":
+        return (f"{col(nom)} <- as.numeric(scale({col(nom)}))   "
+                "# centrée (moyenne 0) et réduite (écart-type 1)")
     if op == "nombre":
         return f"{col(nom)} <- dst_nombre({col(nom)})   # unité ou séparateurs de milliers retirés"
     if op == "remplacer":
@@ -319,6 +329,15 @@ def importer(mode_propre=False, decoupage=False):
                 code += [_operation(e, ids), ""]
         code += ["# Types finaux : les variables qualitatives deviennent des facteurs"]
         code += _finaux(finaux, retirees)
+    ordinales = {nom: ordre for nom, ordre in donnees._ordres_export().items()
+                 if nom not in retirees}
+    if ordinales:
+        liste = ",\n  ".join(f"{rs(n)} = {rv(o)}" for n, o in ordinales.items())
+        code += ["", "# Modalités des variables ordinales : le rang est stocké dans df ;",
+                 "# on garde ici, une seule fois, de quoi le retraduire (tableaux, graphiques).",
+                 f"niveaux <- list({liste})",
+                 "ordinale <- function(v) factor(df[[v]], levels = seq_along(niveaux[[v]]),",
+                 "                               labels = niveaux[[v]])"]
     code += ["", "cat(nrow(df), \"lignes,\", ncol(df), \"colonnes\\n\")", "str(df)"]
     return {"titre": "Import et nettoyage", "section": "IMPORT ET NETTOYAGE",
             "code": "\n".join(code), "type": "import"}

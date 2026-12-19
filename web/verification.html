@@ -32,6 +32,7 @@
     <div class="tabs" id="tabs" style="margin-top:20px">
       <button data-t="na" class="on">Valeurs manquantes</button>
       <button data-t="nombre">Convertir en nombre</button>
+      <button data-t="echelle">Échelle et unités</button>
       <button data-t="rempl">Remplacer des valeurs</button>
       <button data-t="supp">Supprimer des colonnes</button>
       <button data-t="atyp">Valeurs atypiques</button>
@@ -86,6 +87,15 @@
       </div>
     </section>
 
+    <section class="tabpane" id="p-echelle">
+      <div class="card">
+        <h2 data-aide="centrer-reduire">Échelle et unités</h2>
+        <p class="muted small">Change l'échelle d'une variable quantitative : une conversion d'unité (m → cm, g → kg, °C → K…), ou un <b>centrage</b> (on retire la moyenne) / <b>centrage-réduction</b> (on retire la moyenne puis on divise par l'écart-type), souvent utile avant une ACP ou une régression régularisée. Le fichier d'origine n'est jamais modifié ; l'étape s'ajoute à la liste des opérations et se retrouve dans le code R.</p>
+        <p class="muted small adv">Conversion linéaire : nouvelle valeur = ancienne × a + b. Centrage-réduction : (x − moyenne) / écart-type, comme <code>scale()</code> en R.</p>
+        <div id="listeEchelle" style="overflow-x:auto"></div>
+      </div>
+    </section>
+
     <section class="tabpane" id="p-rempl">
       <div class="card">
         <h2>Remplacer des valeurs</h2>
@@ -132,7 +142,27 @@
     c.type === 'identifiant' ? ['Identifiant'] : [],
     c.type === 'texte' ? ['Texte libre, non utilisé par les modèles'] : []);
   const COMBLER = { 'numérique': ['mediane', 'moyenne', 'tirage', 'valeur'], 'catégorielle': ['frequente', 'tirage', 'valeur'], 'texte': ['valeur'] };
-  const texte = e => e.op === 'supprimer' ? `Colonne « ${esc(e.col)} » supprimée`
+  const ACTIONS = [['', 'Choisir…'], ['x100', '× 100'], ['x1000', '× 1 000'], ['d100', '÷ 100'], ['d1000', '÷ 1 000'], ['ck', '°C → K'], ['kc', 'K → °C'],
+    ['fc', '°F → °C'], ['cf', '°C → °F'], ['perso', 'Personnalisé (a × x + b)'], ['centrer', 'Centrer'], ['standardiser', 'Centrer-réduire']];
+  const LIN = { x100: [100, 0], x1000: [1000, 0], d100: [0.01, 0], d1000: [0.001, 0], ck: [1, 273.15], kc: [1, -273.15], fc: [5 / 9, -160 / 9], cf: [1.8, 32] };
+  const z0 = v => Math.abs(v) < 1e-9 ? 0 : v;
+  const nombreSaisi = v => Number(String(v).trim().replace(/\s/g, '').replace(',', '.'));
+  const apercuEchelle = (c, act, a, b) => {
+    if (!act) return '';
+    if (act === 'centrer') return `moyenne → 0 · min ${fr(c.min - c.moy, c.dec)} · max ${fr(c.max - c.moy, c.dec)}`;
+    if (act === 'standardiser') return c.ecart ? `moyenne → 0 · écart-type → 1 · min ${fr((c.min - c.moy) / c.ecart, 2)} · max ${fr((c.max - c.moy) / c.ecart, 2)}` : '—';
+    if (!isFinite(a) || !isFinite(b) || a === 0) return 'Écris deux nombres (a différent de 0).';
+    const u = [c.min * a + b, c.max * a + b].sort((p, q) => p - q);
+    return `min ${fr(z0(u[0]), c.dec)} · moyenne ${fr(z0(c.moy * a + b), c.dec)} · max ${fr(z0(u[1]), c.dec)}`;
+  };
+  const coefs = ligne => {
+    const act = ligne.querySelector('[data-act]').value;
+    return act === 'perso' ? [nombreSaisi(ligne.querySelector('[data-a]').value), nombreSaisi(ligne.querySelector('[data-b]').value || '0')] : LIN[act] || [NaN, NaN];
+  };
+  const texte = e => e.op === 'echelle' ? `« ${esc(e.col)} » : × ${fr(e.a, 4)}${e.b ? (e.b > 0 ? ' + ' : ' − ') + fr(Math.abs(e.b), 4) : ''} (changement d'échelle)`
+    : e.op === 'centrer' ? `« ${esc(e.col)} » : centrée (moyenne retirée)`
+    : e.op === 'standardiser' ? `« ${esc(e.col)} » : centrée et réduite`
+    : e.op === 'supprimer' ? `Colonne « ${esc(e.col)} » supprimée`
     : e.op === 'remplacer' ? `« ${esc(e.col)} » : ` + Object.entries(e.table).filter(([a, b]) => a !== b).map(([a, b]) => `${esc(a)} → ${esc(b)}`).join(', ')
     : e.op === 'doublons' ? 'Lignes en double retirées (identifiants ignorés)'
     : e.op === 'nombre' ? `« ${esc(e.col)} » : converti en nombre (${e.unite ? 'unité « ' + esc(e.unite) + ' » retirée' : 'séparateurs de milliers retirés'})`
@@ -229,6 +259,13 @@
       const r = reperes(c);
       return `<tr><td><input type="checkbox" data-supp="${esc(c.nom)}" data-rep="${r.some(x => x !== 'Identifiant') ? 1 : 0}" aria-label="Supprimer ${esc(c.nom)}"></td><td><b>${esc(c.nom)}</b><div class="muted small">${esc(c.type)}</div></td><td>${fr(c.na)} (${fr(c.na_pct, 1)} %)<span class="bar"><i style="width:${Math.min(100, c.na_pct)}%"></i></span></td><td>${r.map(x => `<span class="pill warn">${esc(x)}</span>`).join(' ') || '<span class="muted small">—</span>'}</td></tr>`;
     }).join('');
+    const nums = diag.colonnes.filter(c => c.type === 'numérique' && c.moy != null);
+    $('listeEchelle').innerHTML = nums.length ? '<table class="tbl"><tr><th>Variable</th><th>Minimum</th><th>Moyenne</th><th>Maximum</th><th>Écart-type</th><th>Action</th><th>Après</th><th></th></tr>'
+      + nums.map(c => `<tr data-col="${esc(c.nom)}"><td><b>${esc(c.nom)}</b></td><td>${fr(z0(c.min), c.dec)}</td><td>${fr(z0(c.moy), c.dec)}</td><td>${fr(z0(c.max), c.dec)}</td><td>${fr(z0(c.ecart), c.dec)}</td>
+        <td><select class="sel" data-act aria-label="Action sur ${esc(c.nom)}">${ACTIONS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
+          <span data-perso hidden> a <input class="in" data-a style="width:70px" placeholder="1"> b <input class="in" data-b style="width:70px" placeholder="0"></span></td>
+        <td class="small muted" data-apres></td><td><button class="btn sm primary" data-echelle="${esc(c.nom)}" disabled>Appliquer</button></td></tr>`).join('') + '</table>'
+      : '<p class="muted">Aucune variable quantitative.</p>';
     $('listeNombre').innerHTML = diag.convertibles.length ? diag.convertibles.map(c => `<div class="kv" style="align-items:center"><span style="flex:1"><b>${esc(c.nom)}</b> <span class="muted small">${c.unite ? 'unité « ' + esc(c.unite) + ' »' : 'séparateurs de milliers'}</span><div class="small muted">${c.exemples.map(x => esc(x[0]) + ' → ' + esc(x[1])).join(' · ')}</div></span><button class="btn sm primary" data-nombre="${esc(c.nom)}">Convertir en nombre</button></div>`).join('')
       : '<p class="muted">Aucune colonne ne ressemble à des nombres suivis d\'une unité.</p>';
     $('listeAtyp').innerHTML = diag.atypiques.length ? diag.atypiques.map(a => `<details class="atyp" data-cle="atyp:${esc(a.nom)}" data-atyp="${esc(a.nom)}" style="margin-top:10px" ${ouvert['atyp:' + a.nom] ? 'open' : ''}>
@@ -299,9 +336,20 @@
     const b = c.closest('tr').querySelector('[data-corriger]');
     if (b) b.textContent = Number(c.value.trim().replace(/\s/g, '').replace(',', '.')) === +c.dataset.ancien ? 'Valider' : 'Corriger';
   });
+  const majLigneEchelle = ligne => {
+    const act = ligne.querySelector('[data-act]').value, c = diag.colonnes.find(x => x.nom === ligne.dataset.col), [a, b] = coefs(ligne);
+    ligne.querySelector('[data-perso]').hidden = act !== 'perso';
+    ligne.querySelector('[data-apres]').textContent = apercuEchelle(c, act, a, b);
+    ligne.querySelector('[data-echelle]').disabled = !act || (!['centrer', 'standardiser'].includes(act) && (!isFinite(a) || !isFinite(b) || a === 0));
+  };
+  $('listeEchelle').addEventListener('input', e => { const l = e.target.closest('tr[data-col]'); if (l) majLigneEchelle(l); });
   document.body.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.echelle) {
+      const ligne = b.closest('tr'), act = ligne.querySelector('[data-act]').value, [a, bb] = coefs(ligne);
+      envoyer('/api/verification/operation', ['centrer', 'standardiser'].includes(act) ? { op: act, col: b.dataset.echelle } : { op: 'echelle', col: b.dataset.echelle, a, b: bb });
+    }
     if (b.dataset.retirer != null) envoyer('/api/verification/retirer', { indice: +b.dataset.retirer });
     if (b.dataset.doublons) envoyer('/api/verification/operation', { op: 'doublons', col: '*' });
     if (b.dataset.nombre) envoyer('/api/verification/operation', { op: 'nombre', col: b.dataset.nombre });
