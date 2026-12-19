@@ -95,24 +95,7 @@ dst_paquets <- function(...) {   # installe les paquets manquants, puis les char
   }
 }'''
 
-DECOUPER = '''
-decouper <- function(d, cible, part_test = 0.2, part_val = 0, graine = 123, stratifie = TRUE) {
-  set.seed(graine)   # découpage entraînement / validation / test, par classe si `stratifie`
-  groupes <- if (stratifie) split(seq_len(nrow(d)), d[[cible]]) else list(seq_len(nrow(d)))
-  tirer <- function(i) {
-    i <- i[sample.int(length(i))]
-    nt <- round(length(i) * part_test); nv <- round(length(i) * part_val)
-    list(test = i[seq_len(nt)], val = i[nt + seq_len(nv)],
-         train = i[setdiff(seq_along(i), seq_len(nt + nv))])
-  }
-  parts <- lapply(groupes, tirer)
-  idx <- function(k) unlist(lapply(parts, `[[`, k))
-  list(train = d[idx("train"), , drop = FALSE], val = d[idx("val"), , drop = FALSE],
-       test = d[idx("test"), , drop = FALSE])
-}'''
-
-
-DECOUPER_FIXE = '''
+DECOUPE_R = '''
 # Le découpage exact de DST : les numéros de ligne de `d` viennent de l'entraînement fait dans DST
 # (le tirage de R serait différent, donc les chiffres aussi). `d` doit être le tableau complet.
 decoupe_dst <- function(d, test, val = integer(0)) {
@@ -348,7 +331,7 @@ def _finaux(finaux, retirees):
 
 def importer(mode_propre=False, decoupage=False):
     """Bloc d'import et de nettoyage : lecture du fichier, types, opérations de la Vérification.
-    `decoupage` : un bloc utilise la fonction `decouper` (régression, classification)."""
+    `decoupage` : un bloc utilise la fonction `decoupe_dst` (régression, classification)."""
     pd = prefs._pandas()
     proj = donnees._lire_json(prefs.DOSSIER / "projet.json")
     resume = donnees._lire_json(prefs.DOSSIER / "resume.json")
@@ -367,7 +350,7 @@ def importer(mode_propre=False, decoupage=False):
     retirees = {e["col"] for e in ops if e["op"] == "supprimer"}
     code = [UTILITAIRES]
     if decoupage:
-        code += [DECOUPER, DECOUPER_FIXE]
+        code += [DECOUPE_R]
     if any(e["op"] == "nombre" for e in ops):
         code += ["", FONCTION_NOMBRE]
     if any("dst_date(" in ligne for ligne in lignes_types):

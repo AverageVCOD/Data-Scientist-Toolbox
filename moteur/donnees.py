@@ -6,6 +6,7 @@ import shutil
 import threading
 from pathlib import Path
 from lecture import (
+    affichable,
     DEBUT_PROCHES, RE_UNITE, _cle, _compter_lignes, _jour_avant, lire_dates,
     _partiel, decrire, detecter_csv, feuilles_excel, lien_indice, lire, proposer_ordre,
     texte_vers_nombre, types_refuses, unite_dominante)
@@ -657,7 +658,7 @@ def doublons(df, types):
     if not utiles:
         return {"n": 0, "exemples": [], "colonnes": []}
     marques = df.duplicated(subset=utiles, keep="first")
-    ex = df[marques].head(5)
+    ex = df[marques].head(5).apply(affichable).astype(object)
     return {"n": int(marques.sum()), "colonnes": list(df.columns),
             "exemples": [[None if v != v else str(v) for v in ligne]
                          for ligne in ex.values.tolist()]}
@@ -813,6 +814,7 @@ def exporter(chemin):
                 h, avant = FORMATS_HEURE[cfg["format_heure"]]
                 fmt = f"{h} {fmt}" if avant else f"{fmt} {h}"
             df[nom] = df[nom].dt.strftime(fmt)
+    df = df.apply(affichable)
     df.to_csv(chemin, sep=SEPARATEURS[cfg["separateur"]], decimal=cfg["decimale"], index=False,
               encoding="utf-8-sig")
 

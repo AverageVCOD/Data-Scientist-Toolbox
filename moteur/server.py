@@ -31,6 +31,7 @@ import archi_regression
 import bivarie
 import cah
 import clustering
+import groupes
 import donnees
 import exploitation
 import fuites
@@ -594,7 +595,7 @@ def api_quitter():
 
 # ------------------------------------------------------------------- mode GIGO
 ANALYSES_GET = ("/api/univarie/ensemble", "/api/univarie/variable", "/api/bivarie")
-ANALYSES_POST = ("/api/multivarie/", "/api/clustering/kmeans", "/api/cah", "/api/serie",
+ANALYSES_POST = ("/api/multivarie/", "/api/clustering/", "/api/serie",
                  "/api/texte/",
                  "/api/regression/", "/api/entrainer", "/api/multiples", "/api/architectures/",
                  "/api/exploitation/ajouter", "/api/exploitation/maj")
@@ -1004,37 +1005,60 @@ def api_clustering_candidats():
     return _importe(clustering.candidats)
 
 
-@app.get("/api/clustering/kmeans")
-def api_clustering_lire():
-    return _importe(clustering.lire) or {"vide": True}
-
-
-@app.post("/api/clustering/kmeans")
-async def api_clustering_lancer(corps: dict = Body(default={})):
-    _exiger({"pandas", "numpy", "sklearn", "scipy"})
-    return await run_in_threadpool(_importe, clustering.kmeans, corps.get("variables"),
-                                   corps.get("k"))
-
-
 @app.get("/api/cah/candidats")
 def api_cah_candidats():
     return _importe(cah.candidats)
 
 
-@app.get("/api/cah")
-def api_cah_lire():
-    return _importe(cah.lire) or {"vide": True}
+@app.get("/api/clustering/resumes")
+def api_clustering_resumes(kind: str = None):
+    return _importe(groupes.resumes, kind)
 
 
-@app.post("/api/cah")
-async def api_cah_lancer(corps: dict = Body(default={})):
-    return await run_in_threadpool(_importe, cah.cah, corps.get("variables"),
-                                   corps.get("lien", "ward"), corps.get("k"))
+@app.get("/api/clustering/modeles")
+def api_clustering_modeles(kind: str = None):
+    return _importe(groupes.modeles, kind)
 
 
-@app.post("/api/clustering/comparer")
-def api_clustering_comparer(corps: dict = Body(default={})):
-    return _importe(clustering.comparer, corps.get("variables"))
+@app.post("/api/clustering/modeles")
+def api_clustering_creer(corps: dict = Body(default={})):
+    return _importe(groupes.creer, corps.get("kind"), corps.get("nom"))
+
+
+@app.put("/api/clustering/modeles/{mid}")
+def api_clustering_renommer(mid: str, corps: dict = Body(default={})):
+    return _importe(groupes.renommer, mid, corps.get("nom"))
+
+
+@app.get("/api/clustering/{mid}/historique")
+def api_clustering_historique(mid: str):
+    return _importe(groupes.historique, mid)
+
+
+@app.delete("/api/clustering/{mid}")
+def api_clustering_supprimer(mid: str):
+    return _importe(groupes.supprimer, mid)
+
+
+@app.post("/api/clustering/{mid}/comparer")
+def api_clustering_comparer(mid: str, corps: dict = Body(default={})):
+    return _importe(clustering.comparer, mid, corps.get("variables"))
+
+
+@app.get("/api/clustering/{mid}")
+def api_clustering_lire(mid: str):
+    kind = _importe(lambda: groupes.modele(mid)["kind"])
+    return _importe((clustering if kind == "kmeans" else cah).lire, mid) or {"vide": True}
+
+
+@app.post("/api/clustering/{mid}")
+async def api_clustering_lancer(mid: str, corps: dict = Body(default={})):
+    _exiger({"pandas", "numpy", "sklearn", "scipy"})
+    if _importe(lambda: groupes.modele(mid)["kind"]) == "cah":
+        return await run_in_threadpool(_importe, cah.cah, mid, corps.get("variables"),
+                                       corps.get("lien", "ward"), corps.get("k"))
+    return await run_in_threadpool(_importe, clustering.kmeans, mid, corps.get("variables"),
+                                   corps.get("k"))
 
 
 # ------------------------------------------------------------------- série temporelle
@@ -1257,6 +1281,11 @@ def api_exploitation_vider():
 def api_exploitation_verrou(corps: dict = Body(default={})):
     _exploit(exploitation.verrouiller, corps.get("id"), corps.get("verrou"))
     return exploitation.etat()
+
+
+@app.get("/api/exploitation/import")
+def api_exploitation_import():
+    return _importe(exploitation.code_import)
 
 
 @app.get("/api/exploitation/apercu")

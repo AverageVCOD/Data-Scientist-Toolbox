@@ -47,15 +47,16 @@ def regression_modele(mid, elements=None):
     choix = _choisis(elements, [e[0] for e in ELEMENTS_REGRESSION])
     if not choix:
         raise ErreurImport("Coche au moins un élément à ajouter.")
+    if not res.get("split"):
+        raise ErreurImport("Relance ce modèle : le code R reprend le découpage exact utilisé "
+                           "par DST, et ce résultat est antérieur à cette fonction.")
     kind = res["kind"]
     cible, variables = res["cible"], res["variables"]
-    graine, part = res["graine"], res["part_test"]
+    graine = res["graine"]
     code = [f"cible <- {rs(cible)}", f"vars <- {rv(variables)}", FORMULE,
             "d <- df[, c(cible, vars)]",
             "d <- d[complete.cases(d), ]   # lignes incomplètes ignorées",
-            (lignes_decoupage(res["split"]) if res.get("split") else
-             f"parts <- decouper(d, cible, part_test = {part}, graine = {graine},\n"
-             "  stratifie = FALSE)"),
+            lignes_decoupage(res["split"]),
             "train <- parts$train; test <- parts$test", ""]
     if kind == "lineaire":
         code += ["fit <- lm(formule, data = train)", "print(summary(fit))",
@@ -186,18 +187,17 @@ def classification_modele(mid, elements=None):
         raise ErreurImport("Coche au moins un élément à ajouter.")
     df = univarie.jeu_actif()[0]
     res = modeles.resultat(mid)
+    if not res or not res.get("split"):
+        raise ErreurImport("Entraîne d'abord ce modèle (ou relance-le) : le code R reprend le "
+                           "découpage exact utilisé par DST.")
     cible, variables = spec["cible"], spec["vars"]
     k = int(df[cible].dropna().nunique())
     hp, optuna = _hp(spec, mid)
-    dec = prefs.lire_decoupage()
-    avec_val = dec["mode"] == "tvt"
     code = [f"cible <- {rs(cible)}", f"vars <- {rv(variables)}", FORMULE,
             "d <- df[, c(cible, vars)]",
             "d <- d[complete.cases(d), ]   # lignes incomplètes ignorées",
             "d[[cible]] <- factor(d[[cible]])",
-            (lignes_decoupage(res["split"]) if res and res.get("split") else
-             f"parts <- decouper(d, cible, part_test = {dec['test']}, "
-             f"part_val = {dec['val'] if avec_val else 0}, graine = {dec['graine']})"),
+            lignes_decoupage(res["split"]),
             "train <- parts$train; test <- parts$test", ""]
     if optuna:
         code.insert(0, "# Réglages retenus par la recherche automatique (Optuna) de DST.")
@@ -223,8 +223,8 @@ ELEMENTS_KMEANS = [("choix_k", "Choix de k (silhouette)", True),
                    ("groupes", "Groupes et profils", True)]
 
 
-def kmeans(elements=None):
-    res = clustering.lire()
+def kmeans(mid, elements=None):
+    res = clustering.lire(mid) if mid else None
     if not res:
         raise ErreurImport("Lance d'abord K-means : DST écrit le code de l'analyse que tu as "
                            "réellement obtenue.")
@@ -248,8 +248,8 @@ def kmeans(elements=None):
                  "print(aggregate(x, list(groupe = km$cluster), mean))   # profil des groupes",
                  "plot(prcomp(xs)$x[, 1:2], col = km$cluster, pch = 19, main = \"Groupes projetés "
                  "sur les 2 premiers axes\", xlab = \"Axe 1\", ylab = \"Axe 2\")"]
-    return {"titre": f"K-means ({len(res['variables'])} variables, k = {res['k']})",
-            "section": "CLASSIFICATION NON SUPERVISÉE", "sous": "K-means",
+    return {"titre": f"{res['nom']} ({len(res['variables'])} variables, k = {res['k']})",
+            "section": "CLASSIFICATION NON SUPERVISÉE", "sous": res["nom"],
             "code": "\n".join(code), "ordre": 0}
 
 
@@ -259,8 +259,8 @@ ELEMENTS_CAH = [("arbre", "Arbre des fusions (dendrogramme)", True),
 LIEN_R = {"ward": "ward.D2", "complete": "complete", "average": "average", "single": "single"}
 
 
-def cah_modele(elements=None):
-    res = cah.lire()
+def cah_modele(mid, elements=None):
+    res = cah.lire(mid) if mid else None
     if not res:
         raise ErreurImport("Lance d'abord la CAH : DST écrit le code de l'analyse que tu as "
                            "réellement obtenue.")
@@ -281,8 +281,8 @@ def cah_modele(elements=None):
                  "library(cluster)   # paquet livré avec R",
                  "cat(\"Silhouette moyenne :\", round(mean(silhouette(groupe, dist(xs))[, 3]), "
                  "3), \"\\n\")"]
-    return {"titre": f"CAH ({len(res['variables'])} variables, {res['k']} groupes)",
-            "section": "CLASSIFICATION NON SUPERVISÉE", "sous": "CAH",
+    return {"titre": f"{res['nom']} ({len(res['variables'])} variables, {res['k']} groupes)",
+            "section": "CLASSIFICATION NON SUPERVISÉE", "sous": res["nom"],
             "code": "\n".join(code), "ordre": 1}
 
 

@@ -4,8 +4,8 @@ Un point est signalé quand une page a quelque chose à régler : un type de col
 l'Import, un modèle à réentraîner (données ou découpage modifiés), un modèle cassé (une variable
 qu'il utilisait n'existe plus), un résultat de régression ou de clustering périmé.
 Rien n'est signalé tant qu'aucun jeu de données n'est importé."""
-import clustering
 import donnees
+import groupes
 import modeles
 import reglages as prefs
 import regression
@@ -97,15 +97,17 @@ def bilan():
         else:
             continue
         points.append({"id": PAGES_REGRESSION[r["kind"]], "bloc": "analyse", "texte": texte})
-    km = clustering.lire()
-    if km:
-        absentes = _manquantes(km["variables"], None, noms)
+    for g in groupes.resumes():
+        if "variables" not in g:
+            continue
+        absentes = _manquantes(g["variables"], None, noms)
         if absentes:
-            points.append({"id": "kmeans", "bloc": "analyse", "texte":
-                           f"K-means : « {absentes[0]} » n'existe plus dans le jeu de données."})
-        elif not km["a_jour"]:
-            points.append({"id": "kmeans", "bloc": "analyse",
-                           "texte": "K-means : résultat périmé, à relancer."})
+            texte = f"{g['nom']} : « {absentes[0]} » n'existe plus dans le jeu de données."
+        elif not g["a_jour"]:
+            texte = f"{g['nom']} : résultat périmé, à relancer."
+        else:
+            continue
+        points.append({"id": g["kind"], "bloc": "analyse", "texte": texte})
     return {"vide": False, "points": points, "indisponibles": _indisponibles(etat)}
 
 

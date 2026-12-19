@@ -668,6 +668,11 @@ def main():
     except (M.ErreurModele, ErreurImport) as e:
         log(f"ERREUR : {e}")
         sys.exit(1)
+    except PermissionError as e:
+        log(f"ERREUR : Windows a refusé d'écrire le fichier « {Path(str(e.filename)).name} » "
+            "(souvent un antivirus ou un dossier synchronisé). Relance l'entraînement ; "
+            "si ça se reproduit, place DST dans un dossier hors OneDrive.")
+        sys.exit(1)
     except ImportError as e:
         log(f"ERREUR : l'outil « {e.name} » est absent ou son installation est incomplète. "
             "Ouvre l'Accueil, onglet « Mon ordinateur », puis installe-le ou répare-le.")

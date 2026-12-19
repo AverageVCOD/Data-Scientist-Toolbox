@@ -10,6 +10,7 @@ Tout est enregistré dans espace/.
 """
 import hashlib
 import json
+import os
 import re
 import time
 import unicodedata
@@ -48,9 +49,19 @@ def _lire(chemin, defaut=None):
 def _ecrire(chemin, donnees_):
     chemin = Path(chemin)
     chemin.parent.mkdir(parents=True, exist_ok=True)
-    tmp = chemin.with_suffix(".tmp")
+    tmp = chemin.with_suffix(f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(donnees_, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.replace(chemin)
+    # Sous Windows, remplacer un fichier que la page est en train de lire échoue (PermissionError) :
+    # on réessaie quelques instants au lieu d'interrompre l'entraînement.
+    for essai in range(40):
+        try:
+            tmp.replace(chemin)
+            return
+        except PermissionError:
+            if essai == 39:
+                tmp.unlink(missing_ok=True)
+                raise
+            time.sleep(0.05)
 
 
 def _identifiant(nom, existants):

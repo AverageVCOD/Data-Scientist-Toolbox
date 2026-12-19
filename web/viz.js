@@ -163,9 +163,10 @@
   function resultat(zone, res) {
     const v = res.val, t = res.test, b = res.baseline, tt = res.decoupage === 'tt';
     const jeuNom = tt ? 'test' : 'validation';
-    const synth = `<div class="card"><h2>En clair</h2><p style="margin:6px 0 0">${esc(res.verdict)}</p>`
-      + `<div class="stats">${stat(pc(v.accuracy), 'bonnes réponses (' + jeuNom + ')')}${stat(pc(b.accuracy), 'si on répondait toujours « ' + esc(b.classe) + ' »', 'warn')}`
-      + (tt ? '' : stat(pc(t.accuracy), 'bonnes réponses (test, lu une seule fois)')) + (v.auc != null ? stat(fr(v.auc, 3), 'AUC (' + jeuNom + ')') : '')
+    const parfait = t.accuracy >= 0.99 ? `<div class="alert" style="margin-top:10px"><b>Score presque parfait : à vérifier avant de s'en réjouir.</b> <span class="small">Cela arrive sur des jeux simples ou fabriqués, mais aussi quand une variable contient déjà la réponse (copie de la cible, mesure prise après coup) ou que des lignes en double se retrouvent à la fois en entraînement et en test. Regarde l'importance des variables et l'onglet Vérification (doublons).</span></div>` : '';
+    const synth = `<div class="card"><h2>En clair</h2><p style="margin:6px 0 0">${esc(res.verdict)}</p>${parfait}`
+      + `<div class="stats">${stat(pc(t.accuracy), 'bonnes réponses sur le test : la note à retenir')}${stat(pc(b.accuracy), 'si on répondait toujours « ' + esc(b.classe) + ' »', 'warn')}`
+      + (tt ? '' : stat(pc(v.accuracy), 'bonnes réponses (validation)')) + (v.auc != null ? stat(fr(v.auc, 3), 'AUC (' + jeuNom + ')') : '')
       + `${stat(fr(v.f1, 3), 'F1 moyen (' + jeuNom + ')')}</div>`
       + `<p class="small muted" style="margin:10px 0 0">` + (tt
         ? 'Le jeu de test n\'a servi qu\'à mesurer le modèle, jamais à l\'entraîner. Il est aussi dessiné dans les courbes : c\'est sans conséquence tant que tu ne t\'en sers pas pour choisir entre plusieurs réglages. Pour cela, le mode avancé propose un jeu de validation.'
@@ -215,10 +216,9 @@
   async function decoupage(zone) {
     const { decoupage: d } = await api('/api/decoupage');
     const pc = x => Math.round(x * 100);
-    zone.innerHTML = `<p class="small" style="margin:0">Entraînement ${pc(d.train)} %`
+    zone.innerHTML = `<p class="small muted" style="margin:0">Découpage du projet : entraînement ${pc(d.train)} %`
       + (d.val ? ` · validation ${pc(d.val)} %` : '') + ` · test ${pc(d.test)} %`
-      + `<span class="adv"> · graine ${d.graine}</span> — <a href="decoupage.html">modifier</a></p>`
-      + `<p class="muted small" style="margin:4px 0 0">Ce découpage est le même pour tous les modèles du projet.</p>`;
+      + `<span class="adv"> · graine ${d.graine}</span>. Il se règle une fois pour tous les modèles, dans <a href="decoupage.html">Données › Découpage</a>.</p>`;
   }
 
   /* ---------- Entraînement en direct ---------- */
@@ -281,9 +281,10 @@
 
   /* Les trois façons de régler un modèle, identiques sur toutes les pages de modèles : réglages
      par défaut, recherche automatique (Optuna) ou valeurs choisies à la main. `o.optuna` : null si
-     Optuna est disponible, sinon la raison pour laquelle la pastille est grisée. */
+     Optuna est disponible, sinon la raison pour laquelle la pastille est grisée. `o.sansOptuna` :
+     méthode où Optuna n'apporte rien (la méthode choisit déjà seule) : pastille absente. */
   function modeReglage(zone, o) {
-    zone.innerHTML = '<button data-m="defaut">Réglages par défaut</button><button data-m="optuna">Automatique (Optuna)</button><button data-m="manuel">Manuel</button>';
+    zone.innerHTML = '<button data-m="defaut">Par défaut</button>' + (o.sansOptuna ? '' : '<button data-m="optuna">Automatique (Optuna)</button>') + '<button data-m="manuel">Manuel</button>';
     const maj = m => zone.querySelectorAll('button').forEach(b => {
       b.classList.toggle('on', b.dataset.m === m);
       b.disabled = b.dataset.m === 'optuna' && !!o.optuna;

@@ -24,8 +24,15 @@
       mlp: ['Réseau de neurones (MLP)', ['Tu as beaucoup de lignes et un lien non linéaire.', 'Capte des courbes et des interactions complexes.', 'Gourmand en données ; pas de formule lisible ; plus de réglages.', 'Faible', 'Lente', 'Couches, neurones, vitesse d\'apprentissage, passages maximum.']],
     },
   };
+  const GROUPES = {
+    titre: 'Quelle méthode de groupes choisir ?',
+    cols: {
+      kmeans: ['K-means', ['Tu as beaucoup de lignes et tu veux des groupes compacts, de taille comparable.', 'Rapide, même sur des milliers de lignes ; propose le nombre de groupes par la silhouette.', 'Suppose des groupes ronds ; le résultat dépend un peu du point de départ.', 'Bonne : un profil moyen par groupe', 'Rapide', 'Le nombre de groupes']],
+      cah: ['CAH', ['Tu veux voir comment les lignes se regroupent pas à pas, ou tu as peu de lignes.', 'Dendrogramme : on voit toutes les fusions et on choisit où couper ; pas de hasard.', 'Compare toutes les lignes deux à deux : lente et limitée sur de gros jeux.', 'Très bonne : l\'arbre des fusions', 'Lente', 'Le type de lien et le nombre de groupes']]
+    },
+  };
   function dessiner(el, famille, kind) {
-    const T = famille === 'regression' ? REGR : CLASSIF, ids = Object.keys(T.cols);
+    const T = famille === 'regression' ? REGR : famille === 'groupes' ? GROUPES : CLASSIF, ids = Object.keys(T.cols);
     const cell = (id, v) => id === kind ? `<td style="background:var(--orange-pale)"><b>${v}</b></td>` : `<td>${v}</td>`;
     el.innerHTML = `<div class="card"><h2 style="margin:0 0 4px">${T.titre}</h2><p class="muted small">Il n'y a pas de meilleure méthode dans l'absolu : compare-en deux ou trois sur les mêmes données. La colonne en gras est celle de cette page.</p>
       <div class="scroll"><table class="tbl"><tr><th></th>${ids.map(id => id === kind ? `<th style="background:var(--orange-pale)"><b>${T.cols[id][0]}</b></th>` : `<th>${T.cols[id][0]}</th>`).join('')}</tr>

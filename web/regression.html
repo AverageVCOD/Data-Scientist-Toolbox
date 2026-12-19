@@ -34,6 +34,7 @@
         <p class="muted small" id="listeVide" hidden>Aucun modèle de cette méthode pour l'instant. Clique sur « Nouveau ». L'onglet « Comparer » met côte à côte tous tes modèles de régression.</p>
       </div>
       <div id="droite">
+        <div id="exploit" style="margin:0 0 10px"></div>
         <div class="card" id="editeur" hidden>
           <div class="row">
             <div style="flex:1;min-width:200px"><label class="small muted" for="nomModele">Nom du modèle</label><br>
@@ -69,11 +70,9 @@
             </div>
           </div>
           <p class="muted small" id="aucunReglage" hidden>La régression linéaire n'a pas de réglage : DST l'ajuste directement.</p>
-          <h3 style="margin-top:18px" data-aide="decoupage">4. Découpage des données</h3>
-          <div id="zoneDecoupage"></div>
+          <div id="zoneDecoupage" style="margin-top:18px"></div>
           <div class="row" style="margin-top:20px"><button class="btn primary" id="lancer">Calculer la régression</button><span class="small muted" id="raison" aria-live="polite"></span></div>
         </div>
-        <div id="exploit" style="margin:0 0 10px"></div>
         <div id="resultat"><div class="tip" id="intro"></div></div>
       </div>
     </div>
@@ -161,7 +160,8 @@
     if (KIND !== 'lineaire') {
       const optunaOk = KIND === 'mlp' && cand.optuna;
       pastilles = VIZ.modeReglage($('modeReglage'), { change: v => { mode = v; majMode(); },
-        optuna: optunaOk ? null : KIND !== 'mlp' ? 'Non proposé ici : la force de la régularisation est déjà choisie automatiquement par validation croisée.' : 'Optuna n\'est pas installé : installe-le depuis l\'Accueil, onglet « Mon ordinateur ».' });
+        sansOptuna: KIND !== 'mlp',
+        optuna: optunaOk ? null : 'Optuna n\'est pas installé : installe-le depuis l\'Accueil, onglet « Mon ordinateur ».' });
       mode = optunaOk ? 'optuna' : 'defaut'; majMode();
     }
     $('intro').textContent = 'Choisis ce que tu veux prédire et les variables qui servent à le prédire, puis lance le calcul. Tu obtiendras la qualité des prédictions sur des données jamais vues, la formule, et le rôle de chaque variable.';

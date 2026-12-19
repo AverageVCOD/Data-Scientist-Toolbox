@@ -869,3 +869,9 @@ Le principal héritage de VERIA est la logique de création, de réutilisation e
 - **1.1 (13/12/2026)** : tests statistiques et code R placés en V1 (§3.5, §4.1) ; code Python en V2 ou V3 et visualisation en V2 (§4.3, §11) ; architectures limitées à la classification (§3.7, §4.1, §8.3) ; KNN ajouté et SVR confirmé (§7.1, §7.2) ; ACP et AFCM ajoutées (§7.5) ; navigation en trois blocs (§12.1) ; décisions du 13/12 (§16) et points ouverts (§17).
 - **1.2 (13/12/2026)** : SVM retirés de la classification (§7.1, §16) ; ACP et AFCM placées en V1 (§4.1, §7.5) ; format d'export en Markdown uniquement (§11) ; nettoyage confirmé en V1.5 ; ordre de réalisation (§16).
 - **1.3 (13/12/2026)** : le bloc « Collecte » devient « Données » (§12.1) ; premiers essais de classification avec le seul MLP (§16).
+
+
+## Règles de livraison permanentes (S29 à S31, voir DECISIONS.md)
+- Toute ligne de décision porte sa date (colonne Date, 5 barres verticales par ligne).
+- Tout changement qui touche un résultat, un graphique ou un réglage est reproduit dans le code R exporté.
+- `README.md` se termine par un « Changelog depuis le dernier commit » qui écrase le précédent.

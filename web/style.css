@@ -277,7 +277,7 @@ fieldset.grp label{display:block;margin:3px 0}
 .fe-grid input[type=text]{width:100%}
 .fe-coul{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
 .figedit input[type=color]{width:34px;height:28px;padding:0;border:1px solid #c4c6c9;border-radius:6px;vertical-align:middle;background:#fff}
-svg.figclic{cursor:crosshair}svg.figclic :is(rect,circle,path,ellipse,polygon):hover{opacity:.7}
+svg.figclic{cursor:crosshair}svg .figsurvol{filter:drop-shadow(0 0 3px #242424)}
 .var label.off{flex-wrap:wrap}.var label.off small{flex-basis:100%;margin-left:26px;line-height:1.3}
 .chip.off{opacity:.45;text-decoration:line-through}
 dialog.aide{max-width:720px;width:calc(100% - 32px);max-height:88vh;overflow:auto}

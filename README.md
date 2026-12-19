@@ -49,3 +49,18 @@ Les nouveautés sont publiées sur GitHub ; **chaque modification y est inscrite
 
 ## Auteur
 Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée prochainement.
+
+## Changelog depuis le dernier commit
+*(Cette section est remplacée à chaque livraison : elle ne décrit que ce qui a changé depuis le dernier commit.)*
+
+- **Clustering et CAH** : fonctionnent maintenant comme la classification et la régression (liste de modèles nommés, dupliquer/supprimer, historique, comparaison).
+- **Réglages des modèles** : mêmes pastilles partout (Par défaut / Automatique Optuna / Manuel). Là où Optuna n'a pas de sens (Ridge, Lasso, clustering), seulement Par défaut / Manuel.
+- **Classification** : la précision sur le test est le premier chiffre clé ; alerte quand le score est presque parfait.
+- **Correctif Windows** : écriture des fichiers d'entraînement plus robuste (réessais) et message d'erreur précis.
+- **Graphiques** : le contour des barres suit la couleur choisie (et dans le code R) ; survol plus visible en mode retouche.
+- **Découpage** : réglé une seule fois dans Données › Découpage ; rappel affiché dans chaque page de modèle.
+- **Exploitation** : bouton « Ajouter à l'exploitation » toujours en haut ; code R d'import et de nettoyage consultable.
+- **Code R** : suppression du code inutilisé (ancienne fonction de découpage) ; découpage identique dans DST et R.
+- **Mode nuit** : texte de la matrice de corrélation lisible.
+- **Variables discrètes** : plus de « 2012,0 » dans l'Import et dans l'export CSV quand la colonne a des valeurs manquantes.
+- **Documentation** : T48 corrigé, dates ajoutées dans DECISIONS.md, règles S29 à S31 notées.

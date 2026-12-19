@@ -10,6 +10,12 @@ from exportr import col, paquets, rs, rv
 ORANGE = "#e9872c"
 
 
+def assombrir(couleur):
+    """Contour d'une barre retouchée : la même teinte, plus foncée (règle identique à celle de
+    l'application, voir `assombrir` dans web/graphes.js)."""
+    return "#" + "".join(f"{round(int(couleur[i:i + 2], 16) * 0.8):02x}" for i in (1, 3, 5))
+
+
 def _retouche(page, titre):
     """La retouche faite à la main sur ce graphique dans DST (vide s'il n'y en a pas)."""
     return graphiques.lire().get(f"{page}|{titre}", {})
@@ -42,6 +48,13 @@ def barres_r(variable, objet, sp, las=""):
         code += [f"couleurs[names({objet}) == {rs(u['k'])}] <- {rs(u['c'])}" for u in colorees]
         couleur = "couleurs"
     appel = f"barplot({objet}, main = {titre}, xlab = {x}, ylab = {y}, {las}col = {couleur}"
+    if colorees:        # le contour suit la couleur, comme dans DST
+        code.append(f"bordures <- rep({rs(assombrir(base[1:-1]))}, length({objet}))")
+        code += [f"bordures[names({objet}) == {rs(u['k'])}] <- {rs(assombrir(u['c']))}"
+                 for u in colorees]
+        appel += ", border = bordures"
+    elif sp.get("couleurs"):
+        appel += f", border = {rs(assombrir(base[1:-1]))}"
     if sp.get("masquer", {}).get("valeurs") is False:
         code += [f"bp <- {appel})", f"text(bp, {objet}, labels = {objet}, pos = 3)"]
     else:
@@ -113,9 +126,10 @@ def univarie_variable(variable, elements=None, centiles=None):
                 sp = _retouche("univarie", f"Histogramme de {variable}")
                 titre, xl, yl, coul = _arguments(sp, variable,
                                                  f"paste(\"Histogramme de\", {v})", "\"Effectif\"")
+                bord = rs(assombrir(coul[1:-1])) if sp.get("couleurs") else rs("white")
                 code += ["", "# Histogramme et boîte à moustaches", "par(mfrow = c(1, 2))",
                          f"hist(x, main = {titre}, xlab = {xl}, ylab = {yl}, col = {coul}, "
-                         "border = \"white\")",
+                         f"border = {bord})",
                          f"boxplot(x, main = paste(\"Boîte à moustaches de\", {v}), "
                          f"ylab = {v}, col = {rs(ORANGE)})", "par(mfrow = c(1, 1))"]
         if "shapiro" in choix:

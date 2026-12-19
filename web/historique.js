@@ -24,29 +24,40 @@
     return dr < 0 ? { cls: 'ok', txt: 'Mieux que le précédent. ' + txt } : { cls: 'warn', txt: 'Moins bien que le précédent. ' + txt };
   }
 
+  /* Groupes : la silhouette est comparée à un écart de 0,03, en dessous duquel la différence
+     n'est pas parlante. */
+  function verdictGrp(nouv, ancien) {
+    const d = nouv.silhouette - ancien.silhouette;
+    const txt = `Silhouette ${fr(nouv.silhouette, 3)} contre ${fr(ancien.silhouette, 3)}, avec ${nouv.k} groupes contre ${ancien.k}.`;
+    if (Math.abs(d) < 0.03) return { cls: '', txt: 'Équivalent au précédent. ' + txt };
+    return d > 0 ? { cls: 'ok', txt: 'Groupes plus nets que le précédent. ' + txt } : { cls: 'warn', txt: 'Groupes moins nets que le précédent. ' + txt };
+  }
+
   function dessiner(zone, h, genre) {
     const e = h.entrees;
     if (!e.length) { zone.innerHTML = ''; return; }
-    const cls = genre === 'cls';
-    const comparable = (a, b) => a && b && a.donnees === b.donnees && (cls ? a.decoupage === b.decoupage : a.part_test === b.part_test) && (cls || a.cible === b.cible);
+    const cls = genre === 'cls', grp = genre === 'grp';
+    const comparable = (a, b) => a && b && a.donnees === b.donnees && (grp || (cls ? a.decoupage === b.decoupage : a.part_test === b.part_test) && (cls || a.cible === b.cible));
     const prec = e[1], dernier = e[0];
     let verdict = '<p class="muted">Premier entraînement enregistré : les prochains seront comparés à celui-ci.</p>';
     if (prec) {
       if (!comparable(dernier, prec)) verdict = '<p class="muted">Le jeu de données, le découpage ou la cible ont changé depuis l\'entraînement précédent : les chiffres ne sont pas comparables.</p>';
-      else { const v = (cls ? verdictCls : verdictReg)(dernier, prec); verdict = `<div class="${v.cls === 'ok' ? 'tip' : v.cls === 'warn' ? 'alert' : 'hint'}">${esc(v.txt)}</div>`; }
+      else { const v = (grp ? verdictGrp : cls ? verdictCls : verdictReg)(dernier, prec); verdict = `<div class="${v.cls === 'ok' ? 'tip' : v.cls === 'warn' ? 'alert' : 'hint'}">${esc(v.txt)}</div>`; }
     }
     const lignes = e.map((x, i) => {
       const autre = !comparable(x, dernier);
-      const cellules = cls
+      const cellules = grp
+        ? `<td>${x.k}${x.k_manuel ? ' (choisi)' : ''}</td><td>${x.silhouette == null ? '–' : fr(x.silhouette, 3)}</td><td>${x.stabilite == null ? '–' : fr(x.stabilite, 3)}</td><td>${x.lien || '–'}</td>`
+        : cls
         ? `<td>${pc(x.test_accuracy)}</td><td>${fr(x.f1, 3)}</td><td>${x.auc == null ? '–' : fr(x.auc, 3)}</td><td>${pc(x.baseline)}</td>`
         : `<td>${fr(x.r2, 3)}</td><td>${fr(x.rmse, 4)}</td><td>${fr(x.mae, 4)}</td><td>${fr(x.rmse_reference, 4)}</td>`;
       return `<tr><td>${i === 0 ? '<b>dernier</b>' : '#' + (e.length - i)}</td><td class="small">${date(x.t)}</td>${cellules}`
         + `<td>${x.n_vars}</td><td class="small">${x.optuna ? 'Optuna' : ''}${autre ? ' ⚠ autres données ou découpage' : ''}</td></tr>`;
     }).join('');
-    const tete = cls ? '<th>Réussite (test)</th><th>F1</th><th>AUC</th><th>Réponse fixe</th>' : '<th>R² (test)</th><th>Erreur typique</th><th>Écart moyen</th><th>Si moyenne</th>';
+    const tete = grp ? '<th>Groupes</th><th>Silhouette</th><th>Stabilité</th><th>Lien</th>' : cls ? '<th>Réussite (test)</th><th>F1</th><th>AUC</th><th>Réponse fixe</th>' : '<th>R² (test)</th><th>Erreur typique</th><th>Écart moyen</th><th>Si moyenne</th>';
     zone.innerHTML = `<div class="card"><h2 data-aide="historique">Historique des entraînements</h2>${verdict}`
       + `<div class="scroll" style="margin-top:10px"><table class="tbl"><tr><th>N°</th><th>Date</th>${tete}<th>Variables</th><th></th></tr>${lignes}</table></div>`
-      + '<p class="muted small" style="margin:8px 0 0">Les 20 derniers entraînements sont gardés. Les chiffres sont mesurés sur les données de test ; une marge d\'incertitude due au tirage existe toujours.</p></div>';
+      + '<p class="muted small" style="margin:8px 0 0">Les derniers calculs sont gardés. ' + (grp ? 'Pas de test ici : les groupes sont jugés par la silhouette et la stabilité.' : 'Les chiffres sont mesurés sur les données de test ; une marge d\'incertitude due au tirage existe toujours.') + '</p></div>';
   }
   window.HISTO = { dessiner };
 })();

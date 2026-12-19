@@ -10,6 +10,7 @@ import json
 import numpy as np
 
 import donnees
+import groupes
 import reglages as prefs
 import univarie
 from reglages import ErreurImport
@@ -17,9 +18,7 @@ from reglages import ErreurImport
 lim = prefs.limite
 
 MOTEUR = 2
-DOSSIER = prefs.ESPACE / "clustering"
-FICHIER = DOSSIER / "kmeans.json"
-GROUPES = DOSSIER / "groupes.json"     # le groupe de chaque ligne, pour comparer sans relancer
+DOSSIER = groupes.DOSSIER
 
 
 def _f(x, n=6):
@@ -100,9 +99,10 @@ def cle(variables, k):
     return hashlib.sha1(contenu.encode("utf-8")).hexdigest()[:12]
 
 
-def kmeans(variables, k=None):
-    """Lance K-means, mesure tout et enregistre le résultat."""
+def kmeans(mid, variables, k=None):
+    """Lance le modèle `mid` (K-means), mesure tout et enregistre le résultat."""
     from sklearn.metrics import adjusted_rand_score
+    nom = groupes.modele(mid)["nom"]
     df, types, _, ordres = univarie.jeu_actif()
     variables = list(dict.fromkeys(variables or []))
     if len(variables) < 2:
@@ -166,21 +166,23 @@ def kmeans(variables, k=None):
            "projection": _projection(X, labels, m.cluster_centers_)}
     res["avis"] = _avis(res)
     res["cle"] = cle(variables, k)
+    res["nom"] = nom
     DOSSIER.mkdir(parents=True, exist_ok=True)
-    GROUPES.write_text(json.dumps({"donnees": donnees.signature(),
-                                   "lignes": np.flatnonzero(complet.to_numpy()).tolist(),
-                                   "groupes": labels.tolist()}), encoding="utf-8")
-    FICHIER.write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
-    return {**res, "a_jour": True}
+    (DOSSIER / f"{mid}_groupes.json").write_text(json.dumps({
+        "donnees": donnees.signature(), "lignes": np.flatnonzero(complet.to_numpy()).tolist(),
+        "groupes": labels.tolist()}), encoding="utf-8")
+    groupes.ecrire_resultat(mid, res)
+    groupes.noter_historique(mid, res)
+    return {**res, "id": mid, "a_jour": True}
 
 
-def comparer(noms):
+def comparer(mid, noms):
     """Compare les groupes trouvés à d'autres variables, sans relancer K-means."""
     import pandas as pd
     from scipy import stats
     try:
-        g = json.loads(GROUPES.read_text(encoding="utf-8"))
-        res = json.loads(FICHIER.read_text(encoding="utf-8"))
+        g = json.loads((DOSSIER / f"{mid}_groupes.json").read_text(encoding="utf-8"))
+        res = groupes.lire_fichier(mid) or {}
     except (OSError, ValueError):
         raise ErreurImport("Lance d'abord K-means : il n'y a pas encore de groupes à comparer.")
     if g["donnees"] != donnees.signature():
@@ -220,7 +222,7 @@ def comparer(noms):
                             "eta2": _f(entre / total if total else 0),
                             "p": None if h is None else _f(h.pvalue)})
     res["comparer"] = noms
-    FICHIER.write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
+    groupes.ecrire_resultat(mid, res)
     return {"comparaisons": sorties}
 
 
@@ -246,11 +248,11 @@ def _avis(res):
     return avis
 
 
-def lire():
-    try:
-        res = json.loads(FICHIER.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+def lire(mid):
+    groupes.modele(mid)
+    res = groupes.lire_fichier(mid)
+    if res is None:
         return None
-    return {**res, "a_jour": bool(res.get("moteur") == MOTEUR
+    return {**res, "id": mid, "a_jour": bool(res.get("moteur") == MOTEUR
                                   and res.get("graine") == prefs.graine()
                                   and res.get("donnees") == donnees.signature())}

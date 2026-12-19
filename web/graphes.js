@@ -70,7 +70,14 @@
   const colorees = svg => [...svg.querySelectorAll(MARQUES)].filter(attrCoul);
   const groupes = svg => { const m = new Map(); colorees(svg).forEach(el => { const k = attrCoul(el)[1]; if (!m.has(k)) m.set(k, []); m.get(k).push(el); }); return m; };
   const textes = svg => { const t = [...svg.querySelectorAll('text')]; return { x: t.find(e => e.getAttribute('text-anchor') === 'middle' && !e.getAttribute('transform') && +e.getAttribute('y') > svg.viewBox.baseVal.height - 8), y: t.find(e => (e.getAttribute('transform') || '').includes('rotate(-90)')) }; };
-  const peindre = (el, c) => { const a = attrCoul(el) || (hex(el.getAttribute('fill')) ? ['fill'] : ['stroke']); el.setAttribute(a[0], c); };
+  /* Le contour d'une barre suit sa couleur (même teinte, plus foncée) : on n'a qu'une couleur à
+     choisir, et le code R applique la même règle (fonction `assombrir` de exportr_stats.py). */
+  const assombrir = c => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.8).toString(16).padStart(2, '0')).join('');
+  const peindre = (el, c) => {
+    const a = attrCoul(el) || (hex(el.getAttribute('fill')) ? ['fill'] : ['stroke']); el.setAttribute(a[0], c);
+    const t = hex(el.getAttribute('stroke'));
+    if (a[0] === 'fill' && t && !SANS.has(t) && hex(c)) el.setAttribute('stroke', assombrir(hex(c)));
+  };
   const cacher = (el, oui) => { if (el) el.style.display = oui ? 'none' : ''; };
   const cle = fig => (document.body.dataset.page || location.pathname) + '|' + fig.querySelector('svg').getAttribute('aria-label');
 
@@ -212,6 +219,14 @@
       else if (b.hasAttribute('data-fe-init')) { fig._spec = {}; appliquer(fig, {}); enregistrer(fig, null); p.remove(); panneau(fig); }
       else if (b.hasAttribute('data-fe-fermer')) { mode(false); p.remove(); }
     });
+    /* en mode « cliquer sur un élément », l'élément sous la souris est mis en évidence (et lui seul :
+       ceux qu'on ne peut pas colorer ne réagissent pas) */
+    const survol = e => {
+      svg.querySelectorAll('.figsurvol').forEach(x => x.classList.remove('figsurvol'));
+      const el = actif && e.type === 'mouseover' ? e.target.closest(MARQUES) : null;
+      if (el && svg.contains(el) && colorees(svg).includes(el)) el.classList.add('figsurvol');
+    };
+    svg.addEventListener('mouseover', survol); svg.addEventListener('mouseleave', survol);
     svg.addEventListener('click', e => {
       if (!actif) return;
       const el = e.target.closest(MARQUES); if (!el || !svg.contains(el) || !colorees(svg).includes(el)) return;

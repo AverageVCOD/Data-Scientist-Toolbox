@@ -161,9 +161,20 @@ def lire(chemin, genre, reg, nrows=None):
 
 
 # --------------------------------------------------------------------- types
+def affichable(serie):
+    """La série prête à être écrite : une colonne de nombres entiers qui a des valeurs manquantes
+    est stockée en décimaux par pandas (2012.0) ; on la ramène à des entiers (2012)."""
+    if serie.dtype.kind == "f":
+        x = serie.dropna()
+        if len(x) and bool((x == x.round()).all()) and bool((x.abs() < 1e15).all()):
+            vals = [v if v != v else int(v) for v in serie.tolist()]
+            return serie.__class__(vals, index=serie.index, name=serie.name, dtype=object)
+    return serie
+
+
 def _exemples(serie):
     vus = []
-    for v in serie.dropna().head(200):
+    for v in affichable(serie).dropna().head(200):
         t = str(v)[:30]
         if t not in vus:
             vus.append(t)
@@ -423,7 +434,7 @@ def decrire(df, lignes_total, partiel):
                          "nombres": round(part_nombres(s, pd), 4),
                          "dec_brut": _decimales_brutes(s, pd),
                          "uniques": int(s.nunique()), "exemples": _exemples(s)})
-    tete = df.head(20).astype(object)
+    tete = df.head(20).apply(affichable).astype(object)
     tete = tete.where(tete.notna(), None)
     lignes = [[None if v is None else str(v)[:60] for v in ligne] for ligne in tete.values.tolist()]
     return {"lignes": n, "lignes_total": lignes_total, "partiel": partiel, "colonnes": colonnes,

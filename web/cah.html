@@ -14,25 +14,46 @@
   <section id="plein" hidden>
     <div class="split">
       <div class="card">
-        <h2>Quelles variables ?</h2>
-        <p class="muted small">Des nombres seulement. Elles sont centrées et réduites : aucune ne domine à cause de son unité. Les lignes où une valeur manque sont ignorées.</p>
-        <div class="row" style="margin:8px 0"><button class="btn sm" id="tout">Tout cocher</button><button class="btn sm" id="rien">Tout décocher</button></div>
-        <div class="vlist" id="vars"></div>
-        <label class="small muted" for="lien" style="display:block;margin-top:14px">Façon de mesurer la distance entre deux groupes</label>
-        <select class="sel" id="lien" style="width:100%"></select>
-        <div class="adv" style="margin-top:14px"><label class="small muted" for="k">Nombre de groupes (vide : DST le choisit avec la silhouette)</label>
-          <input class="in" id="k" type="text" inputmode="numeric" placeholder="automatique" style="width:100%"></div>
-        <button class="btn primary" id="lancer" style="margin-top:14px;width:100%">Construire l'arbre</button>
-        <p class="small muted" id="raison" style="margin:8px 0 0"></p>
+        <div class="row"><h2>Mes modèles</h2><span class="sp"></span><button class="btn sm primary" id="nouveau">+ Nouveau</button></div>
+        <div class="liste" id="mesModeles" style="margin-top:12px"></div>
+        <p class="muted small" id="listeVide" hidden>Aucun modèle de cette méthode pour l'instant. Clique sur « Nouveau ». L'onglet « Comparer » met côte à côte tous tes modèles de groupes.</p>
       </div>
-      <div id="exploit" style="margin:0 0 10px"></div>
-      <div id="resultat"><div class="tip">Coche les variables qui décrivent tes lignes, choisis la façon de fusionner (Ward convient à la plupart des cas), puis lance. La CAH est limitée à <span id="limite"></span> lignes : au-delà, le calcul devient trop lourd.</div></div>
+      <div id="droite">
+        <div id="exploit" style="margin:0 0 10px"></div>
+        <div class="card" id="editeur" hidden>
+          <div class="row">
+            <div style="flex:1;min-width:200px"><label class="small muted" for="nomModele">Nom du modèle</label><br>
+              <input class="in" id="nomModele" type="text" maxlength="40" style="width:100%;max-width:340px"></div>
+            <span class="pill" id="statut"></span>
+            <button class="btn sm" id="dupli" title="Crée un second modèle avec les mêmes choix, sans ses résultats">Dupliquer</button>
+            <button class="btn sm" id="suppr">Supprimer</button>
+          </div>
+          <h3 style="margin-top:18px">1. Avec quelles variables ?</h3>
+          <p class="muted small">Des nombres seulement. Elles sont centrées et réduites : aucune ne domine à cause de son unité. Les lignes où une valeur manque sont ignorées et comptées.</p>
+          <div class="row"><button class="btn sm" id="tout">Tout cocher</button><button class="btn sm" id="rien">Tout décocher</button></div>
+          <div class="vlist" id="vars"></div>
+          <h3 style="margin-top:18px">2. Réglages</h3>
+          <div class="tabs adv" id="modeReglage" style="margin:0 0 12px"></div>
+          <p class="muted small" id="defautTxt"></p>
+          <div class="adv" id="blocManuel" hidden>
+            <label class="small muted" for="lien" style="display:block">Façon de mesurer la distance entre deux groupes (Ward convient à la plupart des cas)</label>
+            <select class="sel" id="lien" style="width:100%;max-width:340px;margin-bottom:12px"></select>
+            <label class="small muted" for="k">Nombre de groupes (laisse vide pour que DST le choisisse avec la silhouette)</label>
+            <input class="in" id="k" type="text" inputmode="numeric" placeholder="automatique" style="width:100%;max-width:340px">
+          </div>
+          <div class="row" style="margin-top:20px"><button class="btn primary" id="lancer">Construire l'arbre</button><span class="small muted" id="raison" aria-live="polite"></span></div>
+        </div>
+        <div id="resultat"><div class="tip" id="intro">Choisis des variables, puis lance. La CAH est limitée à <span id="limite"></span> lignes : au-delà, le calcul devient trop lourd.</div></div>
+      </div>
     </div>
   </section>
 </main>
 <script src="layout.js"></script>
 <script src="exploitation.js"></script>
 <script src="graphes.js"></script>
+<script src="comparatif.js"></script>
+<script src="historique.js"></script>
+<script src="viz.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -40,7 +61,10 @@
   const { nb, W, G, D, Hh, B, ticks, echelle, axes, cadre } = GRAPHES;
   const PAL = ['#e9872c', '#586880', '#3d9b5a', '#9b6bd6', '#c0392b', '#2c9ab5', '#b58a2c', '#7a7a7a', '#d65b9b', '#6b8e23'];
   const CLE = 'cah.vue';
+  const URLP = new URLSearchParams(location.search), KIND = 'cah', BASE = 'CAH';
+  let ID = URLP.get('id'), liste = [];      // le modèle ouvert (null : aucun modèle de cette méthode)
   let cand = null, res = null, vue = (window.DST.memo(CLE) || {}).vue || 'resume';
+  let mode = 'defaut', pastilles = null;
   const note = (t, cls) => { $('note').innerHTML = t ? `<div class="${cls || 'alert'}">${esc(t)}</div>` : ''; };
   const choisies = () => [...document.querySelectorAll('#vars input:checked')].map(i => i.dataset.v);
   const nomG = i => 'Groupe ' + (i + 1);
@@ -135,13 +159,58 @@
       <div class="card" style="margin-top:16px"><h3>Où couper l'arbre ?</h3><p class="small">Un grand écart entre deux fusions successives signale un découpage naturel : on coupe juste avant la fusion qui réunit des groupes très éloignés.</p>${sauts()}</div>`;
   }
 
-  const VUES = [['resume', 'Résumé', resume], ['groupes', 'Les groupes', groupes], ['carte', 'Projection', carte], ['k', 'Choix du nombre', choixK]];
+  const VUES = [['resume', 'Résumé', resume], ['groupes', 'Les groupes', groupes], ['carte', 'Projection', carte], ['k', 'Choix du nombre', choixK], ['hist', 'Historique', () => '<div id="zoneHisto"></div>'], ['comp', 'Comparer', () => '<div id="zoneComp"></div>']];
   function afficher() {
-    window.DST.exploitation.bouton($('exploit'), { type: 'cah', params: {}, raison: res.a_jour ? '' : 'Relance la CAH : les résultats sont périmés.' });
+    window.DST.exploitation.bouton($('exploit'), { type: 'cah', params: { id: ID }, raison: res.a_jour ? '' : 'Relance la CAH : les résultats sont périmés.' });
     if (!VUES.some(v => v[0] === vue)) vue = 'resume';
     const perime = res.a_jour ? '' : '<div class="alert" style="margin-bottom:12px">Le jeu de données a changé depuis ce calcul : relance-le pour mettre les résultats à jour.</div>';
     $('resultat').innerHTML = `<div class="tabs" id="tabs">${VUES.map(([k, l]) => `<button data-t="${k}" class="${k === vue ? 'on' : ''}">${l}</button>`).join('')}</div>${perime}<div>${VUES.find(v => v[0] === vue)[2]()}</div>`;
     $('tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { vue = b.dataset.t; window.DST.memo(CLE, { vue }); afficher(); } };
+    if (vue === 'hist') api('/api/clustering/' + ID + '/historique').then(h => HISTO.dessiner($('zoneHisto'), h, 'grp'));
+    if (vue === 'comp') comparer().then(h => { $('zoneComp').innerHTML = h; });
+  }
+
+  /* ------------------------------------------------------------ mes modèles */
+  const PAGES = { kmeans: 'clustering.html', cah: 'cah.html' };
+  const NOMS = { kmeans: 'K-means', cah: 'CAH' };
+  async function mesModeles() {
+    liste = await api('/api/clustering/resumes?kind=' + KIND);
+    $('listeVide').hidden = liste.length > 0;
+    $('mesModeles').innerHTML = liste.map(l => `<a class="item ${l.id === ID ? 'on' : ''}" href="${PAGES[KIND]}?id=${l.id}" style="text-decoration:none;color:inherit"><span style="flex:1"><b>${esc(l.nom)}</b>
+      <small>${l.variables ? `${l.k} groupes · silhouette ${nb(l.silhouette)}` : 'variables à choisir'}</small></span>${l.variables ? (l.a_jour ? '' : '<span class="pill warn">à relancer</span>') : '<span class="pill">pas encore calculé</span>'}</a>`).join('');
+    const cur = liste.find(l => l.id === ID);
+    if (cur) $('statut').outerHTML = `<span class="pill ${cur.variables ? (cur.a_jour ? 'ok' : 'warn') : ''}" id="statut">${cur.variables ? (cur.a_jour ? 'à jour' : 'à relancer') : 'Pas encore calculé'}</span>`;
+  }
+  async function comparer() {
+    const lignes = await api('/api/clustering/resumes');
+    const faites = lignes.filter(l => l.variables);
+    const memesVars = new Set(faites.map(l => JSON.stringify(l.variables.slice().sort()))).size <= 1;
+    return `<div class="card"><h3>Les modèles côte à côte</h3>
+      ${!faites.length ? '<p class="small muted">Aucun modèle n\'a encore été calculé.</p>' : `<div class="scroll"><table class="tbl"><tr><th>Modèle</th><th>Méthode</th><th>Variables</th><th>Groupes</th><th>Silhouette</th><th>Stabilité</th><th>Lignes</th></tr>
+      ${lignes.map(l => l.variables ? `<tr data-go="${PAGES[l.kind]}?id=${l.id}" style="cursor:pointer"><td><b>${esc(l.nom)}</b></td><td>${NOMS[l.kind]}${l.lien ? ' (' + esc(l.lien) + ')' : ''}</td><td>${l.variables.length}</td><td>${l.k}${l.k_manuel ? ' (choisi)' : ''}</td><td>${nb(l.silhouette)}</td><td>${l.stabilite == null ? '—' : nb(l.stabilite)}</td><td>${fr(l.n.utilisees)}</td></tr>`
+        : `<tr><td><b>${esc(l.nom)}</b></td><td colspan="6" class="muted small"><a href="${PAGES[l.kind]}?id=${l.id}">pas encore calculé</a></td></tr>`).join('')}</table></div>`}
+      ${faites.length > 1 && !memesVars ? '<div class="tip" style="margin-top:10px">Les modèles n\'utilisent pas les mêmes variables : leurs silhouettes ne se comparent pas vraiment. Relance-les avec les mêmes variables.</div>' : ''}
+      ${faites.some(l => !l.a_jour) ? '<div class="tip" style="margin-top:10px">Le jeu de données a changé depuis certains calculs : relance-les pour comparer à données égales.</div>' : ''}
+      <p class="muted small" style="margin-top:10px">Une silhouette plus haute veut dire des groupes plus nets, pas forcément plus utiles : regarde aussi ce qui distingue les groupes. Clique une ligne pour ouvrir le modèle.</p></div>`;
+  }
+  document.addEventListener('click', e => { const tr = e.target.closest('tr[data-go]'); if (tr) location.href = tr.dataset.go; });
+  const aucunModele = () => {
+    $('editeur').hidden = true; $('exploit').innerHTML = '';
+    $('resultat').innerHTML = '<div class="tip">Clique sur « + Nouveau » pour créer un modèle, le nommer, puis le lancer.</div><div id="compar" style="margin-top:14px"></div>';
+    COMPARATIF.dessiner($('compar'), 'groupes', KIND);
+  };
+
+  /* ------------------------------------------------------------ réglages : trois pastilles
+     communes à tous les modèles ; ici seulement « par défaut » et « manuel », car DST choisit
+     déjà seul le nombre de groupes (silhouette) : Optuna n'apporterait rien. */
+  function majMode() {
+    pastilles(mode);
+    $('blocManuel').hidden = mode !== 'manuel'; $('defautTxt').hidden = mode !== 'defaut';
+  }
+  function dessinerChoix() {
+    pastilles = VIZ.modeReglage($('modeReglage'), { sansOptuna: true, change: v => { mode = v; majMode(); } });
+    $('defautTxt').textContent = "DST utilise le lien de Ward (le plus courant), construit l'arbre, puis le coupe au nombre de groupes de meilleure silhouette.";
+    mode = 'defaut'; majMode(); majBouton();
   }
 
   $('tout').onclick = () => { document.querySelectorAll('#vars > label:not([hidden]) input:not(:disabled)').forEach(i => { i.checked = true; }); majBouton(); };
@@ -150,24 +219,60 @@
   $('lancer').onclick = async () => {
     note('');
     let k = null;
-    if ($('k').value.trim()) { k = parseInt($('k').value, 10); if (!isFinite(k)) { note('Écris un nombre entier de groupes, ou laisse vide.'); return; } }
+    if (mode === 'manuel' && $('k').value.trim()) { k = parseInt($('k').value, 10); if (!isFinite(k)) { note('Écris un nombre entier de groupes, ou laisse vide.'); return; } }
     $('lancer').disabled = true; $('raison').textContent = 'Calcul en cours…';
     try {
-      res = await post('/api/cah', { variables: choisies(), lien: $('lien').value, k });
-      vue = 'resume'; window.DST.memo(CLE, { vue }); afficher();
+      res = await post('/api/clustering/' + ID, { variables: choisies(), k, lien: mode === 'manuel' ? $('lien').value : 'ward' });
+      vue = 'resume'; window.DST.memo(CLE, { vue }); afficher(); mesModeles();
     } catch (e) { note(e.message); }
     majBouton();
   };
 
   async function restaurer() {
-    const r = await api('/api/cah');
-    if (r.vide) return;
+    const copie = sessionStorage.getItem('dst.copie.' + ID);
+    const r = copie ? { vide: true } : await api('/api/clustering/' + ID);
+    const c = copie ? JSON.parse(copie) : null;
+    if (copie) sessionStorage.removeItem('dst.copie.' + ID);
+    if (r.vide && !c) return;
     const dispo = new Set([...document.querySelectorAll('#vars input:not(:disabled)')].map(i => i.dataset.v));
-    if (!r.variables.every(v => dispo.has(v))) return;
-    document.querySelectorAll('#vars input').forEach(i => { i.checked = r.variables.includes(i.dataset.v); });
-    $('lien').value = r.lien; if (r.k_manuel) $('k').value = r.k;
-    majBouton(); res = r; afficher();
+    const vars = c ? c.variables : r.variables;
+    if (!vars.every(v => dispo.has(v))) return;
+    document.querySelectorAll('#vars input').forEach(i => { i.checked = vars.includes(i.dataset.v); });
+    const lien = c ? c.lien : r.lien, kk = c ? c.k : (r.k_manuel ? r.k : '');
+    if (kk || lien !== 'ward') { mode = 'manuel'; $('k').value = kk; $('lien').value = lien; }
+    majMode(); majBouton();
+    if (r.vide) return;
+    res = r; afficher();
   }
+
+  $('nouveau').onclick = async () => {
+    try {
+      let k = liste.length + 1; while (liste.some(l => l.nom === `${BASE} ${k}`)) k++;
+      const m = await post('/api/clustering/modeles', { kind: KIND, nom: `${BASE} ${k}` });
+      location.href = PAGES[KIND] + '?id=' + m.id;
+    } catch (e) { note(e.message); }
+  };
+  let minuteur;
+  $('nomModele').oninput = () => {
+    clearTimeout(minuteur);
+    minuteur = setTimeout(async () => {
+      const nom = $('nomModele').value.trim(); if (!nom || !ID) return;
+      try { await api('/api/clustering/modeles/' + ID, { method: 'PUT', body: JSON.stringify({ nom }), headers: { 'Content-Type': 'application/json' } }); note(''); await mesModeles(); }
+      catch (e) { note(e.message); }
+    }, 450);
+  };
+  $('dupli').onclick = async () => {
+    try {
+      const m = await post('/api/clustering/modeles', { kind: KIND, nom: `${$('nomModele').value.trim().slice(0, 32)} (copie)` });
+      sessionStorage.setItem('dst.copie.' + m.id, JSON.stringify({ variables: choisies(), k: $('k').value, lien: $('lien').value }));
+      location.href = PAGES[KIND] + '?id=' + m.id;
+    } catch (e) { note(e.message); }
+  };
+  $('suppr').onclick = async () => {
+    if ($('suppr').dataset.sur !== '1') { $('suppr').dataset.sur = '1'; $('suppr').textContent = 'Confirmer la suppression'; return; }
+    try { await api('/api/clustering/' + ID, { method: 'DELETE' }); } catch (e) { return note(e.message); }
+    location.href = PAGES[KIND];
+  };
 
   (async () => {
     try {
@@ -181,8 +286,12 @@
       }
       $('limite').textContent = fr(cand.max_lignes);
       $('lien').innerHTML = Object.entries(cand.liens).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
-      $('vars').innerHTML = cand.variables.map(v => `<label class="item ${v.ok ? '' : 'off'}" style="cursor:${v.ok ? 'pointer' : 'not-allowed'}"><input type="checkbox" data-v="${esc(v.nom)}" ${v.ok ? 'checked' : 'disabled'}><span style="flex:1"><b>${esc(v.nom)}</b><small>${v.ok ? esc(v.type) : esc(v.raison.replace('K-means', 'La CAH'))}</small></span></label>`).join('');
-      $('plein').hidden = false; majBouton(); await restaurer();
+            $('vars').innerHTML = cand.variables.map(v => `<label class="item ${v.ok ? '' : 'off'}" style="cursor:${v.ok ? 'pointer' : 'not-allowed'}"><input type="checkbox" data-v="${esc(v.nom)}" ${v.ok ? '' : 'disabled'}><span style="flex:1"><b>${esc(v.nom)}</b><small>${v.ok ? esc(v.type) : esc(v.raison.replace('K-means', 'La CAH'))}</small></span></label>`).join('');
+      $('plein').hidden = false; await mesModeles();
+      if (!liste.some(l => l.id === ID)) ID = null;
+      if (!ID) { aucunModele(); return; }
+      $('editeur').hidden = false; $('nomModele').value = liste.find(l => l.id === ID).nom;
+      dessinerChoix(); await restaurer(); await mesModeles();
     } catch (e) { note(e.message); }
   })();
 })();

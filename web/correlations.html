@@ -53,13 +53,13 @@
     let s = '';
     v.forEach((nom, i) => {
       const court = nom.length > 20 ? nom.slice(0, 19) + '…' : nom;
-      s += `<text x="${marge - 6}" y="${marge + i * cote + cote / 2 + 4}" text-anchor="end" font-size="12">${esc(court)}</text>`;
-      s += `<text transform="translate(${marge + i * cote + cote / 2 + 4},${marge - 6}) rotate(-60)" font-size="12">${esc(court)}</text>`;
+      s += `<text x="${marge - 6}" y="${marge + i * cote + cote / 2 + 4}" text-anchor="end" font-size="12" fill="var(--ink)">${esc(court)}</text>`;
+      s += `<text transform="translate(${marge + i * cote + cote / 2 + 4},${marge - 6}) rotate(-60)" font-size="12" fill="var(--ink)">${esc(court)}</text>`;
       v.forEach((_, j) => {
         const r = res.r[i][j], p = res.p[i][j];
         s += `<g><title>${esc(nom)} / ${esc(v[j])} : r = ${f2(r)}${i !== j && p !== null ? ', p ' + (p < 0.001 ? '< 0,001' : '= ' + fr(p, 3)) + ', ' + res.n_paires[i][j] + ' lignes' : ''}</title>`
           + `<rect x="${marge + j * cote}" y="${marge + i * cote}" width="${cote - 1}" height="${cote - 1}" fill="${i === j ? '#e6e4de' : couleur(r)}"/>`
-          + (i === j ? '' : `<text x="${marge + j * cote + cote / 2}" y="${marge + i * cote + cote / 2 + 4}" text-anchor="middle" font-size="${cote < 44 ? 10 : 12}">${f2(r)}${cote >= 44 ? etoiles(p) : ''}</text>`) + '</g>';
+          + (i === j ? '' : `<text x="${marge + j * cote + cote / 2}" y="${marge + i * cote + cote / 2 + 4}" text-anchor="middle" font-size="${cote < 44 ? 10 : 12}" fill="#242424">${f2(r)}${cote >= 44 ? etoiles(p) : ''}</text>`) + '</g>';
       });
     });
     return `<div class="card"><h3>Matrice des corrélations (${res.methode === 'pearson' ? 'Pearson' : 'Spearman'})</h3>

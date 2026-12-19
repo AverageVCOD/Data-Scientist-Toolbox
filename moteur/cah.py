@@ -4,12 +4,11 @@ On part de chaque ligne seule, puis on fusionne à chaque étape les deux groupe
 Le dendrogramme garde la trace de toutes les fusions ; on le coupe pour obtenir k groupes.
 Variables quantitatives centrées-réduites ; lignes incomplètes ignorées et comptées (T38) ;
 nombre de lignes plafonné par un paramètre (le calcul grossit comme le carré)."""
-import json
-
 import numpy as np
 
 import clustering
 import donnees
+import groupes
 import reglages as prefs
 import univarie
 from reglages import ErreurImport
@@ -19,7 +18,6 @@ lim = prefs.limite
 MOTEUR = 1
 LIENS = {"ward": "Ward (groupes compacts, le plus courant)", "complete": "Lien complet (diamètre)",
          "average": "Lien moyen", "single": "Lien simple (chaînes)"}
-FICHIER = clustering.DOSSIER / "cah.json"
 _f = clustering._f
 
 
@@ -39,7 +37,8 @@ def _sauts(hauteurs):
     return int(min(max(len(h) - i, 2), lim('k_max')))
 
 
-def cah(variables, lien="ward", k=None):
+def cah(mid, variables, lien="ward", k=None):
+    nom = groupes.modele(mid)["nom"]
     from scipy.cluster import hierarchy as hi
     if lien not in LIENS:
         raise ErreurImport("Ce type de lien n'existe pas.")
@@ -112,9 +111,10 @@ def cah(variables, lien="ward", k=None):
                             "coupure": _f(coupure) if coupure is not None else None},
            "projection": clustering._projection(X, labels, centres)}
     res["avis"] = _avis(res)
-    clustering.DOSSIER.mkdir(parents=True, exist_ok=True)
-    FICHIER.write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
-    return {**res, "a_jour": True}
+    res["nom"] = nom
+    groupes.ecrire_resultat(mid, res)
+    groupes.noter_historique(mid, res)
+    return {**res, "id": mid, "a_jour": True}
 
 
 def _avis(res):
@@ -134,11 +134,11 @@ def _avis(res):
     return avis
 
 
-def lire():
-    try:
-        res = json.loads(FICHIER.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+def lire(mid):
+    groupes.modele(mid)
+    res = groupes.lire_fichier(mid)
+    if res is None:
         return None
-    return {**res, "a_jour": bool(res.get("moteur") == MOTEUR
+    return {**res, "id": mid, "a_jour": bool(res.get("moteur") == MOTEUR
                                   and res.get("graine") == prefs.graine()
                                   and res.get("donnees") == donnees.signature())}
