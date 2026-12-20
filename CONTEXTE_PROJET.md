@@ -233,7 +233,7 @@ Les principes d'entraînement et d'évaluation existants dans VERIA constituent 
 - Entraînement et évaluation adaptés aux tâches.
 - Optimisation automatique des hyperparamètres lorsque pertinent.
 - Analyse univariée et tests statistiques, chaque test étant suivi de son graphique.
-- Analyses factorielles : ACP et AFCM.
+- Analyses factorielles : ACP et AFCM ; carte t-SNE des lignes (ajoutée le 20/12, DECISIONS T272).
 - Génération de code R (export).
 - Fonctionnement individuel, local et sous Windows.
 
@@ -496,7 +496,7 @@ La navigation doit organiser les grandes étapes du travail et aider l'utilisate
 **Navigation (décision du 13/12/2026).** Il n'y a pas de pipeline imposé : l'utilisateur peut enchaîner les analyses dans l'ordre qu'il veut (par exemple une classification, puis une architecture, puis une analyse univariée). Le menu de gauche est donc organisé en **trois blocs déroulants** qui représentent le chemin de la vie de la donnée, chacun suivi de la liste de toutes les manipulations, avec la version prévue :
 
 - **Données** : Import, Vérification (valeurs manquantes, valeurs atypiques), Nettoyage (V1.5), Génération (V3).
-- **Analyse** : Univariée (avec tests), Multivariée (ACP, AFCM), Régression, Classification supervisée (méthodes et architectures), Classification non supervisée (clustering, K-means). *(mis à jour le 14/12, voir DECISIONS T32)*
+- **Analyse** : Univariée (avec tests), Multivariée (ACP, AFCM, t-SNE), Régression, Classification supervisée (méthodes et architectures), Classification non supervisée (clustering, K-means). *(mis à jour le 14/12, voir DECISIONS T32)*
 - **Exploitation** : Code R (V1), Code Python (V2 ou V3), Visualisation (V2).
 
 Noms des blocs validés le 13/12/2026 : Données, Analyse, Exploitation.

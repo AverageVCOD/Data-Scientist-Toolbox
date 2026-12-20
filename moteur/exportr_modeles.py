@@ -414,8 +414,13 @@ def serie_temporelle(params, elements=None):
                  "au moins deux saisons complètes"] if res["saison"] else \
             ["# Pas de saison retenue dans DST : pas de décomposition saisonnière."]
     if "acf" in choix:
-        code += ["par(mfrow = c(1, 2))", "acf(y, main = \"Autocorrélation (ACF)\")",
-                 "pacf(y, main = \"Autocorrélation partielle (PACF)\")", "par(mfrow = c(1, 1))"]
+        seuils = "Seuils de significativité"
+        sans_seuil = any(info_masquee(_retouche("serie", t), seuils)
+                         for t in ("Autocorrélation", "Autocorrélation partielle"))
+        ci = ", ci = 0" if sans_seuil else ""
+        code += ["par(mfrow = c(1, 2))", f"acf(y, main = \"Autocorrélation (ACF)\"{ci})",
+                 f"pacf(y, main = \"Autocorrélation partielle (PACF)\"{ci})",
+                 "par(mfrow = c(1, 1))"]
     modeles_ids = [x["id"] for x in res["test"]["modeles"]]
     if "test" in choix:
         prev = ", ".join(f"{k} = " + PREVISION_R[k].format(y="train", saison=rs(saison))
@@ -433,9 +438,11 @@ def serie_temporelle(params, elements=None):
               "hw": "hw"}.get(best)
         if fn:
             seas = f", seasonal = {rs(saison)}" if best == "hw" else ""
+            bande = _retouche("serie", f"Prévision de {res['valeur']}")
+            pi = ", PI = FALSE" if info_masquee(bande, "Zone d'incertitude de la prévision") else ""
             code += ["", f"h <- {h}   # périodes à prévoir", f"fc <- {fn}(y, h = h{seas})",
                      "plot(fc, main = paste(\"Prévision de\", valeur), xlab = \"Période\", "
-                     "ylab = valeur)", "print(fc)"]
+                     f"ylab = valeur{pi})", "print(fc)"]
         else:
             code += ["", f"h <- {h}", "w <- max(2, min(frequency(y), length(y) %/% 2))",
                      "print(rep(mean(tail(y, w)), h))   # moyenne mobile : dernières valeurs"]

@@ -195,7 +195,7 @@
         + `<text data-etiq="1" x="${pos ? milieu + w + 5 : milieu - w - 5}" y="${i * pas + 19}" text-anchor="${pos ? 'start' : 'end'}">${nb(x.coef_std)}</text>`;
     });
     s += `<text x="${milieu}" y="${l.length * pas + 26}" text-anchor="middle">effet sur ${esc(res.cible)} (même unité que la cible)</text>`;
-    return GRAPHES.svg(s, 'Effet de chaque variable sur ' + res.cible, h);
+    return GRAPHES.svg(s, 'Effet de chaque variable sur ' + res.cible, h, undefined, ' data-nommes="1"');
   }
 
   function axeLog(sx, hauteur, ticksV, h) {

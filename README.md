@@ -53,6 +53,11 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 ## Changelog depuis le dernier commit
 *(Cette section est remplacée à chaque livraison : elle ne décrit que ce qui a changé depuis le dernier commit.)*
 
+- **t-SNE** : nouvelle page dans Analyse › Multivariée : une carte en 2 dimensions des lignes qui se ressemblent (limite de 4000 lignes, réglable dans Paramètres), avec son code R.
+- **Dyschromatopsie** : plus de formes sur les graphiques où chaque élément porte déjà son nom (boîtes à moustaches, barres rangées…).
+- **Série temporelle** : les repères (ligne zéro, zone d'incertitude, séparation passé/prévision, seuils) se masquent comme sur les autres graphiques.
+- **Carte** : une palette choisie ne recolore plus les contours du fond.
+- **Tests** : tests statiques des pages web, tests du t-SNE ; script `tests/verifier_code_r.py` pour faire exécuter le code R généré par R (hors pytest).
 - **Désinstallation** : retirer un outil retire aussi les bibliothèques qu'il avait fait venir, sauf celles dont un autre outil a besoin (aucun orphelin).
 - **Analyse de texte** : 21 langues dans la liste (analyse réduite hors français et anglais) ; la lecture annotée affiche des étiquettes en français (lieu, divers, organisation…) au lieu des codes du modèle.
 - **Mon ordinateur** : pastille de couleur devant chaque catégorie, barre d'espace sous pip.
@@ -66,4 +71,4 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 - **Carte** : en option, un relief (Natural Earth) et des niveaux de détail (régions du monde, départements de France), open source, à télécharger une seule fois depuis Mon ordinateur ; la carte y renvoie quand une ressource manque. Ils ne sont pas encore repris dans le code R. Le bouton « Tout voir » devient « Recadrer ».
 - **Nouvel outil facultatif** : Pillow (catégorie Carte), pour préparer l'image de relief.
 - **Tests** : `test_ressources.py` (préparation des fichiers téléchargés avec un serveur local ; liste des ressources, catégories, espace disque). Les vrais téléchargements depuis internet n'ont pas pu être testés.
-- **Documentation** : DECISIONS.md (T255 à T270), ROADMAP.md (§9), nouveau terme « dyschromatopsie » dans le lexique et le cours, tableau du contenu de Comprendre DST mis à jour.
+- **Documentation** : DECISIONS.md (T255 à T275), ROADMAP.md (§9), nouveau terme « dyschromatopsie » dans le lexique et le cours, tableau du contenu de Comprendre DST mis à jour.

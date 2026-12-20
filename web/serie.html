@@ -61,17 +61,17 @@
     let s = axes(sx, sy, [], ticks(a - marge, b + marge, 4), '', o.ly || '', h);
     const pas = Math.max(1, Math.round(n / 6));
     for (let i = 0; i < n; i += pas) s += `<line x1="${sx(i)}" y1="${h - B}" x2="${sx(i)}" y2="${h - B + 4}" stroke="#aaa"/><text x="${sx(i)}" y="${h - B + 17}" text-anchor="middle">${esc(lisible(etiq[i]))}</text>`;
-    if (o.zero) s += `<line x1="${G}" y1="${sy(0)}" x2="${W - D}" y2="${sy(0)}" stroke="#c9c7c0" stroke-dasharray="3 3"/>`;
+    if (o.zero) s += `<g data-info="Ligne zéro"><line x1="${G}" y1="${sy(0)}" x2="${W - D}" y2="${sy(0)}" stroke="#c9c7c0" stroke-dasharray="3 3"/></g>`;
     if (o.bande) {
       const dec = o.bande.decalage, pts = o.bande.haut.map((v, i) => `${sx(dec + i)},${sy(v)}`).concat(o.bande.bas.map((v, i) => `${sx(dec + i)},${sy(v)}`).reverse());
-      s += `<polygon points="${pts.join(' ')}" fill="${ORANGE}" opacity=".16"/>`;
+      s += `<g data-info="Zone d'incertitude de la prévision"><polygon points="${pts.join(' ')}" fill="${ORANGE}" opacity=".16"/></g>`;
     }
     series.forEach(se => {
       let d = '', ouvert = false;
       se.v.forEach((v, i) => { if (v === null || v === undefined) { ouvert = false; return; } d += `${ouvert ? 'L' : 'M'}${sx((se.dec || 0) + i).toFixed(1)},${sy(v).toFixed(1)}`; ouvert = true; });
       s += `<path d="${d}" fill="none" stroke="${se.c}" stroke-width="${se.w || 1.8}" ${se.t ? `stroke-dasharray="${se.t}"` : ''}/>`;
     });
-    if (o.coupe !== undefined) s += `<line x1="${sx(o.coupe)}" y1="${Hh}" x2="${sx(o.coupe)}" y2="${h - B}" stroke="#9a9a9a" stroke-dasharray="4 3"/>`;
+    if (o.coupe !== undefined) s += `<g data-info="Séparation passé / prévision"><line x1="${sx(o.coupe)}" y1="${Hh}" x2="${sx(o.coupe)}" y2="${h - B}" stroke="#9a9a9a" stroke-dasharray="4 3"/></g>`;
     return cadre(s, o.titre || 'Série', h);
   }
   const legende = l => `<div class="chips" style="margin:4px 0 10px">${l.map(([c, t]) => `<span class="chip"><i style="width:14px;height:3px;background:${c};display:inline-block;border-radius:2px"></i>${esc(t)}</span>`).join('')}</div>`;
@@ -79,7 +79,7 @@
   function barresAcf(v, seuil, titre) {
     const h = 200, n = v.length - 1, sx = i => G + (i + .5) * (W - G - D) / n, sy = echelle(-1, 1, h - B, Hh), l = (W - G - D) / n * .55;
     let s = axes(i => sx(i - 1), sy, [], [-1, -.5, 0, .5, 1], 'décalage (périodes)', '', h);
-    s += `<line x1="${G}" y1="${sy(seuil)}" x2="${W - D}" y2="${sy(seuil)}" stroke="${GRIS}" stroke-dasharray="4 3"/><line x1="${G}" y1="${sy(-seuil)}" x2="${W - D}" y2="${sy(-seuil)}" stroke="${GRIS}" stroke-dasharray="4 3"/>`;
+    s += `<g data-info="Seuils de significativité"><line x1="${G}" y1="${sy(seuil)}" x2="${W - D}" y2="${sy(seuil)}" stroke="${GRIS}" stroke-dasharray="4 3"/><line x1="${G}" y1="${sy(-seuil)}" x2="${W - D}" y2="${sy(-seuil)}" stroke="${GRIS}" stroke-dasharray="4 3"/></g>`;
     for (let i = 1; i <= n; i++) {
       const x = v[i] ?? 0, fort = Math.abs(x) > seuil;
       s += `<rect x="${sx(i - 1) - l / 2}" y="${Math.min(sy(0), sy(x))}" width="${l}" height="${Math.abs(sy(x) - sy(0))}" fill="${fort ? ORANGE : '#d8d6d0'}"/>`;

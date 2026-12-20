@@ -63,7 +63,7 @@
     ['Verts', ['#2e7d4f', '#58a878', '#9fd3b2', '#1c4d31', '#7cbf97', '#cdeadb']],
     ['Gris', ['#3a3d41', '#6b6e72', '#9a9da1', '#c4c6c9', '#1f2124', '#e1e2e4']],
     ['Violets', ['#6a4c93', '#8d6fb0', '#b49ccd', '#43306a', '#a086c0', '#d9cce8']]];
-  const SANS = new Set(['#f1efe9', '#c9c7c0', '#e5e3dd', '#d8d6d0', '#aaa', '#aaaaaa', '#fff', '#ffffff', '#6b6e72', '#242424']);
+  const SANS = new Set(['#f1efe9', '#c9c7c0', '#8a8880', '#e5e3dd', '#d8d6d0', '#aaa', '#aaaaaa', '#fff', '#ffffff', '#6b6e72', '#242424']);
   const hex = c => { c = (c || '').toLowerCase(); if (/^#[0-9a-f]{3}$/.test(c)) c = '#' + [...c.slice(1)].map(x => x + x).join(''); return /^#[0-9a-f]{6}$/.test(c) ? c : null; };
   const MARQUES = 'rect,circle,ellipse,path,polyline,polygon,line';
   const attrCoul = el => { const f = hex(el.getAttribute('fill')) || (el.dataset.c ? hex(el.dataset.c) : null), t = hex(el.getAttribute('stroke')); return f && !SANS.has(f) ? ['fill', f] : t && !SANS.has(t) ? ['stroke', t] : null; };
@@ -140,8 +140,11 @@
     });
     return { par, de };
   }
-  const nbDistinguables = svg => { const { par } = classes(svg); return Math.max(...Object.values(par).map(m => m.size)); };
+  /* Les graphes dont chaque élément porte déjà son nom (boîtes, barres rangées sur un axe) sont marqués
+     data-nommes : la couleur n'y est pas le seul repère, les formes n'y apportent rien. */
+  const nbDistinguables = svg => { if (svg.hasAttribute('data-nommes')) return 0; const { par } = classes(svg); return Math.max(...Object.values(par).map(m => m.size)); };
   function formes(svg) {
+    if (svg.hasAttribute('data-nommes')) return;
     const { par, de } = classes(svg);
     const rang = {}; Object.entries(par).forEach(([cl, m]) => { if (m.size >= 2 && m.size <= MAX_FORMES) rang[cl] = [...m.keys()]; });
     if (!Object.keys(rang).length) return;

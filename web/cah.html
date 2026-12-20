@@ -100,13 +100,13 @@
   function tailles() {
     const t = res.tailles, pas = 28, gauche = 90, h = t.length * pas + 12, max = Math.max(...t);
     const sx = echelle(0, max, gauche, W - 125);
-    return GRAPHES.svg(t.map((n, i) => `<text data-g="${i}" data-k="${nomG(i)}" x="${gauche - 8}" y="${i * pas + 19}" text-anchor="end">${nomG(i)}</text><rect data-g="${i}" x="${gauche}" y="${i * pas + 5}" width="${Math.max(1, sx(n) - gauche)}" height="${pas - 10}" fill="${PAL[i % PAL.length]}" fill-opacity=".8"/><text data-g="${i}" data-etiq="1" x="${sx(n) + 6}" y="${i * pas + 19}">${fr(n)} (${fr(100 * n / res.n.utilisees, 1)} %)</text>`).join(''), 'Taille des groupes', h, W, ` data-ax="y" data-pas="${pas}"`);
+    return GRAPHES.svg(t.map((n, i) => `<text data-g="${i}" data-k="${nomG(i)}" x="${gauche - 8}" y="${i * pas + 19}" text-anchor="end">${nomG(i)}</text><rect data-g="${i}" x="${gauche}" y="${i * pas + 5}" width="${Math.max(1, sx(n) - gauche)}" height="${pas - 10}" fill="${PAL[i % PAL.length]}" fill-opacity=".8"/><text data-g="${i}" data-etiq="1" x="${sx(n) + 6}" y="${i * pas + 19}">${fr(n)} (${fr(100 * n / res.n.utilisees, 1)} %)</text>`).join(''), 'Taille des groupes', h, W, ` data-ax="y" data-pas="${pas}" data-nommes="1"`);
   }
 
   function eta() {
     const l = res.profil.slice().sort((x, y) => y.eta2 - x.eta2), pas = 26, gauche = 130, h = l.length * pas + 12;
     const sx = echelle(0, 1, gauche, W - 60);
-    return GRAPHES.svg(l.map((x, i) => `<text x="${gauche - 8}" y="${i * pas + 19}" text-anchor="end">${esc(x.nom.slice(0, 18))}</text><rect x="${gauche}" y="${i * pas + 5}" width="${Math.max(1, sx(x.eta2) - gauche)}" height="${pas - 9}" fill="#f2c08b" stroke="#e9872c" stroke-width=".8"/><text x="${sx(x.eta2) + 5}" y="${i * pas + 19}">${fr(100 * x.eta2, 0)} %</text>`).join(''), 'Variables qui séparent le mieux les groupes', h);
+    return GRAPHES.svg(l.map((x, i) => `<text x="${gauche - 8}" y="${i * pas + 19}" text-anchor="end">${esc(x.nom.slice(0, 18))}</text><rect x="${gauche}" y="${i * pas + 5}" width="${Math.max(1, sx(x.eta2) - gauche)}" height="${pas - 9}" fill="#f2c08b" stroke="#e9872c" stroke-width=".8"/><text x="${sx(x.eta2) + 5}" y="${i * pas + 19}">${fr(100 * x.eta2, 0)} %</text>`).join(''), 'Variables qui séparent le mieux les groupes', h, undefined, ' data-nommes="1"');
   }
 
   /* le dendrogramme : chaque trait horizontal est une fusion, à la hauteur où elle se fait */
@@ -123,7 +123,7 @@
   function sauts() {
     const hs = res.hauteurs.slice().reverse(), pas = 24, gauche = 130, h = hs.length * pas + 12, max = Math.max(...hs);
     const sx = echelle(0, max, gauche, W - 60);
-    return GRAPHES.svg(hs.map((v, i) => `<text x="${gauche - 8}" y="${i * pas + 18}" text-anchor="end">${i + 2} → ${i + 1} groupe${i ? 's' : ''}</text><rect x="${gauche}" y="${i * pas + 4}" width="${Math.max(1, sx(v) - gauche)}" height="${pas - 8}" fill="#f2c08b" stroke="#e9872c" stroke-width=".8"/><text x="${sx(v) + 5}" y="${i * pas + 18}">${nb(v)}</text>`).join(''), 'Distance de chaque fusion (les dernières)', h);
+    return GRAPHES.svg(hs.map((v, i) => `<text x="${gauche - 8}" y="${i * pas + 18}" text-anchor="end">${i + 2} → ${i + 1} groupe${i ? 's' : ''}</text><rect x="${gauche}" y="${i * pas + 4}" width="${Math.max(1, sx(v) - gauche)}" height="${pas - 8}" fill="#f2c08b" stroke="#e9872c" stroke-width=".8"/><text x="${sx(v) + 5}" y="${i * pas + 18}">${nb(v)}</text>`).join(''), 'Distance de chaque fusion (les dernières)', h, undefined, ' data-nommes="1"');
   }
 
   /* --------------------------------------------------------------------- groupes */

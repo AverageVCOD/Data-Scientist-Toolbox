@@ -873,6 +873,12 @@ def api_acp(corps: dict = Body(default={})):
                     corps.get("axes"))
 
 
+@app.post("/api/multivarie/tsne")
+def api_tsne(corps: dict = Body(default={})):
+    return _importe(multivarie.tsne, corps.get("variables"), corps.get("colorer"),
+                    corps.get("perplexite"))
+
+
 @app.post("/api/multivarie/afcm")
 def api_afcm(corps: dict = Body(default={})):
     return _importe(multivarie.afcm, corps.get("variables"), corps.get("colorer"),

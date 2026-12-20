@@ -34,6 +34,7 @@
       { nom: 'Multivariée', v: 'V1', rubrique: 'Analyse descriptive', sous: [
         { id: 'acp', nom: 'ACP', href: 'multivarie.html?m=acp' },
         { id: 'afcm', nom: 'AFCM', href: 'multivarie.html?m=afcm' },
+        { id: 'tsne', nom: 't-SNE', href: 'tsne.html' },
         { id: 'corr', nom: 'Corrélations', href: 'correlations.html' }] },
       { id: 'serie', nom: 'Série temporelle', href: 'serie.html', rubrique: 'Analyses spécialisées' },
       { id: 'carte', nom: 'Carte', href: 'carte.html', rubrique: 'Analyses spécialisées' },

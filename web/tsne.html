@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>t-SNE · DST</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="tsne" data-title="t-SNE" data-sub="Une carte où les lignes qui se ressemblent sont proches : pour repérer des groupes que les autres méthodes ne montrent pas.">
+<main>
+  <div id="note"></div>
+  <section id="vide" hidden><div class="card"><h2 id="videTitre">Aucun jeu de données</h2><p class="muted" id="videTexte">Commence par l'<a href="importer.html">Import</a>.</p></div></section>
+
+  <section id="plein" hidden>
+    <div class="split">
+      <div class="card">
+        <h2>Variables quantitatives</h2>
+        <p class="muted small">Les variables sont centrées et réduites : aucune ne domine les autres à cause de son unité. Les lignes avec une valeur manquante sont ignorées.</p>
+        <div class="row" style="margin:8px 0"><button class="btn sm" id="tout">Tout cocher</button><button class="btn sm" id="rien">Tout décocher</button></div>
+        <div class="vlist" id="vars"></div>
+        <div style="margin-top:14px"><label class="small muted" for="colorer">Colorer les lignes selon (facultatif)</label><br>
+          <select class="sel" id="colorer" style="width:100%"></select></div>
+        <div style="margin-top:14px"><label class="small muted" for="perplexite" data-aide="perplexite">Perplexité</label><br>
+          <input class="in" id="perplexite" type="number" min="2" max="200" placeholder="30 (par défaut)" style="width:100%">
+          <span class="small muted">Environ le nombre de voisins que chaque ligne « regarde ». Petite : de petits groupes ; grande : une vue plus globale.</span></div>
+        <button class="btn primary" id="lancer" style="margin-top:14px;width:100%">Lancer le t-SNE</button>
+        <p class="small muted" id="raison" style="margin:8px 0 0"></p>
+      </div>
+      <div id="exploit" style="margin:0 0 10px"></div>
+      <div id="resultat"><div class="tip" id="intro">Choisis les variables puis lance le t-SNE. Tu obtiendras une carte en 2 dimensions de tes lignes. Le calcul peut prendre quelques dizaines de secondes.</div></div>
+    </div>
+  </section>
+</main>
+<script src="layout.js"></script>
+<script src="exploitation.js"></script>
+<script src="graphes.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const { api, post, esc, fr } = window.DST;
+  const { W, G, D, Hh, B, echelle, axes, cadre } = GRAPHES;
+  const PAL = ['#e9872c', '#586880', '#3d9b5a', '#9b6bd6', '#c0392b', '#2c9ab5', '#b58a2c', '#7a7a7a', '#d65b9b', '#6b8e23', '#4a4a9b', '#a0522d'];
+  const CLE = 'multi.tsne', HP = 420;
+  let cand = null, res = null, corps = null;
+  const choisies = () => [...document.querySelectorAll('#vars input:checked')].map(i => i.dataset.v);
+  const sauver = () => window.DST.memo(CLE, { variables: choisies(), colorer: $('colorer').value, perplexite: $('perplexite').value, lance: !!res });
+  const note = (t, cls) => { $('note').innerHTML = t ? `<div class="${cls || 'alert'}">${esc(t)}</div>` : ''; };
+
+  function majBouton() {
+    const n = document.querySelectorAll('#vars input:checked').length;
+    $('lancer').disabled = n < 2;
+    $('raison').textContent = n < 2 ? 'Coche au moins 2 variables.' : `${n} variable(s) choisie(s).`;
+  }
+  function dessinerChoix() {
+    $('vars').innerHTML = cand.quanti.map(v => `<label class="item ${v.ok ? '' : 'off'}" style="cursor:${v.ok ? 'pointer' : 'not-allowed'}"><input type="checkbox" data-v="${esc(v.nom)}" ${v.ok ? 'checked' : 'disabled'}><span style="flex:1"><b>${esc(v.nom)}</b>${v.ok ? '' : `<small>${esc(v.raison || 'non utilisable')}</small>`}</span></label>`).join('');
+    $('colorer').innerHTML = '<option value="">Aucune</option>' + cand.quali.filter(v => v.ok && v.uniques <= 12).map(v => `<option>${esc(v.nom)}</option>`).join('');
+    majBouton();
+  }
+
+  function carte() {
+    const ind = res.individus, g = ind.groupes, xs = ind.coord.map(c => c[0]), ys = ind.coord.map(c => c[1]);
+    const a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys);
+    const mx = (b - a) * 0.05 || 1, my = (d - c) * 0.05 || 1;
+    const sx = echelle(a - mx, b + mx, G, W - D), sy = echelle(c - my, d + my, HP - B, Hh);
+    let s = axes(sx, sy, [], [], 'dimension 1', 'dimension 2', HP);
+    ind.coord.forEach((p, i) => { s += `<circle cx="${sx(p[0]).toFixed(1)}" cy="${sy(p[1]).toFixed(1)}" r="2.6" fill="${g ? PAL[ind.groupe[i] % PAL.length] : '#586880'}" fill-opacity=".7"/>`; });
+    const leg = g ? `<div class="chips" style="margin-top:6px">${g.map((n, i) => `<span class="chip"><i style="width:10px;height:10px;border-radius:50%;background:${PAL[i % PAL.length]};display:inline-block"></i>${esc(n)}</span>`).join('')}</div>` : '';
+    return cadre(s, 'Carte t-SNE des lignes', HP) + leg;
+  }
+
+  function afficher() {
+    window.DST.exploitation.bouton($('exploit'), corps ? { type: 'tsne', params: corps } : null);
+    const r = res;
+    $('resultat').innerHTML = `<div class="card"><div class="stats" style="margin-top:0">
+        <div class="stat"><b>${fr(r.utilises)}</b><span>lignes sur la carte${r.echantillon ? ` (tirage sur ${fr(r.n)})` : ''}</span></div>
+        <div class="stat"><b>${r.p}</b><span>variables</span></div>
+        <div class="stat"><b>${fr(r.perplexite, 1)}</b><span data-aide="perplexite">perplexité</span></div>
+        <div class="stat adv"><b>${fr(r.divergence, 3)}</b><span>divergence finale (plus petite = mieux)</span></div></div>
+      ${r.echantillon ? `<div class="tip">Le t-SNE est lent sur beaucoup de lignes : ${fr(r.utilises)} lignes tirées au hasard sont utilisées (limite réglable dans Paramètres).</div>` : ''}
+      <h3 style="margin-top:16px">Carte des lignes</h3>${carte()}
+      <p class="small">Deux lignes proches sur la carte se ressemblent sur les variables choisies. <b>Attention</b> : la distance entre deux groupes éloignés n'a pas de sens précis, la taille d'un groupe non plus, et le dessin change avec la perplexité. Le t-SNE sert à repérer des groupes, pas à les mesurer. ${r.ecartees ? `${fr(r.ecartees)} ligne(s) avec une valeur manquante ont été écartées.` : ''}</p></div>`;
+  }
+
+  $('tout').onclick = () => { document.querySelectorAll('#vars input:not(:disabled)').forEach(i => { i.checked = true; }); majBouton(); sauver(); };
+  $('rien').onclick = () => { document.querySelectorAll('#vars input').forEach(i => { i.checked = false; }); majBouton(); sauver(); };
+  $('vars').onchange = () => { majBouton(); sauver(); };
+  $('colorer').onchange = sauver;
+  $('perplexite').onchange = sauver;
+  async function lancer() {
+    note(''); $('lancer').disabled = true; $('raison').textContent = 'Calcul en cours (quelques dizaines de secondes)…';
+    try {
+      corps = { variables: choisies(), colorer: $('colorer').value || null, perplexite: $('perplexite').value || null };
+      res = await post('/api/multivarie/tsne', corps);
+      sauver(); afficher();
+    } catch (e) { note(e.message); }
+    majBouton();
+  }
+  $('lancer').onclick = lancer;
+
+  async function restaurer() {
+    const m = window.DST.memo(CLE); if (!m) return;
+    const dispo = new Set([...document.querySelectorAll('#vars input:not(:disabled)')].map(i => i.dataset.v));
+    const gardees = (m.variables || []).filter(v => dispo.has(v));
+    if (gardees.length < 2) return;
+    document.querySelectorAll('#vars input').forEach(i => { i.checked = gardees.includes(i.dataset.v); });
+    if ([...$('colorer').options].some(o => o.value === m.colorer)) $('colorer').value = m.colorer;
+    $('perplexite').value = m.perplexite || '';
+    majBouton();
+    if (m.lance) await lancer();
+  }
+
+  (async () => {
+    try {
+      const etat = await api('/api/projet');
+      if (etat.vide) { $('vide').hidden = false; return; }
+      cand = await api('/api/multivarie/candidats');
+      if (cand.quanti.filter(v => v.ok).length < 2) {
+        $('vide').hidden = false;
+        $('videTitre').textContent = 'Pas assez de variables quantitatives';
+        $('videTexte').innerHTML = 'Il faut au moins 2 variables quantitatives (avec des valeurs différentes). Vérifie les types dans l\'<a href="importer.html">Import</a>.';
+        return;
+      }
+      $('plein').hidden = false; dessinerChoix(); await restaurer();
+    } catch (e) { note(e.message); }
+  })();
+})();
+</script>
+</body>
+</html>

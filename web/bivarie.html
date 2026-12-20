@@ -87,7 +87,7 @@
         + `<g data-info="Moyenne (losange)"><path d="M${sx(x.moyenne)},${m - 5} l5,5 l-5,5 l-5,-5z" fill="#fff" stroke="#242424" stroke-width="1.2"/></g>`
         + x.hors.map(v => `<circle cx="${sx(v)}" cy="${m}" r="3" fill="none" stroke="#c0392b" stroke-width="1.4"/>`).join('');
     });
-    return GRAPHES.svg(s, `Boîtes à moustaches de ${r.a} selon ${r.b}`, h);
+    return GRAPHES.svg(s, `Boîtes à moustaches de ${r.a} selon ${r.b}`, h, undefined, ' data-nommes="1"');
   }
 
   function barresEmpilees(r) {

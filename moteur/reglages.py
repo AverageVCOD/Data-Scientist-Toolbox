@@ -141,6 +141,9 @@ LIMITES = [
     ("points_max", "Analyses", "Points dessinés dans un nuage (max)",
      "Au-delà, le nuage montre un tirage ; les calculs utilisent toutes les lignes.", 1000, 100,
      20000, True),
+    ("tsne_max", "Analyses", "Lignes utilisées par le t-SNE (max)",
+     "Le t-SNE devient lent sur beaucoup de lignes : au-delà, il travaille sur un tirage au hasard "
+     "(même graine).", 4000, 200, 20000, True),
     ("seuil_fuite", "Modèles", "Alerte « fuite de données » à partir de",
      "Corrélation (valeur absolue) ou pureté entre une variable et la cible.", 0.98, 0.5, 1.0,
      False),

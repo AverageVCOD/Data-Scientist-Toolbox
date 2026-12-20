@@ -1,4 +1,4 @@
-"""Analyses multivariées : ACP (variables quantitatives) et AFCM (variables qualitatives).
+"""Analyses multivariées : ACP et t-SNE (variables quantitatives), AFCM (variables qualitatives).
 
 Les lignes avec une valeur manquante dans les variables choisies sont ignorées et comptées
 (DECISIONS T38). Les calculs diagonalisent une petite matrice (variables x variables) : ils
@@ -315,3 +315,53 @@ def correlations(variables, methode="pearson"):
             sortie["bartlett"] = {"chi2": round(float(chi), 2), "ddl": int(ddl),
                                   "p": float(stats.chi2.sf(chi, ddl))}
     return sortie
+
+
+# -------------------------------------------------------------------------------- t-SNE
+PERPLEXITE_DEFAUT = 30
+
+
+def tsne(variables, colorer=None, perplexite=None):
+    """Carte en 2 dimensions où les lignes semblables sont proches (t-SNE de scikit-learn).
+
+    Les variables sont centrées-réduites. Au-delà de `tsne_max` lignes, un tirage au hasard (même
+    graine) est utilisé : la méthode devient lente sur beaucoup de lignes.
+    """
+    from sklearn.manifold import TSNE
+    df, types, _, ordres = univarie.jeu_actif()
+    variables = _choisir(df, types, ordres, variables, "quanti", 2)
+    ok = df[variables].notna().all(axis=1)
+    X = df.loc[ok, variables].astype(float).to_numpy()
+    n = len(X)
+    if n < 30:
+        raise ErreurImport(f"Il reste {n} ligne(s) complète(s) : le t-SNE en demande au moins 30. "
+                           "Retire des variables très vides ou comble-les dans la Vérification.")
+    sd = X.std(axis=0)
+    constantes = [v for v, s in zip(variables, sd) if s == 0]
+    if constantes:
+        raise ErreurImport(f"« {constantes[0]} » est constante sur les lignes retenues : "
+                           "retire-la de l'analyse.")
+    groupes = _groupes(df, ok, colorer, ordres, types)
+    garde = np.arange(n)
+    if n > lim('tsne_max'):
+        garde = np.sort(np.random.RandomState(prefs.graine()).choice(n, lim('tsne_max'),
+                                                                     replace=False))
+    Z = ((X - X.mean(axis=0)) / sd)[garde]
+    if groupes is not None:
+        groupes = groupes[garde]
+    try:
+        perp = float(perplexite) if perplexite not in (None, "") else PERPLEXITE_DEFAUT
+    except (TypeError, ValueError):
+        raise ErreurImport("La perplexité doit être un nombre.")
+    perp = min(perp, (len(Z) - 1) / 3)
+    if perp < 2:
+        raise ErreurImport("La perplexité doit valoir au moins 2.")
+    modele = TSNE(n_components=2, perplexity=perp, init="pca", learning_rate="auto",
+                  random_state=prefs.graine())
+    coord = modele.fit_transform(Z)
+    coord = (coord - coord.mean(axis=0)) / coord.std()
+    return {"n": int(n), "utilises": int(len(Z)), "ecartees": int(len(df) - n), "p": len(variables),
+            "variables": variables, "perplexite": round(perp, 1),
+            "divergence": round(float(modele.kl_divergence_), 3),
+            "individus": _individus(coord, np.arange(len(Z)), groupes),
+            "echantillon": bool(n > len(Z))}

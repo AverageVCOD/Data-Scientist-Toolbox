@@ -2,6 +2,7 @@
 import bivarie
 import graphiques
 import multiples
+import multivarie
 import reglages as prefs
 import univarie
 from reglages import ErreurImport
@@ -376,6 +377,41 @@ def acp(variables, colorer=None, axes=None, elements=None):
         code += ["", f"# DST affichait {axes} axe(s) ; `summary(acp)` détaille tous les axes."]
     return {"titre": f"ACP ({len(variables)} variables)", "section": "MULTIVARIÉE",
             "sous": "ACP", "code": "\n".join(code), "ordre": 1}
+
+
+ELEMENTS_TSNE = [("carte", "Carte t-SNE des lignes", True)]
+
+
+def tsne(variables, colorer=None, perplexite=None, elements=None):
+    choix = _choisis(elements, [e[0] for e in ELEMENTS_TSNE])
+    if not isinstance(variables, list) or len(variables) < 2 or not choix:
+        raise ErreurImport("Choisis au moins 2 variables et un élément.")
+    res = multivarie.tsne(variables, colorer, perplexite)
+    code = [paquets("Rtsne"), f"vars <- {rv(variables)}",
+            "x <- na.omit(df[, vars])   # lignes complètes"]
+    if colorer:
+        code.append(f"groupe <- factor(df[[{rs(colorer)}]][complete.cases(df[, vars])])")
+    if res["echantillon"]:
+        code += [f"set.seed({prefs.graine()})   # DST travaille sur un tirage de {res['utilises']} "
+                 "lignes (limite réglable)",
+                 f"garde <- sort(sample(nrow(x), {res['utilises']}))", "x <- x[garde, ]"]
+        if colorer:
+            code.append("groupe <- groupe[garde]")
+    aspect = ", pch = 19"
+    if colorer:
+        aspect = ", col = as.integer(groupe)"
+        if formes_actives(_retouche("tsne", "Carte t-SNE des lignes")):
+            aspect += f", pch = {rv(FORMES_R)}[as.integer(groupe)]"
+        else:
+            aspect += ", pch = 19"
+    code += [f"set.seed({prefs.graine()})",
+             "# Rtsne n'est pas l'implémentation de scikit-learn utilisée par DST : la carte a la",
+             "# même lecture mais pas exactement le même dessin.",
+             f"tsne <- Rtsne(scale(x), perplexity = {res['perplexite']}, check_duplicates = FALSE)",
+             "plot(tsne$Y, main = \"Carte t-SNE des lignes\", xlab = \"Dimension 1\", "
+             f"ylab = \"Dimension 2\"{aspect})"]
+    return {"titre": f"t-SNE ({len(variables)} variables)", "section": "MULTIVARIÉE",
+            "sous": "t-SNE", "code": "\n".join(code), "ordre": 1}
 
 
 def afcm(variables, colorer=None, axes=None, elements=None):

@@ -467,6 +467,18 @@
       "def": "Analyse factorielle des correspondances multiples : l'équivalent de l'ACP pour des variables qualitatives."
     },
     {
+      "id": "tsne",
+      "terme": "t-SNE",
+      "categorie": "methodes",
+      "def": "Une méthode qui dessine les lignes sur une carte en 2 dimensions en gardant proches celles qui se ressemblent : elle sert à repérer des groupes, pas à mesurer des distances."
+    },
+    {
+      "id": "perplexite",
+      "terme": "perplexité",
+      "categorie": "methodes",
+      "def": "Le réglage principal du t-SNE : environ le nombre de voisins que chaque ligne prend en compte. Petite, elle fait ressortir de petits groupes ; grande, elle donne une vue plus globale."
+    },
+    {
       "id": "lissage-exponentiel",
       "terme": "lissage exponentiel",
       "categorie": "methodes",

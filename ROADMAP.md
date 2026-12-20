@@ -115,3 +115,10 @@ Fait : désinstallation sans orphelins, 21 langues, formes ciblées, infos masqu
 - **Analyse de texte réduite** : lexiques, négations et lisibilité par langue pour les langues autres que le français et l'anglais.
 - **Niveaux de détail supplémentaires** : communes, régions françaises… même principe de téléchargement.
 - **Plus tard** : accessibilité de l'application elle-même (clavier, lecteur d'écran, contrastes), après la finalisation.
+
+## 10. Reporté le 20/12 (décisions de l'utilisateur)
+- **Deuxième relecture externe** : plus tard (opération lourde).
+- **Licence du dépôt** : repoussée (projet peu visité pendant les vacances).
+- **Accessibilité de l'application** (clavier, lecteur d'écran, contrastes) : V3 ou 3.5.
+- **Vérification du code R dans R** : `tests/verifier_code_r.py`, à lancer sur un PC avec R ; rien n'a encore été exécuté dans R.
+- **Analyse de texte réduite** pour les 19 langues ajoutées : à décider.
