@@ -34,7 +34,7 @@
         <p class="small muted" style="margin:0 0 4px">Colonne(s) à analyser</p>
         <div id="colonnes"></div>
         <p class="small muted" style="margin:14px 0 4px">Langue des textes</p>
-        <div class="seg" id="langue" role="group" aria-label="Langue"></div>
+        <select class="sel" id="langue" aria-label="Langue des textes" style="width:100%"></select>
         <p class="small muted" id="langueNote" style="margin:6px 0 0"></p>
         <label class="small muted" for="groupe" style="display:block;margin-top:14px">Comparer selon <span class="muted">(facultatif)</span></label>
         <select class="sel" id="groupe" style="width:100%"></select>
@@ -210,6 +210,11 @@
       ${mots.zipf ? `<div class="card" style="margin-top:12px"><h3 data-aide="zipf">Loi de Zipf</h3><p class="small">Chaque point est un mot ; il est d'autant plus haut qu'il est fréquent. Les mots s'alignent presque sur une droite : pente mesurée <b>${fr(mots.zipf.pente, 2)}</b> (autour de −1 pour un texte « ordinaire »).</p>${zipf(mots.zipf)}</div>` : ''}`;
   }
 
+  const NOMS_ENT = { PER: 'personne', PERSON: 'personne', LOC: 'lieu', GPE: 'lieu', FAC: 'lieu', ORG: 'organisation',
+    MISC: 'divers', NORP: 'groupe', PRODUCT: 'produit', EVENT: 'événement', WORK_OF_ART: 'œuvre', LAW: 'loi',
+    LANGUAGE: 'langue', DATE: 'date', TIME: 'heure', PERCENT: 'pourcentage', MONEY: 'montant', QUANTITY: 'quantité',
+    ORDINAL: 'rang', CARDINAL: 'nombre' };
+  const nomEnt = t => NOMS_ENT[t] || t.toLowerCase();
   let lecture = null;
   const classeDe = pos => COULEURS.find(c => c.pos.includes(pos));
   function vueLire() {
@@ -217,7 +222,7 @@
     const mots_ = lecture ? lecture.mots.map((t, i) => {
       const c = classeDe(t.pos), on = c && COULEURS.find(x => x.id === c.id).on;
       const ent = lecture.entites.find(e => i >= e.debut && i < e.fin);
-      const fin = ent && i === ent.fin - 1 ? `<sup>${esc(ent.type)}</sup>` : '';
+      const fin = ent && i === ent.fin - 1 ? `<sup title="${esc(nomEnt(ent.type))} (étiquette du modèle de langue : ${esc(ent.type)})">${esc(nomEnt(ent.type))}</sup>` : '';
       return `<span class="tk ${ent && $('souligne').checked ? 'ent' : ''}" style="${on ? `background:${c.c}` : ''}" title="${esc(NOMS_POS[t.pos] || t.pos)} · lemme : ${esc(t.lemme)}${t.morph ? ' · ' + esc(t.morph) : ''}">${esc(t.t)}</span>${ent && $('souligne').checked ? fin : ''}${esc(t.e)}`;
     }).join('') : `<span class="muted">${lectureEnCours ? 'Lecture du texte… (la première fois, le modèle de langue se charge)' : 'Choisis un texte.'}</span>`;
     return `<div class="card"><div class="row" style="gap:10px"><label class="small" for="choixLigne">Texte</label><select class="sel" id="choixLigne" style="max-width:520px">${opts}</select>
@@ -248,7 +253,7 @@
   }
 
   const VUES = { ensemble: ['Vue d\'ensemble', vueEnsemble], comparer: ['Comparer des groupes', vueComparer], mots: ['Mots', vueMots], lire: ['Lire un texte', vueLire], tableau: ['Tableau', vueTableau], listes: ['Mes listes de mots', vueListes] };
-  const langue = () => (document.querySelector('#langue .on') || {}).dataset.v || 'fr';
+  const langue = () => $('langue').value || 'fr';
   function afficher() {
     if (!res) return;
     if (!VUES[vue]) vue = 'ensemble';
@@ -292,7 +297,13 @@
     note(''); choisies = [...document.querySelectorAll('#colonnes input:checked')].map(i => i.value);
     if (!choisies.length) { note('Choisis au moins une colonne de texte.'); return; }
     const l = cand.langues.find(x => x.id === langue());
-    if (!l.pret) { installerLangue(l); return; }
+    if (!l.pret) {
+      /* rien ne s'installe au simple choix de la langue : c'est le clic sur « Analyser » qui le demande, avec la taille */
+      const ok = await window.DST.confirmer(`Installer le modèle de langue (${l.nom.toLowerCase()}) ?`,
+        `Pour lire des textes en ${esc(l.nom.toLowerCase())}, DST doit télécharger ${l.manque === 'spacy' ? 'spaCy et ' : ''}le modèle de langue (${tailleLangue(l)}, une seule fois, internet nécessaire). Tu pourras le désinstaller dans Accueil › Mon ordinateur › Analyse de texte.`, 'Installer et analyser');
+      if (!ok) return;
+      if (!(await installerLangue(l))) return;
+    }
     active = choisies.includes(active) ? active : choisies[0];
     $('raison').textContent = 'Lecture en cours…';
     try { await lire(choisies); await analyser(); sauver(); }
@@ -340,16 +351,16 @@
   /* ------------------------------------------------------------ démarrage */
   /* une langue manque : on installe le modèle (et spaCy si besoin) dès qu'on la choisit */
   let installation = false;
-  const tailleLangue = l => (l.manque === 'spacy' ? 'environ 45 Mo' : 'environ 15 Mo');
+  const tailleLangue = l => (l.manque === 'spacy' ? 'environ 45 Mo' : l.complete ? 'environ 15 Mo' : 'environ 15 à 30 Mo');
   async function installerLangue(l) {
-    if (installation) return;
+    if (installation) return false;
     installation = true; $('lancer').disabled = true;
     const ids = l.manque === 'spacy' ? ['spacy', l.modele] : [l.modele];
     const carte = (titre, corps, bouton) => { $('note').innerHTML = `<div class="tip"><b>${titre}</b><div class="small" style="margin-top:4px">${corps}</div>${bouton || ''}</div>`; };
     carte(`Installation du modèle de langue (${esc(l.nom.toLowerCase())})…`, `DST télécharge ${l.manque === 'spacy' ? 'spaCy et ' : ''}le modèle de langue (${tailleLangue(l)}, une seule fois). Une connexion internet est nécessaire.`);
-    try { await post('/api/env/installer', { ids }); } catch (e) { installation = false; majLancer(); note(e.message); return; }
+    try { await post('/api/env/installer', { ids }); } catch (e) { installation = false; majLancer(); note(e.message); return false; }
     let fiche = null;
-    const suivre = async () => {
+    return new Promise(fin => { const suivre = async () => {
       const [taches, env] = await Promise.all([api('/api/taches'), api('/api/env')]);
       fiche = taches.find(t => t.etat === 'en cours') || fiche;
       if (env.occupe) {
@@ -363,30 +374,32 @@
       installation = false;
       const pret = cand.langues.find(x => x.id === l.id);
       if (pret && pret.pret) {
-        $('langue').innerHTML = boutonsLangue(l.id);
+        $('langue').innerHTML = optionsLangue(); $('langue').value = l.id;
         note(''); $('note').innerHTML = `<div class="tip">✓ Modèle de langue (${esc(l.nom.toLowerCase())}) installé. Tu peux le désinstaller plus tard dans Accueil › Mon ordinateur.</div>`;
-        majLangueNote();
+        majLangueNote(); majLancer(); fin(true); return;
       } else {
         const derniere = (await api('/api/taches')).find(t => t.libelle && /Installation/.test(t.libelle));
         note(derniere && derniere.conseil ? derniere.conseil : `L'installation n'a pas abouti. Vérifie ta connexion internet puis réessaie (détails : Accueil › Activité).`);
       }
-      majLancer();
+      majLancer(); fin(false);
     };
-    suivre();
+    suivre(); });
   }
   const majLancer = () => { $('lancer').disabled = installation; };
-  const boutonsLangue = actif => cand.langues.map(l => `<button data-v="${l.id}" ${l.pret ? '' : 'title="Modèle de langue absent : il s\'installera tout seul si tu le choisis"'} class="${l.id === actif ? 'on' : ''}">${esc(l.nom)}${l.pret ? '' : ' ↓'}</button>`).join('');
-  const majLangueNote = () => { $('langueNote').innerHTML = cand.langues.every(l => !l.pret) ? 'Aucun modèle de langue n\'est encore installé : DST l\'installera (environ 15 à 45 Mo, une seule fois) dès que tu choisiras une langue.' : ''; };
+  const optionLangue = l => `<option value="${l.id}">${esc(l.nom)}${l.pret ? '' : ' (à installer, ' + tailleLangue(l) + ')'}</option>`;
+  const optionsLangue = () => cand.langues.filter(l => l.complete).map(optionLangue).join('')
+    + '<option disabled>──────── autres langues (analyse réduite) ────────</option>'
+    + cand.langues.filter(l => !l.complete).map(optionLangue).join('');
+  const majLangueNote = () => {
+    const l = cand.langues.find(x => x.id === langue());
+    $('langueNote').innerHTML = cand.langues.every(x => !x.pret) ? 'Aucun modèle de langue n\'est encore installé : DST te demandera de l\'installer (environ 15 à 45 Mo, une seule fois) quand tu cliqueras sur « Analyser ».'
+      : l && !l.complete ? 'Analyse réduite pour cette langue : la lisibilité et les mots de négation ne sont pas calculés, et les listes de mots intégrées (connecteurs, nuances…) sont en français : ajoute tes propres listes.' : '';
+  };
   function dessinerLateral() {
     $('colonnes').innerHTML = cand.textes.map((c, i) => `<label class="colchoix" data-lc><input type="checkbox" value="${esc(c.nom)}" ${i === 0 ? 'checked' : ''}> <b>${esc(c.nom)}</b><small>${fr(c.n)} textes · ${fr(c.mots, 0)} mots en moyenne — « ${esc(c.exemple)} »</small></label>`).join('');
-    $('langue').innerHTML = boutonsLangue('fr');
+    $('langue').innerHTML = optionsLangue();
     $('groupe').innerHTML = '<option value="">Aucune comparaison</option>' + cand.groupes.map(g => `<option value="${esc(g.nom)}">${esc(g.nom)} (${g.modalites} groupes)</option>`).join('');
-    $('langue').onclick = e => {
-      const b = e.target.closest('button'); if (!b) return;
-      const l = cand.langues.find(x => x.id === b.dataset.v);
-      if (!l.pret) { document.querySelectorAll('#langue button').forEach(x => x.classList.toggle('on', x === b)); installerLangue(l); return; }
-      note(''); document.querySelectorAll('#langue button').forEach(x => x.classList.toggle('on', x === b));
-    };
+    $('langue').onchange = () => { note(''); majLangueNote(); };
     $('colonnes').onchange = e => e.target.closest('label').classList.toggle('on', e.target.checked);
     document.querySelectorAll('#colonnes label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
   }

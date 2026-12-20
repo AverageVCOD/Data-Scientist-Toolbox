@@ -177,8 +177,8 @@
     const mx = (b - a) * 0.05 || 1, my = (d - c) * 0.05 || 1;
     const sx = echelle(a - mx, b + mx, G, W - D), sy = echelle(c - my, d + my, HP - B, Hh);
     let s = axes(sx, sy, ticks(a - mx, b + mx), ticks(c - my, d + my, 4), o.lx, o.ly, HP);
-    if (o.diag) s += `<line x1="${sx(a - mx)}" y1="${sy(a - mx)}" x2="${sx(b + mx)}" y2="${sy(b + mx)}" stroke="${POS}" stroke-width="2"/>`;
-    if (o.zero) s += `<line x1="${G}" y1="${sy(0)}" x2="${W - D}" y2="${sy(0)}" stroke="${POS}" stroke-width="2"/>`;
+    if (o.diag) s += `<g data-info="Droite idéale (prédit = observé)"><line x1="${sx(a - mx)}" y1="${sy(a - mx)}" x2="${sx(b + mx)}" y2="${sy(b + mx)}" stroke="${POS}" stroke-width="2"/></g>`;
+    if (o.zero) s += `<g data-info="Ligne 0 (erreur nulle)"><line x1="${G}" y1="${sy(0)}" x2="${W - D}" y2="${sy(0)}" stroke="${POS}" stroke-width="2"/></g>`;
     points.forEach(p => { s += `<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="2.6" fill="${NEG}" fill-opacity=".55"/>`; });
     return cadre(s, o.titre, HP);
   }
@@ -208,7 +208,7 @@
     const sx = echelle(a, b, G, W - D), sy = echelle(lo, hi, h - B, Hh);
     const PAL = ['#e9872c', '#586880', '#3d9b5a', '#9b6bd6', '#c0392b', '#2c9ab5', '#b58a2c', '#7a7a7a', '#d65b9b', '#6b8e23', '#4a4a9b', '#a0522d'];
     let s = axes(sx, sy, [], ticks(lo, hi, 4), '', 'valeur du coefficient', h) + axeLog(sx, h, ticks(a, b, 6).filter(v => Number.isInteger(v)), h);
-    s += `<line x1="${G}" y1="${sy(0)}" x2="${W - D}" y2="${sy(0)}" stroke="#d8d6d0" stroke-dasharray="4 4"/>`;
+    s += `<g data-info="Ligne 0"><line x1="${G}" y1="${sy(0)}" x2="${W - D}" y2="${sy(0)}" stroke="#d8d6d0" stroke-dasharray="4 4"/></g>`;
     c.series.forEach((se, i) => { s += `<polyline fill="none" stroke="${PAL[i % PAL.length]}" stroke-width="2" points="${se.valeurs.map((v, j) => sx(la[j]).toFixed(1) + ',' + sy(v).toFixed(1)).join(' ')}"/>`; });
     const x = sx(Math.log10(c.choisi));
     s += `<line x1="${x}" y1="${Hh}" x2="${x}" y2="${h - B}" stroke="#242424" stroke-width="2" stroke-dasharray="5 4"/><text x="${x + 4}" y="${Hh + 10}" style="stroke:#fff;stroke-width:3px;paint-order:stroke">valeur retenue</text><text x="${(G + W - D) / 2}" y="${h - 4}" text-anchor="middle">Force de la régularisation (échelle logarithmique)</text>`;
@@ -268,7 +268,7 @@
     let s = axes(sx, sy, ticks(1, ep[ep.length - 1]), ticks(Math.min(...tout), Math.max(...tout), 4), 'passages', 'erreur (RMSE)', h);
     const ligne = (v, coul) => `<polyline fill="none" stroke="${coul}" stroke-width="2" points="${v.map((y, i) => sx(ep[i]).toFixed(1) + ',' + sy(y).toFixed(1)).join(' ')}"/>`;
     const x = sx(res.reseau.meilleure);
-    s += ligne(c.train, POS) + ligne(c.val, NEG) + `<line x1="${x}" y1="${Hh}" x2="${x}" y2="${h - B}" stroke="#242424" stroke-dasharray="5 4"/>`;
+    s += ligne(c.train, POS) + ligne(c.val, NEG) + `<g data-info="Meilleure époque"><line x1="${x}" y1="${Hh}" x2="${x}" y2="${h - B}" stroke="#242424" stroke-dasharray="5 4"/></g>`;
     return `<div class="card"><h3>Comment le réseau a appris</h3><p class="small">L'erreur sur les données d'apprentissage (<b style="color:${POS}">orange</b>) baisse presque toujours ; celle sur les données mises de côté (<b style="color:${NEG}">gris-bleu</b>) dit si le réseau généralise. Quand elle remonte, il apprend le bruit par cœur (surapprentissage) : DST garde le passage marqué en pointillés.</p>${cadre(s, 'Courbes d\'apprentissage', h)}</div>`;
   }
 

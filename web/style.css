@@ -322,4 +322,3 @@ h2.pliable::before{content:'▸';color:var(--mut);font-size:12px}
 h2.pliable[aria-expanded=true]::before{content:'▾'}
 h2.pliable:focus-visible{outline:2px solid var(--orange);outline-offset:2px;border-radius:4px}
 .fig.carte{max-width:none}
-a.sousp{padding-left:42px!important;font-size:13px}

@@ -32,6 +32,11 @@
         <label class="small muted" for="cadrer">Cadrer sur</label>
         <select class="sel" id="cadrer" style="width:100%"></select>
         <p class="small muted" style="margin:8px 0 0">Le cadrage change seulement ce qu'on voit : aucune ligne n'est retirée de tes analyses.</p>
+        <h2 style="margin-top:18px">Le fond</h2>
+        <label class="small muted" for="detail">Niveau de détail des contours</label>
+        <select class="sel" id="detail" style="width:100%"></select>
+        <label class="small" style="display:block;margin-top:10px"><input type="checkbox" id="relief"> Relief (image Natural Earth)</label>
+        <p class="small muted" id="fondNote" style="margin:6px 0 0">Les niveaux de détail et le relief sont facultatifs : ils se téléchargent une seule fois, sur ton clic, depuis Accueil › Mon ordinateur › Carte.</p>
         <div id="bilan" style="margin-top:14px"></div>
       </div>
       <div>
@@ -42,9 +47,9 @@
             <li>Elle ne lit que <b>deux colonnes de nombres : la latitude et la longitude</b>, en degrés décimaux (par exemple 48,85 et 2,35). Elle ne lit ni GeoJSON, ni Shapefile, ni adresses, ni polygones.</li>
             <li>« Pays » et « Continent » sont <b>calculés d'après les coordonnées</b>, avec les contours embarqués (Natural Earth) : un point en mer à moins de 200 km d'une côte est rattaché au pays le plus proche, plus loin il reste gris. Le continent suit Natural Earth (la Russie est en Europe, la Turquie en Asie). Les frontières contestées ou récentes peuvent différer de ce que tu attends.</li>
             <li>Elle ne dessine que des <b>points</b> : pas de zones colorées, de routes ni de trajets.</li>
-            <li>Le fond est un <b>contour des pays du monde</b>, embarqué dans DST : pas de villes, de routes, de relief ni de régions. À l'échelle d'une ville, tu vois tes points sur un fond presque vide.</li>
+            <li>Le fond est par défaut un <b>contour des pays du monde</b>, embarqué dans DST : pas de villes ni de routes. En option, tu peux télécharger (une fois) un <b>relief</b>, les <b>régions du monde</b> ou les <b>départements de France</b> : ressources open source (Natural Earth, domaine public ; contours français sous Licence Ouverte 2.0).</li>
             <li>La projection est simple (un degré de longitude est raccourci selon la latitude) : elle convient pour regarder où sont les points, pas pour mesurer des distances précises ni des surfaces.</li>
-            <li><b>Rien ne sort de ton ordinateur</b> : aucun fond de carte n'est téléchargé.</li>
+            <li><b>Rien ne sort de ton ordinateur</b> : tes données ne sont jamais envoyées. Seuls ces fonds facultatifs sont <i>téléchargés</i>, une fois, quand tu le demandes ; la carte ne charge jamais de tuiles en ligne.</li>
             <li>Ce n'est pas un remplaçant de QGIS : c'est un moyen rapide de voir où se trouvent tes lignes.</li>
           </ul></details>
       </div>
@@ -68,8 +73,9 @@
   const CONTINENTS = { 'Europe': [-25, 34, 45, 72], 'Afrique': [-20, -36, 52, 38], 'Asie': [30, -11, 150, 60],
     'Amérique du Nord': [-170, 7, -50, 75], 'Amérique du Sud': [-85, -56, -33, 14], 'Océanie': [110, -48, 180, -2] };
   const ASTUCE = '<div class="tip">Choisis la colonne de latitude et la colonne de longitude : la carte s\'affiche aussitôt. Molette pour zoomer, glisser pour se déplacer.</div>';
+  let ressources = [], reliefImg = null, detailDonnees = {};
   let cand = null, res = null, vue = null, pays = [], fond = { petit: null, grand: null }, cadrage = 'auto';
-  const exploit = { lat: null, lon: null, couleur: null, taille: null, cadre: null, pt: 1 };
+  const exploit = { lat: null, lon: null, couleur: null, taille: null, cadre: null, pt: 1, detail: 'pays', relief: false };
 
   /* ------------------------------------------------------------- le fond (contours de pays) */
   function decoder(topo) {
@@ -102,6 +108,45 @@
       return { iso: c.iso, nom, box: grand.box };
     }).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   }
+
+  /* ------------------------------------------------------------- relief et niveaux de détail (facultatifs, téléchargés sur demande) */
+  const NIVEAUX = [['pays', 'Pays (inclus)', null], ['regions', 'Régions du monde (niveau 1)', 'regions'], ['departements', 'Départements de France', 'departements']];
+  const dispo = id => (ressources.find(r => r.id === id) || {}).installe;
+  const versTelechargement = id => { location.href = 'index.html#ordi:' + id; };
+  function menuDetail() {
+    $('detail').innerHTML = NIVEAUX.map(([v, nom, r]) => `<option value="${v}">${esc(nom)}${r && !dispo(r) ? ' — à télécharger' : ''}</option>`).join('');
+    $('detail').value = exploit.detail; $('relief').checked = exploit.relief;
+  }
+  const geoVersPolys = liste => liste.map(f => {
+    const polys = (f.g.type === 'Polygon' ? [f.g.c] : f.g.c).map(rings => {
+      let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+      rings[0].forEach(([x, y]) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); });
+      return { rings, box: [a, b, c, d], aire: (c - a) * (d - b) };
+    });
+    return { nom: f.n, iso: null, polys };
+  });
+  async function chargerDetail() {
+    const id = exploit.detail; if (id === 'pays' || detailDonnees[id]) return;
+    try { detailDonnees[id] = geoVersPolys(await api('/api/ressources/fichier/' + id)); }
+    catch (e) { exploit.detail = 'pays'; $('detail').value = 'pays'; note('Ce niveau de détail n\'a pas pu être lu : retélécharge-le dans Accueil › Mon ordinateur.'); }
+  }
+  /* l'image est intégrée au dessin (données en base64) pour qu'elle suive les téléchargements SVG et PNG */
+  async function chargerRelief() {
+    if (reliefImg || !exploit.relief) return;
+    try {
+      const blob = await (await fetch('/api/ressources/fichier/relief')).blob();
+      reliefImg = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(blob); });
+    } catch (e) { exploit.relief = false; $('relief').checked = false; note('Le relief n\'a pas pu être lu : retélécharge-le dans Accueil › Mon ordinateur.'); }
+  }
+  $('detail').onchange = async () => {
+    const choix = NIVEAUX.find(n => n[0] === $('detail').value);
+    if (choix[2] && !dispo(choix[2])) { $('detail').value = exploit.detail; versTelechargement(choix[2]); return; }
+    exploit.detail = choix[0]; await chargerDetail(); window.DST.memo(CLE, reglages()); dessiner();
+  };
+  $('relief').onchange = async () => {
+    if ($('relief').checked && !dispo('relief')) { $('relief').checked = false; versTelechargement('relief'); return; }
+    exploit.relief = $('relief').checked; await chargerRelief(); window.DST.memo(CLE, reglages()); dessiner();
+  };
 
   /* ------------------------------------------------------------- la vue (centre + échelle) */
   const kx = () => Math.max(0.2, Math.cos(vue.cy * RAD));
@@ -168,7 +213,11 @@
     ticks(x0, x1, 6).forEach(v => { g += `<line x1="${px(v)}" y1="${T}" x2="${px(v)}" y2="${T + PH}" stroke="#e5e3dd"/>`; });
     ticks(y0, y1, 5).forEach(v => { g += `<line x1="${G}" y1="${py(v)}" x2="${G + PW}" y2="${py(v)}" stroke="#e5e3dd"/>`; });
     const base = s >= 8 && fond.grand ? fond.grand : fond.petit;
-    if (base) g += `<path d="${chemin(base, [x0 - 1, y0 - 1, x1 + 1, y1 + 1], px, py)}" fill="#f1efe9" stroke="#c9c7c0" stroke-width=".7" fill-rule="evenodd"/>`;
+    const relief = exploit.relief && reliefImg;
+    if (relief) g += `<image href="${reliefImg}" x="${px(-180).toFixed(1)}" y="${py(90).toFixed(1)}" width="${(360 * s * k).toFixed(1)}" height="${(180 * s).toFixed(1)}" preserveAspectRatio="none"/>`;
+    if (base) g += `<path d="${chemin(base, [x0 - 1, y0 - 1, x1 + 1, y1 + 1], px, py)}" fill="${relief ? 'none' : '#f1efe9'}" stroke="${relief ? '#8a8880' : '#c9c7c0'}" stroke-width=".7" fill-rule="evenodd"/>`;
+    const fin = exploit.detail !== 'pays' && detailDonnees[exploit.detail];
+    if (fin) g += `<path d="${chemin(fin, [x0 - 1, y0 - 1, x1 + 1, y1 + 1], px, py)}" fill="none" stroke="${relief ? '#8a8880' : '#c9c7c0'}" stroke-width=".5" fill-rule="evenodd"/>`;
     const r0 = (res.n_affiches > 2000 ? 2.2 : 3.2) * exploit.pt;
     let pts = '';
     /* tous les points sont dessinés (même hors de la vue) : la retouche « colorer un seul élément » les repère par leur rang */
@@ -242,7 +291,7 @@
     const dire = (id, nom, borne) => { const n = cand.nums.find(x => x.nom === nom); $(id).textContent = !n ? '' : (n.min < -borne || n.max > borne) ? `Valeurs de ${nb(n.min)} à ${nb(n.max)} : celles hors de −${borne} à ${borne} sont écartées.` : `Valeurs de ${nb(n.min)} à ${nb(n.max)}.`; };
     dire('infoLat', $('lat').value, 90); dire('infoLon', $('lon').value, 180);
   }
-  const reglages = () => ({ lat: $('lat').value, lon: $('lon').value, couleur: $('couleur').value, taille: $('taille').value, cadrer: $('cadrer').value, pt: +$('pt').value });
+  const reglages = () => ({ lat: $('lat').value, lon: $('lon').value, couleur: $('couleur').value, taille: $('taille').value, cadrer: $('cadrer').value, pt: +$('pt').value, detail: exploit.detail, relief: exploit.relief });
   let jeton = 0;
   async function calculer() {
     note(''); infos();
@@ -283,12 +332,13 @@
       await chargerFond();
       cand = await api('/api/carte/candidats');
       cand.ordre = [...cand.nums, ...cand.cats].map(n => n.nom);
-      const dispo = cand.nums.length >= 2;
-      if (!dispo) {
+      const assez = cand.nums.length >= 2;
+      if (!assez) {
         $('vide').hidden = false; $('videTitre').textContent = 'Il manque deux colonnes de nombres';
         $('videTexte').innerHTML = 'Une carte a besoin d\'une colonne de <b>latitude</b> et d\'une colonne de <b>longitude</b>, toutes deux numériques. Vérifie les types dans l\'<a href="importer.html">Import</a> (une latitude écrite avec une virgule ou des degrés « 48°51′ » n\'est pas lue comme un nombre).';
         return;
       }
+      try { ressources = await api('/api/ressources'); } catch (e) { ressources = []; }
       menus(); $('plein').hidden = false;
       const m = window.DST.memo(CLE), ok = (id, v) => v && [...$(id).options].some(o => o.value === v);
       const lat = m && ok('lat', m.lat) ? m.lat : cand.lat, lon = m && ok('lon', m.lon) ? m.lon : cand.lon;
@@ -297,6 +347,9 @@
       if (m && ok('taille', m.taille)) $('taille').value = m.taille;
       if (m && ok('cadrer', m.cadrer)) $('cadrer').value = m.cadrer;
       if (m && m.pt) { $('pt').value = m.pt; exploit.pt = +m.pt; $('ptVal').textContent = TAILLES[exploit.pt] || 'normale'; }
+      if (m && m.detail && NIVEAUX.some(n => n[0] === m.detail && (!n[2] || dispo(n[2])))) exploit.detail = m.detail;
+      if (m && m.relief && dispo('relief')) exploit.relief = true;
+      menuDetail(); await Promise.all([chargerDetail(), chargerRelief()]);
       cadrage = $('cadrer').value; infos();
       if (!lat || !lon) { $('resultat').innerHTML = '<div class="tip">DST n\'a pas reconnu de colonne de latitude et de longitude (noms comme « latitude », « lon »). Choisis-les dans les menus : la carte s\'affiche aussitôt.</div>'; return; }
       await calculer();

@@ -145,3 +145,35 @@ def test_code_r_formes_en_plus_des_couleurs(client, dinosaures):
     finally:
         client.post("/api/parametres", json={"graphiques_formes": False})
     assert "shape = groupe" in code and "scale_shape_manual" in code
+
+
+def test_code_r_reprend_relief_et_detail(client, dinosaures, monkeypatch):
+    """Relief et niveau de détail installés dans DST sont relus dans le code R ; sinon, fond de pays."""
+    import exportr_carte
+    import ressources
+    params = {"lat": "latitude", "lon": "longitude", "detail": "regions", "relief": True}
+    simple = exportr_carte.carte_r({"lat": "latitude", "lon": "longitude"}, ["carte"])["code"]
+    assert "annotation_raster" not in simple and "jsonlite" not in simple
+    assert "annotation_raster" not in exportr_carte.carte_r(params, ["carte"])["code"]   # non installés
+    monkeypatch.setattr(ressources, "installee", lambda ident: True)
+    code = exportr_carte.carte_r(params, ["carte"])["code"]
+    assert "jpeg::readJPEG" in code and "annotation_raster(relief" in code
+    assert "jsonlite::fromJSON" in code and "geom_path(data = anneaux" in code
+    assert code.index("relief <-") < code.index("ggplot() +")
+
+
+def test_code_r_respecte_les_infos_masquees(client, dinosaures):
+    """Une droite de référence masquée dans DST n'est pas non plus dessinée par le code R."""
+    import exportr_stats
+    import graphiques
+    cle = "univarie|Graphique quantile-quantile de longueur_m"
+    sp = {"masquer": {"infos": ["Droite de référence"]}}
+    assert exportr_stats.info_masquee(sp, "Droite de référence")
+    assert not exportr_stats.info_masquee({}, "Droite de référence")
+    avant = exportr_stats.univarie_variable("longueur_m")["code"]
+    assert "qqline" in avant
+    graphiques.ecrire(cle, sp)
+    try:
+        assert "qqline" not in exportr_stats.univarie_variable("longueur_m")["code"]
+    finally:
+        graphiques.ecrire(cle, None)

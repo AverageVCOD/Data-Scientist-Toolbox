@@ -9,6 +9,7 @@ import serie
 import univarie
 from reglages import ErreurImport
 from exportr import col, lignes_decoupage, paquets, rs, rv
+from exportr_stats import FORMES_R, _retouche, formes_actives, info_masquee
 from exportr_stats import ORANGE, _choisis
 
 FORMULE = ('formule <- reformulate(paste0("`", vars, "`"), response = paste0("`", cible, "`"))')
@@ -24,6 +25,13 @@ colnames(x_train) <- colnames(x_test) <- make.names(colnames(x_train))'''
 ACTIVATIONS_R = {"relu": "function(x) log(1 + exp(x))", "gelu": "function(x) log(1 + exp(x))",
                  "leaky": "function(x) log(1 + exp(x))", "tanh": "\"tanh\"",
                  "sigmoid": "\"logistic\"", "linear": "function(x) x"}
+
+
+def _pch_groupes(k):
+    """Une forme par groupe quand les formes (dyschromatopsie) sont voulues, sinon des ronds."""
+    if formes_actives({}) and 2 <= k <= len(FORMES_R):
+        return "c(" + ", ".join(str(f) for f in FORMES_R[:k]) + ")[km$cluster]"
+    return "19"
 
 
 def _activation(couches):
@@ -90,7 +98,11 @@ def regression_modele(mid, elements=None):
     if "graphique" in choix:
         code += [f"plot(y, pred, main = paste(\"Valeurs observées et prédites :\", cible), "
                  f"xlab = \"Observé\", ylab = \"Prédit\", pch = 19,\n     col = adjustcolor("
-                 f"{rs(ORANGE)}, 0.5))", "abline(0, 1, col = \"red\")"]
+                 f"{rs(ORANGE)}, 0.5))"]
+        page = "mlpreg" if kind == "mlp" else kind
+        if not info_masquee(_retouche(page, "Prédit contre observé"),
+                            "Droite idéale (prédit = observé)"):
+            code.append("abline(0, 1, col = \"red\")")
     nom = res["nom"]
     return {"titre": f"{nom} : « {cible} »", "section": "RÉGRESSION",
             "sous": nom, "code": "\n".join(code), "kind": kind,
@@ -246,8 +258,9 @@ def kmeans(mid, elements=None):
         code += [f"k <- {res['k']}   # nombre de groupes retenu dans DST",
                  "km <- kmeans(xs, centers = k, nstart = 10)", "print(table(km$cluster))",
                  "print(aggregate(x, list(groupe = km$cluster), mean))   # profil des groupes",
-                 "plot(prcomp(xs)$x[, 1:2], col = km$cluster, pch = 19, main = \"Groupes projetés "
-                 "sur les 2 premiers axes\", xlab = \"Axe 1\", ylab = \"Axe 2\")"]
+                 f"plot(prcomp(xs)$x[, 1:2], col = km$cluster, pch = {_pch_groupes(res['k'])}, "
+                 "main = \"Groupes projetés sur les 2 premiers axes\", xlab = \"Axe 1\", "
+                 "ylab = \"Axe 2\")"]
     return {"titre": f"{res['nom']} ({len(res['variables'])} variables, k = {res['k']})",
             "section": "CLASSIFICATION NON SUPERVISÉE", "sous": res["nom"],
             "code": "\n".join(code), "ordre": 0}

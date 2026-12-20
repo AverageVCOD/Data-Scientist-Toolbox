@@ -73,7 +73,6 @@
     return `<details class="sub"${ouvert}><summary class="it ${dispo ? '' : 'off'}" title="${dispo ? 'Certaines méthodes ne sont pas encore disponibles' : 'Pas encore disponible'}"><span>${it.nom}</span>${dispo ? '' : tag(it.v)}</summary>`
       + it.sous.map(s => s.href ? lien(s, 's2') : off(s, it.v, 's2')).join('') + '</details>';
   };
-  const SOUS_PARAMETRES = [['affichage', 'Affichage', 0], ['accessibilite', 'Accessibilité des graphiques', 0], ['donnees', 'Données', 0], ['analyses', 'Analyses', 0], ['export', 'Export', 0], ['limites', 'Limites et seuils', 1]];
   const groupes = CARTE.map(g => `<details class="grp" data-bloc="${g.id}"${g.items.some(i => i.id === key || (i.sous || []).some(x => x.id === key)) || !CARTE.some(x => x.items.some(i => i.id === key || (i.sous || []).some(y => y.id === key))) && g === CARTE[0] ? ' open' : ''}><summary>${g.nom}</summary>${g.items.map((it, k) => (it.rubrique && (k === 0 || g.items[k - 1].rubrique !== it.rubrique) ? `<div class="rub">${it.rubrique}</div>` : '') + entree(it)).join('')}</details>`).join('');
   document.body.insertAdjacentHTML('afterbegin',
     `<aside class="side">
@@ -81,7 +80,7 @@
       <a class="projetCourant" href="index.html#projets" title="Changer de projet"><small>Projet</small><b id="projetNom">…</b></a>
       <nav class="nav"><a href="index.html" class="${key === 'home' ? 'on' : ''}"><span class="n">⌂</span>Accueil</a>
         <a href="comprendre.html" class="${key === 'comprendre' ? 'on' : ''}"><span class="n">?</span>Comprendre DST</a>
-        <a href="parametres.html" class="${key === 'parametres' ? 'on' : ''}"><span class="n">⚙</span>Paramètres</a>${key === 'parametres' ? SOUS_PARAMETRES.map(([id, nom, adv]) => `<a class="sousp${adv ? ' adv' : ''}${(new URLSearchParams(location.search).get('p') || 'affichage') === id ? ' on' : ''}" href="parametres.html?p=${id}">${nom}</a>`).join('') : ''}</nav>
+        <a href="parametres.html" class="${key === 'parametres' ? 'on' : ''}"><span class="n">⚙</span>Paramètres</a></nav>
       <div class="cherche"><input class="in" id="cherche" type="search" placeholder="Chercher une page…" aria-label="Chercher une page"></div>
       <div class="carte" id="carte">${groupes}<p class="muted small" id="rienTrouve" hidden style="padding:8px 12px">Aucune page ne correspond.</p></div>
       <div class="sidefoot">

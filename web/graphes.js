@@ -103,9 +103,9 @@
   }
 
   /* ---------------------------------------------------------------- formes en plus des couleurs
-     (daltonisme) : à partir du dessin déjà coloré, chaque couleur reçoit une forme de point, un motif de
+     (dyschromatopsie) : à partir du dessin déjà coloré, chaque couleur reçoit une forme de point, un motif de
      remplissage ou un style de trait. Le premier groupe reste inchangé ; les dégradés (éléments marqués
-     data-int : neurones, classes ordonnées) ne sont jamais touchés. Au-delà de 10 couleurs, on s'abstient. */
+     data-int : neurones, classes ordonnées) ne sont jamais touchés. De 9 à 16 couleurs les formes deviennent creuses ; au-delà de 16, on s'abstient (case grisée). */
   let formesGlobal = false;
   const POLY = [null,
     (x, y, r) => [[x, y - r * 1.2], [x + r * 1.05, y + r * .85], [x - r * 1.05, y + r * .85]],
@@ -115,73 +115,79 @@
     (x, y, r) => [[x - r * 1.05, y - r * .85], [x + r * 1.05, y - r * .85], [x, y + r * 1.2]],
     (x, y, r) => { const p = []; for (let i = 0; i < 10; i++) { const a = Math.PI * i / 5 - Math.PI / 2, q = i % 2 ? r * .55 : r * 1.35; p.push([x + q * Math.cos(a), y + q * Math.sin(a)]); } return p; },
     (x, y, r) => [[x - r * 1.2, y - r * .35], [x - r * .35, y - r * .35], [x - r * .35, y - r * 1.2], [x + r * .35, y - r * 1.2], [x + r * .35, y - r * .35], [x + r * 1.2, y - r * .35], [x + r * 1.2, y + r * .35], [x + r * .35, y + r * .35], [x + r * .35, y + r * 1.2], [x - r * .35, y + r * 1.2], [x - r * .35, y + r * .35], [x - r * 1.2, y + r * .35]].map(([u, v]) => { const dx = u - x, dy = v - y, c = Math.SQRT1_2; return [x + (dx - dy) * c, y + (dx + dy) * c]; })];
+  const MAX_FORMES = 16;
   const chemin = pts => 'M' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('L') + 'Z';
   const MOTIFS = [null, 'M0,6L6,0', 'D', 'M0,3L6,3', 'X', 'M3,0L3,6', 'M0,0L6,6', 'C'];   /* D = points, X = quadrillage, C = damier */
   const TRAITS = ['', '7 4', '2 4', '9 4 2 4', '1 5', '14 5'];
   const NS = 'http://www.w3.org/2000/svg';
   const clair = c => { const n = parseInt(c.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150; };
+  /* Les couleurs qui distinguent des CATÉGORIES de même nature : points entre eux, surfaces (barres, boîtes)
+     entre elles, traits entre eux. Un nuage d'une seule couleur avec une droite d'une autre couleur n'a
+     rien à distinguer : on n'ajoute alors aucune forme. */
+  const petit = e => +e.getAttribute('width') <= 14 && +e.getAttribute('height') <= 14;
+  function classes(svg) {
+    const g = [...groupes(svg).entries()].map(([c, els]) => [c, els.filter(e => !e.hasAttribute('data-int') && !e.closest('[data-int],[data-info]'))]).filter(([, els]) => els.length);
+    const par = { pt: new Map(), surf: new Map(), ligne: new Map() }, de = new Map();
+    g.forEach(([c, els]) => {
+      const aPoints = els.some(e => e.tagName === 'circle');
+      els.forEach(el => {
+        const rempli = hex(el.getAttribute('fill')) === c || el.dataset.c === c;
+        const cl = el.tagName === 'circle' ? 'pt' : el.tagName === 'rect' && aPoints && rempli && petit(el) ? 'pt'
+          : rempli && el.tagName !== 'line' ? 'surf' : hex(el.getAttribute('stroke')) === c ? 'ligne' : null;
+        if (!cl) return;
+        de.set(el, cl); if (!par[cl].has(c)) par[cl].set(c, []); par[cl].get(c).push(el);
+      });
+    });
+    return { par, de };
+  }
+  const nbDistinguables = svg => { const { par } = classes(svg); return Math.max(...Object.values(par).map(m => m.size)); };
   function formes(svg) {
-    const g = [...groupes(svg).entries()].map(([c, els]) => [c, els.filter(e => !e.hasAttribute('data-int') && !e.closest('[data-int]'))]).filter(([, els]) => els.length);
-    if (g.length < 2 || g.length > 10) return;
+    const { par, de } = classes(svg);
+    const rang = {}; Object.entries(par).forEach(([cl, m]) => { if (m.size >= 2 && m.size <= MAX_FORMES) rang[cl] = [...m.keys()]; });
+    if (!Object.keys(rang).length) return;
     let defs = svg.querySelector('defs'); if (!defs) { defs = document.createElementNS(NS, 'defs'); svg.insertBefore(defs, svg.firstChild); }
     const marques = document.createElementNS(NS, 'g'); marques.setAttribute('data-formes', '1');
     const ajouter = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent.appendChild(e); return e; };
-    g.forEach(([c, els], k) => {
-      if (!k) return;
-      const poly = POLY[Math.min(k, POLY.length - 1)] || POLY[1], dash = TRAITS[Math.min(k, TRAITS.length - 1)];
-      const aPoints = els.some(e => e.tagName === 'circle');
+    const motifs = new Map();
+    const points = v => v.filter((_, i) => i % Math.max(1, Math.floor(v.length / 6)) === Math.floor(Math.max(1, Math.floor(v.length / 6)) / 2) % Math.max(1, Math.floor(v.length / 6)));
+    [...de.entries()].forEach(([el, cl]) => {
+      if (!rang[cl] || !el.parentNode) return;
+      const c = [...par[cl].entries()].find(([, els]) => els.includes(el))[0], k = rang[cl].indexOf(c);
+      const kf = k % POLY.length, creux = k >= POLY.length, poly = POLY[kf] || POLY[1], dash = TRAITS[k % TRAITS.length];
+      const garni = fill => creux ? { fill: '#fff', stroke: fill, 'stroke-width': 1.5 } : { fill };
       const encre = clair(c) ? '#242424' : '#ffffff';
-      let motif = null;
-      els.forEach(el => {
-        const rempli = hex(el.getAttribute('fill')) === c || el.dataset.c === c;
-        if (el.tagName === 'circle') {
-          const x = +el.getAttribute('cx'), y = +el.getAttribute('cy'), r = +el.getAttribute('r');
-          const p = ajouter('path', { d: chemin(poly(x, y, r)), fill: el.getAttribute('fill'), 'fill-opacity': el.getAttribute('fill-opacity') || 1 }, el.parentNode);
-          [...el.attributes].forEach(a => { if (a.name === 'data-i') p.setAttribute(a.name, a.value); });
-          el.parentNode.replaceChild(p, el);
-        } else if (el.tagName === 'rect' && aPoints && rempli && +el.getAttribute('width') <= 14 && +el.getAttribute('height') <= 14) {
-          const w = +el.getAttribute('width'), x = +el.getAttribute('x') + w / 2, y = +el.getAttribute('y') + +el.getAttribute('height') / 2;
-          const p = document.createElementNS(NS, 'path'); p.setAttribute('d', chemin(poly(x, y, w / 2 + 1))); p.setAttribute('fill', c);
-          el.parentNode.replaceChild(p, el);
-        } else if (rempli && el.tagName !== 'line') {
-          if (!motif) {
-            const id = `dstm${k}-${c.slice(1)}`, m = MOTIFS[Math.min(k, MOTIFS.length - 1)];
-            const pat = ajouter('pattern', { id, patternUnits: 'userSpaceOnUse', width: 6, height: 6 }, defs);
-            ajouter('rect', { width: 6, height: 6, fill: c }, pat);
-            if (m === 'D') { ajouter('circle', { cx: 3, cy: 3, r: 1.3, fill: encre, 'fill-opacity': .75 }, pat); }
-            else if (m === 'X') { ajouter('path', { d: 'M0,3L6,3M3,0L3,6', stroke: encre, 'stroke-width': 1.2, 'stroke-opacity': .7 }, pat); }
-            else if (m === 'C') { ajouter('path', { d: 'M0,0H3V3H0ZM3,3H6V6H3Z', fill: encre, 'fill-opacity': .55 }, pat); }
-            else { ajouter('path', { d: m, stroke: encre, 'stroke-width': 1.6, 'stroke-opacity': .7 }, pat); }
-            motif = `url(#${id})`;
-          }
-          el.dataset.c = c; el.setAttribute('fill', motif);
-        } else if (hex(el.getAttribute('stroke')) === c) {
-          if (dash && !el.hasAttribute('stroke-dasharray')) el.setAttribute('stroke-dasharray', dash);
-          if (el.tagName === 'polyline') {
-            const v = el.getAttribute('points').trim().split(/\s+/).map(q => q.split(',').map(Number)), pas = Math.max(1, Math.floor(v.length / 6));
-            v.filter((_, i) => i % pas === Math.floor(pas / 2) % pas).forEach(([x, y]) => ajouter('path', { d: chemin(poly(x, y, 3.4)), fill: c, stroke: '#fff', 'stroke-width': .6, 'pointer-events': 'none' }, marques));
-          } else if (el.tagName === 'line') {
-            const x = (+el.getAttribute('x1') + +el.getAttribute('x2')) / 2, y = (+el.getAttribute('y1') + +el.getAttribute('y2')) / 2;
-            ajouter('path', { d: chemin(poly(x, y, 3.4)), fill: c, stroke: '#fff', 'stroke-width': .6, 'pointer-events': 'none' }, marques);
-          }
+      if (cl === 'pt') {
+        const rect = el.tagName === 'rect', w = rect ? +el.getAttribute('width') : 0;
+        const x = rect ? +el.getAttribute('x') + w / 2 : +el.getAttribute('cx'), y = rect ? +el.getAttribute('y') + +el.getAttribute('height') / 2 : +el.getAttribute('cy');
+        const r = rect ? w / 2 + (kf ? 1 : 0) : +el.getAttribute('r');
+        if (!k && !rect) return;
+        const p = document.createElementNS(NS, kf ? 'path' : 'circle');
+        if (kf) p.setAttribute('d', chemin(poly(x, y, r))); else { p.setAttribute('cx', x); p.setAttribute('cy', y); p.setAttribute('r', r); }
+        Object.entries(garni(rect ? c : el.getAttribute('fill'))).forEach(([a, v]) => p.setAttribute(a, v));
+        if (!rect) p.setAttribute('fill-opacity', el.getAttribute('fill-opacity') || 1);
+        [...el.attributes].forEach(a => { if (a.name === 'data-i') p.setAttribute(a.name, a.value); });
+        el.parentNode.replaceChild(p, el);
+      } else if (cl === 'surf') {
+        if (!k) return;
+        const clef = c + '|' + k;
+        if (!motifs.has(clef)) {
+          const id = `dstm${k}-${c.slice(1)}`, m = MOTIFS[Math.max(1, k % MOTIFS.length)], gras = creux ? 2.4 : 1.6;
+          const pat = ajouter('pattern', { id, patternUnits: 'userSpaceOnUse', width: 6, height: 6 }, defs);
+          ajouter('rect', { width: 6, height: 6, fill: c }, pat);
+          if (m === 'D') ajouter('circle', { cx: 3, cy: 3, r: 1.3, fill: encre, 'fill-opacity': .75 }, pat);
+          else if (m === 'X') ajouter('path', { d: 'M0,3L6,3M3,0L3,6', stroke: encre, 'stroke-width': 1.2, 'stroke-opacity': .7 }, pat);
+          else if (m === 'C') ajouter('path', { d: 'M0,0H3V3H0ZM3,3H6V6H3Z', fill: encre, 'fill-opacity': .55 }, pat);
+          else ajouter('path', { d: m, stroke: encre, 'stroke-width': gras, 'stroke-opacity': .7 }, pat);
+          motifs.set(clef, `url(#${id})`);
         }
-      });
-    });
-    /* le groupe de base reçoit aussi un marqueur sur ses traits (rond), pour que les deux familles se distinguent */
-    const [c0, els0] = g[0];
-    /* la pastille de légende du premier groupe devient ronde comme ses points : sinon deux groupes auraient un carré */
-    if (els0.some(e => e.tagName === 'circle')) els0.filter(e => e.tagName === 'rect' && +e.getAttribute('width') <= 14 && +e.getAttribute('height') <= 14).forEach(el => {
-      const w = +el.getAttribute('width'), r = document.createElementNS(NS, 'circle');
-      r.setAttribute('cx', +el.getAttribute('x') + w / 2); r.setAttribute('cy', +el.getAttribute('y') + +el.getAttribute('height') / 2); r.setAttribute('r', w / 2); r.setAttribute('fill', c0);
-      el.parentNode.replaceChild(r, el);
-    });
-    els0.filter(e => e.tagName === 'line' && hex(e.getAttribute('stroke')) === c0).forEach(el => {
-      const x = (+el.getAttribute('x1') + +el.getAttribute('x2')) / 2, y = (+el.getAttribute('y1') + +el.getAttribute('y2')) / 2;
-      ajouter('circle', { cx: x, cy: y, r: 2.6, fill: c0, stroke: '#fff', 'stroke-width': .6, 'pointer-events': 'none' }, marques);
-    });
-    els0.filter(e => e.tagName === 'polyline' && hex(e.getAttribute('stroke')) === c0).forEach(el => {
-      const v = el.getAttribute('points').trim().split(/\s+/).map(q => q.split(',').map(Number)), pas = Math.max(1, Math.floor(v.length / 6));
-      v.filter((_, i) => i % pas === Math.floor(pas / 2) % pas).forEach(([x, y]) => ajouter('circle', { cx: x, cy: y, r: 2.6, fill: c0, stroke: '#fff', 'stroke-width': .6, 'pointer-events': 'none' }, marques));
+        el.dataset.c = c; el.setAttribute('fill', motifs.get(clef));
+      } else {
+        if (k && !el.hasAttribute('stroke-dasharray')) el.setAttribute('stroke-dasharray', dash);
+        const marque = (x, y) => k ? ajouter('path', { d: chemin(poly(x, y, 3.4)), fill: c, stroke: '#fff', 'stroke-width': .6, 'pointer-events': 'none' }, marques)
+          : ajouter('circle', { cx: x, cy: y, r: 2.6, fill: c, stroke: '#fff', 'stroke-width': .6, 'pointer-events': 'none' }, marques);
+        if (el.tagName === 'polyline') points(el.getAttribute('points').trim().split(/\s+/).map(q => q.split(',').map(Number))).forEach(([x, y]) => marque(x, y));
+        else if (el.tagName === 'line') marque((+el.getAttribute('x1') + +el.getAttribute('x2')) / 2, (+el.getAttribute('y1') + +el.getAttribute('y2')) / 2);
+      }
     });
     if (marques.childNodes.length) svg.appendChild(marques);
   }
@@ -203,6 +209,7 @@
     titre.hidden = !!m.titre; cacher(tx.x, m.x); cacher(tx.y, m.y);
     svg.querySelectorAll('[data-etiq]').forEach(e => cacher(e, m.valeurs === true));
     if (m.valeurs === false && !svg.querySelector('[data-etiq]')) ajouterValeurs(svg);
+    svg.querySelectorAll('[data-info]').forEach(e => e.setAttribute('display', (m.infos || []).includes(e.dataset.info) ? 'none' : ''));
     if (formesVoulues(spec)) formes(svg);
   }
   /* « Afficher les valeurs » : écrit au bout des barres le nombre qu'elles représentent */
@@ -249,7 +256,10 @@
     const svg = fig.querySelector('svg'), spec = fig._spec = fig._spec || {}, cfg = await reglages();
     const tx0 = (() => { const c = svg.cloneNode(true); c.innerHTML = fig._orig.svg; return textes(c); })();
     const gr = [...groupes((() => { const c = svg.cloneNode(true); c.innerHTML = fig._orig.svg; return c; })()).entries()].slice(0, 13);
+    const nFormes = nbDistinguables((() => { const c = svg.cloneNode(true); c.innerHTML = fig._orig.svg; return c; })());
+    const formesOk = nFormes >= 2 && nFormes <= MAX_FORMES;
     const rg = (() => { const c = svg.cloneNode(true); c.innerHTML = fig._orig.svg; return rangees(c); })();
+    const infos = [...new Set([...fig._orig.svg.matchAll(/data-info="([^"]+)"/g)].map(x => x[1]))];
     const aValeurs = !!(svg.querySelector('[data-etiq]') || fig._orig.svg.includes('data-lbl'));
     const fixe = svg.dataset.fixe === '1' && !cfg.forcer_graphiques;
     const m = spec.masquer = spec.masquer || {};
@@ -263,11 +273,12 @@
         <label${raison}><input type="checkbox" data-fm="titre" ${m.titre ? '' : 'checked'} ${fixe ? 'disabled' : ''}> le titre</label>
         ${tx0.x ? `<label${raison}><input type="checkbox" data-fm="x" ${m.x ? '' : 'checked'} ${fixe ? 'disabled' : ''}> le titre de l'axe horizontal</label>` : ''}
         ${tx0.y ? `<label${raison}><input type="checkbox" data-fm="y" ${m.y ? '' : 'checked'} ${fixe ? 'disabled' : ''}> le titre de l'axe vertical</label>` : ''}
-        ${aValeurs ? `<label><input type="checkbox" data-fm="valeurs" ${svg.querySelector('[data-etiq]') ? (m.valeurs !== true ? 'checked' : '') : (m.valeurs === false ? 'checked' : '')}> les valeurs sur le graphique</label>` : ''}</div>
+        ${aValeurs ? `<label><input type="checkbox" data-fm="valeurs" ${svg.querySelector('[data-etiq]') ? (m.valeurs !== true ? 'checked' : '') : (m.valeurs === false ? 'checked' : '')}> les valeurs sur le graphique</label>` : ''}
+        ${infos.map(n => `<label><input type="checkbox" data-fi="${esc(n)}" ${(m.infos || []).includes(n) ? '' : 'checked'}> ${esc(n.charAt(0).toLowerCase() + n.slice(1))}</label>`).join('')}</div>
       ${rg.length > 1 && svg.dataset.ax ? `<div class="small" style="margin-top:8px"><b>Éléments affichés</b> <label>garder les <input type="number" min="1" max="${rg.length}" value="${(spec.garder || rg).length}" data-fe-top style="width:64px"> premiers</label>
         <button class="btn sm" data-fe-tous>Tous</button></div><div class="fe-coul">${rg.map(([g, k]) => `<label class="small"><input type="checkbox" data-fe-k="${esc(k)}" ${!spec.garder || spec.garder.includes(k) ? 'checked' : ''}> ${esc(k)}</label>`).join('')}</div>` : ''}
       ${gr.length ? `<div class="small" style="margin-top:8px"><b>Couleurs</b></div><div class="fe-coul">${gr.map(([c], i) => `<label class="small"><input type="color" data-fe-coul="${c}" value="${(spec.couleurs || {})[c] || c}" aria-label="Couleur ${i + 1}"> ${i + 1}</label>`).join('')}</div>` : ''}
-      <div class="small" style="margin-top:8px"><label title="Ajoute une forme (symbole, motif, trait) à chaque couleur, pour que le graphique reste lisible en noir et blanc ou par un daltonien."><input type="checkbox" data-fo="formes" ${formesVoulues(spec) ? 'checked' : ''}> <b>Formes en plus des couleurs</b> (dyschromatopsie, daltonisme…)</label></div>
+      <div class="small" style="margin-top:8px"><label title="${formesOk ? 'Ajoute une forme (symbole, motif, trait) à chaque couleur, pour que le graphique reste lisible en noir et blanc ou malgré une dyschromatopsie.' : nFormes < 2 ? 'Les couleurs de ce graphique ne séparent pas des catégories de même nature (par exemple un nuage et sa droite) : une forme n\'apporterait rien.' : `Ce graphique a ${nFormes} couleurs différentes : au-delà de ${MAX_FORMES}, les formes deviendraient illisibles. Réduis le nombre d\'éléments (« Éléments affichés ») ou regroupe des modalités.`}"><input type="checkbox" data-fo="formes" ${formesOk && formesVoulues(spec) ? 'checked' : ''} ${formesOk ? '' : 'disabled'}> <b>Formes en plus des couleurs</b> (dyschromatopsie, daltonisme…)</label></div>
       <div class="small" style="margin-top:8px"><b>Palettes</b> ${PALETTES.map(([n], i) => `<button class="btn sm" data-fe-pal="${i}">${n}</button>`).join(' ')}</div>
       <div class="small" style="margin-top:8px"><b>Colorer un seul élément</b> (une barre, un point…) : choisis la couleur, active, puis clique sur l'élément.
         <input type="color" data-fe="un" value="#e9872c" aria-label="Couleur de l'élément"> <button class="btn sm" data-fe-un>Cliquer sur un élément</button></div>
@@ -287,7 +298,11 @@
     });
     p.addEventListener('change', e => {
       const t = e.target;
-      if (t.dataset.fo) { spec.formes = t.checked; maj(); } else if (t.dataset.fm) {
+      if (t.dataset.fo) { spec.formes = t.checked; maj(); } else if (t.dataset.fi) {
+        const hors = (m.infos || []).filter(n => n !== t.dataset.fi);
+        if (t.checked) { if (hors.length) m.infos = hors; else delete m.infos; } else m.infos = [...hors, t.dataset.fi];
+        maj();
+      } else if (t.dataset.fm) {
         if (t.dataset.fm === 'valeurs') {
           if (svg.querySelector('[data-etiq]')) { if (t.checked) delete m.valeurs; else m.valeurs = true; }
           else if (t.checked) m.valeurs = false; else delete m.valeurs;

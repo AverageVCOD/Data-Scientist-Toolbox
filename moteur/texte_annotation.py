@@ -19,7 +19,20 @@ import reglages as prefs
 
 lim = prefs.limite
 
-MODELES = {"fr": ("fr_core_news_sm", "Français"), "en": ("en_core_web_sm", "Anglais")}
+# Le français et l'anglais sont complets ; les autres langues reçoivent l'analyse de spaCy (mots,
+# natures, lemmes, entités) mais pas la lisibilité ni la négation (formules et listes absentes).
+MODELES = {"fr": ("fr_core_news_sm", "Français"), "en": ("en_core_web_sm", "Anglais"),
+           "de": ("de_core_news_sm", "Allemand"), "es": ("es_core_news_sm", "Espagnol"),
+           "it": ("it_core_news_sm", "Italien"), "pt": ("pt_core_news_sm", "Portugais"),
+           "nl": ("nl_core_news_sm", "Néerlandais"), "ca": ("ca_core_news_sm", "Catalan"),
+           "da": ("da_core_news_sm", "Danois"), "el": ("el_core_news_sm", "Grec"),
+           "fi": ("fi_core_news_sm", "Finnois"), "hr": ("hr_core_news_sm", "Croate"),
+           "lt": ("lt_core_news_sm", "Lituanien"), "mk": ("mk_core_news_sm", "Macédonien"),
+           "nb": ("nb_core_news_sm", "Norvégien (bokmål)"), "pl": ("pl_core_news_sm", "Polonais"),
+           "ro": ("ro_core_news_sm", "Roumain"), "ru": ("ru_core_news_sm", "Russe"),
+           "sl": ("sl_core_news_sm", "Slovène"), "sv": ("sv_core_news_sm", "Suédois"),
+           "uk": ("uk_core_news_sm", "Ukrainien")}
+COMPLETES = ("fr", "en")
 NEGATIONS = {"fr": {"ne", "pas", "jamais", "rien", "aucun", "aucune", "guère", "nul", "nulle"},
              "en": {"not", "n't", "never", "no", "none", "nothing", "nobody"}}
 ENTITES = {"PER": "personnes", "PERSON": "personnes", "LOC": "lieux", "GPE": "lieux",
@@ -49,7 +62,7 @@ def syllabes(mot):
 def _traits(doc, langue):
     """Comptes grammaticaux d'un texte : temps, modes, voix passive, négation, personnes."""
     cpt = Counter()
-    negations = NEGATIONS[langue]
+    negations = NEGATIONS.get(langue, set())
     for tk in doc:
         if tk.pos_ in ("VERB", "AUX") and tk.dep_ not in AUXILIAIRES:
             for temps in tk.morph.get("Tense"):

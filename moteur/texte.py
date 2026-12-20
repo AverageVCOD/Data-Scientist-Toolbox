@@ -50,7 +50,7 @@ def _installe(module):
 def langues():
     spacy = _installe("spacy")
     return [{"id": k, "nom": nom, "modele": mod, "pret": spacy and _installe(mod),
-             "manque": "spacy" if not spacy else mod}
+             "manque": "spacy" if not spacy else mod, "complete": k in lecture.COMPLETES}
             for k, (mod, nom) in lecture.MODELES.items()]
 
 

@@ -9,9 +9,15 @@
 <body data-page="parametres" data-title="Paramètres" data-sub="Tes préférences par défaut : elles sont enregistrées dès que tu les changes.">
 <main>
   <div id="note"></div>
-  <nav class="small" id="sousPages" aria-label="Sous-pages des paramètres" style="margin-bottom:14px"></nav>
+  <div class="tabs" id="tabs">
+    <button data-t="affichage" class="on">Affichage</button>
+    <button data-t="donnees">Données</button>
+    <button data-t="analyses">Analyses</button>
+    <button data-t="export">Export</button>
+    <button data-t="limites" class="adv">Limites et seuils</button>
+  </div>
   <div class="row" style="margin-bottom:14px"><label for="chercher" class="small"><b>Chercher un réglage</b></label><input class="in" id="chercher" type="search" placeholder="par exemple : date, Optuna, graine, nombre…" style="max-width:340px" autocomplete="off"><span class="muted small" id="trouves"></span></div>
-  <h2 class="section" id="s-affichage">Affichage</h2>
+  <section class="tabpane on" id="p-affichage">
   <p class="muted small" style="margin:-6px 0 12px">Ce que DST montre, et comment.</p>
   <div class="card" id="themeCarte">
     <h2>Thème</h2>
@@ -24,20 +30,13 @@
     <label class="small"><input type="checkbox" id="masquer_inutiles"> Masquer les pages inutiles pour ce jeu de données (elles disparaissent du menu)</label>
     <p class="muted small">Activé par défaut : une page qui ne peut rien faire avec tes données (la série temporelle sans colonne de date, l'AFCM sans colonne qualitative…) est retirée du menu. La liste complète reste visible, grisée avec la raison, dans le bilan de l'Accueil, et une page ouverte à la main explique ce qui lui manque.</p>
   </div>
-  <div class="card adv">
+  <div class="card" id="graphiquesCarte">
     <h2>Graphiques</h2>
-    <label class="small"><input type="checkbox" id="forcer_graphiques"> Forcer les modifications de graphiques</label>
-    <p class="muted small" style="margin-bottom:0">Dans « Modifier le graphique », certains éléments ne peuvent pas être masqués quand le graphique deviendrait illisible (par exemple les titres d'un graphique en barres empilées). Coché, DST te laisse tout masquer malgré tout.</p>
-  </div>
-  <h2 class="section" id="s-accessibilite">Accessibilité des graphiques</h2>
-  <p class="muted small" style="margin:0 0 10px">Pour que les résultats que tu publies touchent plus de monde. Cela concerne le rendu des graphiques, pas l'application elle-même.</p>
-  <div class="card" id="daltonien">
-    <h2 data-aide="daltonisme">Dyschromatopsie (daltonisme, confusion des couleurs…)</h2>
-    <label class="small"><input type="checkbox" id="graphiques_formes"> Ajouter une forme (motif, symbole, trait) en plus de la couleur, sur tous les graphiques</label>
-    <p class="muted small" style="margin:6px 0 0">Désactivé par défaut. Même désactivé, tu peux l'activer pour un seul graphique avec « Modifier le graphique ». Les intensités de couleur (réseau de neurones, matrice de corrélations) ne changent pas.</p>
-  </div>
-
-  <h2 class="section" id="s-donnees">Données</h2>
+    <label class="small" id="formesLigne"><input type="checkbox" id="graphiques_formes"> Ajouter une forme (symbole, motif, trait) en plus de la couleur, sur tous les graphiques : lisible malgré une <span data-aide="daltonisme">dyschromatopsie (daltonisme, confusion des couleurs…)</span></label>
+    <p class="muted small" style="margin:6px 0 10px">Désactivé par défaut ; ne concerne que le rendu des graphiques que tu publies, pas l'application. Tu peux aussi l'activer pour un seul graphique avec « Modifier le graphique ». Avec plus de 16 couleurs différentes, aucune forme n'est ajoutée et la case est grisée dans « Modifier le graphique ».</p>
+    <label class="small adv"><input type="checkbox" id="forcer_graphiques"> Forcer les modifications de graphiques</label></div>
+  </section>
+  <section class="tabpane" id="p-donnees">
   <p class="muted small" style="margin:-6px 0 12px">Comment DST lit, vérifie et écrit tes fichiers.</p>
   <div class="card" id="gigo">
     <h2 data-aide="gigo">Mode GIGO (Garbage In, Garbage Out)</h2>
@@ -84,7 +83,8 @@
     </div>
     <p class="muted small" style="margin-bottom:0">Au-delà, DST refuse le fichier avec un message clair. Cette limite est indicative : elle dépend de la mémoire de ton ordinateur.</p>
   </div>
-  <h2 class="section" id="s-analyses">Analyses</h2>
+  </section>
+  <section class="tabpane" id="p-analyses">
   <p class="muted small" style="margin:-6px 0 12px">Valeurs de départ des analyses et des modèles.</p>
   <div class="card adv" id="groupes">
     <h2>Comparaison de groupes (Bivariée)</h2>
@@ -120,7 +120,8 @@
     </div>
     <p class="muted small" style="margin-bottom:0">La recherche s'arrête dès que l'un des deux est atteint, ou plus tôt si le prochain essai risque de dépasser le temps : sur un gros jeu de données, elle fait donc moins d'essais. Le réseau de neurones (MLP) en fait deux fois moins et dispose de deux fois et demie plus de temps, car chaque essai est plus long.</p>
   </div>
-  <h2 class="section" id="s-export">Export</h2>
+  </section>
+  <section class="tabpane" id="p-export">
   <p class="muted small" style="margin:-6px 0 12px">Ce que DST écrit quand tu exportes.</p>
   <div class="card">
     <h2>Export du code R</h2>
@@ -131,10 +132,12 @@
     <p class="muted small" id="descRTexte" style="margin:6px 0 10px"></p>
     <p class="muted small" style="margin-bottom:0">Deux lignes de commentaire : « Ce script a été généré par DST », la date et l'heure, le jeu de données et le nombre d'analyses.</p>
   </div>
-  <h2 class="section adv" id="s-limites">Limites et seuils</h2>
+  </section>
+  <section class="tabpane" id="p-limites">
   <p class="muted small adv" style="margin:-6px 0 12px">Les valeurs que DST a choisies pour avertir, refuser ou simplifier. Rien n'est figé : change celles qui ne te conviennent pas.</p>
   <div id="limites" class="adv"></div>
   <p class="adv"><button class="btn" id="limitesDefaut">Rétablir les valeurs par défaut des limites</button></p>
+  </section>
 </main>
 <script src="layout.js"></script>
 <script>
@@ -160,23 +163,24 @@
   const exemple = () => {
     $('exDate').textContent = `Le 5 mars 2024 sera écrit « ${ecrire(d.valeurs.format_date)} », et à 14 h 30 « ${avecHeure(d.valeurs.format_heure)} ».`;
   };
-  /* Sous-pages : chaque rubrique est une page (parametres.html?p=…). La recherche parcourt toutes les rubriques. */
-  const SOUS = [['affichage', 'Affichage'], ['accessibilite', 'Accessibilité des graphiques'], ['donnees', 'Données'], ['analyses', 'Analyses'], ['export', 'Export'], ['limites', 'Limites et seuils', 1]];
+  /* Sous-pages en onglets (comme l'Accueil). La recherche parcourt tous les onglets et montre les réglages trouvés. */
   const sans = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const courante = SOUS.some(x => x[0] === new URLSearchParams(location.search).get('p')) ? new URLSearchParams(location.search).get('p') : 'affichage';
-  $('sousPages').innerHTML = SOUS.map(([id, nom, adv]) => `<a class="${adv ? 'adv ' : ''}${id === courante ? 'on' : ''}" href="parametres.html?p=${id}" ${id === courante ? 'aria-current="page"' : ''}>${nom}</a>`).join(' · ');
-  /* chaque élément de la page appartient à la rubrique de l'en-tête qui le précède */
-  const rubrique = new Map(); (() => { let id = null; [...document.querySelector('main').children].forEach(e => { if (e.matches('h2.section')) id = e.id.replace('s-', ''); if (id) rubrique.set(e, id); }); })();
+  const montrer = nom => {
+    document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === nom));
+    document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('on', p.id === 'p-' + nom));
+    try { sessionStorage.setItem('dst.parametres', nom); } catch (e) { /* facultatif */ }
+  };
+  window.DST.onglets('tabs', nom => { $('chercher').value = ''; filtrer(); montrer(nom); });
+  try { const n = sessionStorage.getItem('dst.parametres'); if (n && document.getElementById('p-' + n)) montrer(n); } catch (e) { /* facultatif */ }
   function filtrer() {
     const q = sans($('chercher').value.trim());
     let n = 0;
-    rubrique.forEach((id, e) => {
-      if (!q) { e.hidden = id !== courante; return; }
-      if (e.matches('h2.section')) { e.hidden = false; return; }
-      const texte = sans(e.textContent + ' ' + [...e.querySelectorAll('select option')].map(o => o.textContent).join(' '));
-      const ok = texte.includes(q) && !e.matches('p'); e.hidden = !ok; if (ok && e.classList.contains('card')) n++;
+    document.querySelectorAll('.tabpane .card').forEach(c => {
+      if (!q) { c.hidden = false; return; }
+      const texte = sans(c.textContent + ' ' + [...c.querySelectorAll('select option')].map(o => o.textContent).join(' '));
+      c.hidden = !texte.includes(q); if (!c.hidden) n++;
     });
-    if (q) rubrique.forEach((id, e) => { if (e.matches('h2.section')) e.hidden = ![...rubrique].some(([f, i]) => i === id && !f.matches('h2.section') && !f.hidden); });
+    document.querySelectorAll('.tabpane').forEach(p => { p.classList.toggle('on', q ? !!p.querySelector('.card:not([hidden])') : document.querySelector(`#tabs button.on`).dataset.t === p.id.slice(2)); });
     $('trouves').textContent = q ? (n ? `${n} réglage(s) trouvé(s), toutes rubriques confondues` : 'Aucun réglage ne correspond.') : '';
   }
   $('chercher').oninput = filtrer;

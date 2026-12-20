@@ -218,12 +218,14 @@ def mesures_fiche(f, vocab, langue, entites):
            "syllabes_par_mot": asw,
            "lix": asl + 100 * longs / n,
            "lisibilite": (207 - 1.015 * asl - 73.6 * asw) if langue == "fr"
-           else (206.835 - 1.015 * asl - 84.6 * asw)}
+           else (206.835 - 1.015 * asl - 84.6 * asw) if langue == "en" else None}
     for ident, _, code in POS_TAUX:
         res[ident] = pos.get(code, 0) / n
     for ident in ("present", "passe", "imparfait", "futur", "subjonctif", "conditionnel",
                   "imperatif", "passif", "negation", "personne1", "personne2"):
         res[ident] = tr.get(ident, 0) / n
+    if langue not in ("fr", "en"):
+        res["negation"] = None      # pas de liste de mots de négation pour cette langue
     if entites:
         res["entites"] = sum(ent.values()) / n
         for ident in ("personnes", "lieux", "organisations"):

@@ -21,7 +21,7 @@ def _retouche(page, titre):
     return graphiques.lire().get(f"{page}|{titre}", {})
 
 
-FORMES_R = [16, 17, 15, 18, 3, 6, 8, 4, 1, 2]   # rond, triangle, carré, losange, croix, ... (pch)
+FORMES_R = [16, 17, 15, 18, 3, 6, 8, 4, 1, 2, 0, 5, 10, 9, 7, 13]   # pch : pleines, puis creuses
 
 
 def formes_actives(sp):
@@ -30,6 +30,11 @@ def formes_actives(sp):
     if "formes" in sp:
         return bool(sp["formes"])
     return bool(prefs.lire_config().get("graphiques_formes"))
+
+
+def info_masquee(sp, nom):
+    """Vrai si l'information `nom` (droite de référence, repère…) est masquée sur ce graphique."""
+    return nom in (sp.get("masquer") or {}).get("infos", [])
 
 
 def _arguments(sp, variable, defaut_titre, defaut_y, couleur_defaut=ORANGE):
@@ -151,8 +156,10 @@ def univarie_variable(variable, elements=None, centiles=None):
                      f"  xs <- sample(xs, {univarie.MAX_SHAPIRO})", "}",
                      "print(shapiro.test(xs))",
                      f"qqnorm(xs, main = paste(\"Diagramme quantile-quantile de\", {v}), "
-                     "xlab = \"Quantiles théoriques\", ylab = \"Quantiles observés\")",
-                     "qqline(xs, col = \"red\")"]
+                     "xlab = \"Quantiles théoriques\", ylab = \"Quantiles observés\")"]
+            if not info_masquee(_retouche("univarie", f"Graphique quantile-quantile de {variable}"),
+                                "Droite de référence"):
+                code.append("qqline(xs, col = \"red\")")
     elif genre == "quali":
         ordre = ordres.get(variable)
         if ordre:

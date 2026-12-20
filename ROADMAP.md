@@ -106,14 +106,12 @@ Page `carte.html` construite après maquette. Limites à expliquer dans la page 
 À faire plus tard si besoin : filtrer les lignes par pays (point dans polygone), boutons « voir sur la carte » depuis le clustering ou les résidus de régression, fond de régions ou départements, lecture de GeoJSON (convertir en latitude et longitude).
 Précisions (20/12) : « Couleur selon » et « Taille selon » restent sur la page ; par défaut « aucune » et seules les colonnes réelles du jeu sont proposées (rien n'est supposé : « continent » n'existe que dans l'exemple dinosaures). Qualitative : une couleur par modalité, au-delà de 12 (limite réglable) les plus rares en « Autres » ; numérique : dégradé ; manquants en gris avec compteur. Palette, taille des points, opacité, titre et libellés : dans « Modifier le graphique » (comme les autres graphiques), et reproduits dans le code R exporté.
 
-## 9. Demandes du 19/12 (22h16 et 22h26), validées
-Fait : accessibilité des graphiques (T251 à T254) et Paramètres en sous-pages (T255).
+## 9. Demandes du 19/12 (22h16 et 22h26), faites
+Fait : désinstallation sans orphelins, 21 langues, formes ciblées, infos masquables, code R du relief et des détails, étiquettes du texte (T264 à T270) ; accessibilité des graphiques (T251 à T254), Paramètres en onglets (T255), « Recadrer » (T256), dépendances par catégories, barre d'espace disque, spaCy au clic sur Analyser, relief et niveaux de détail de la carte (T257 à T263).
 
-À faire, dans cet ordre :
-- **Accessibilité, suite** : reprendre les formes dans le code R des autres graphiques (S30) ; vérifier à l'œil chaque type de graphique avec l'option active (aujourd'hui : carte testée ; barres, nuages, courbes et réseau MLP traités par la même transformation mais moins éprouvés) ; matrice de corrélations et schémas d'architectures non concernés pour l'instant.
-- **Espace disque** : barre segmentée façon GitHub (dépendances, projets, etc.) avec légende, dans Accueil › Mon ordinateur ; couleurs et catégories indicatives.
-- **Dépendances par catégories** : nécessaire, modèles, carte, analyse de texte…
-- **Modèles spaCy** : liste déroulante des langues (français, anglais, puis les autres) ; installation au clic sur « Analyser » (avec la taille annoncée) ; tous les modèles de langue dans un menu dépliable sous spaCy, dans « Mon ordinateur ».
-- **Carte, relief** : case « Relief » (Natural Earth, domaine public) ; si le fichier n'est pas téléchargé, renvoi vers le téléchargement dans Mon ordinateur (un seul téléchargement, au clic). Open source uniquement, pas d'image satellite, pas de tuiles en ligne.
-- **Carte, niveau de détail** : liste déroulante (Pays par défaut, puis régions, départements…) ; un niveau absent renvoie vers son téléchargement.
+À faire :
+- **Code R** : les formes des graphiques autres que la classification et la carte (aucun autre graphique R de DST ne colore par groupe pour l'instant) ; les repères moyenne et médiane n'existent pas dans le code R, rien à reprendre.
+- **À vérifier sur un vrai PC** : les téléchargements du relief, des régions et des départements (adresses, tailles réelles) ; la disponibilité des 19 modèles spaCy ajoutés (T265) ; le code R du relief et des détails (jamais exécuté dans R) ; l'affichage de chaque type de graphique en mode dyschromatopsie.
+- **Analyse de texte réduite** : lexiques, négations et lisibilité par langue pour les langues autres que le français et l'anglais.
+- **Niveaux de détail supplémentaires** : communes, régions françaises… même principe de téléchargement.
 - **Plus tard** : accessibilité de l'application elle-même (clavier, lecteur d'écran, contrastes), après la finalisation.

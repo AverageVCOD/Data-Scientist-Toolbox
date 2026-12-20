@@ -1,5 +1,6 @@
 """Code R de la page Carte : les mêmes points, les mêmes couleurs, la même fenêtre."""
 import carte
+import ressources
 from exportr import col, paquets, rs, rv
 from exportr_stats import FORMES_R, ORANGE, _choisis, _retouche, formes_actives
 from reglages import ErreurImport
@@ -64,6 +65,43 @@ def _calcul_r(couleur):
     return code
 
 
+def _paquets(p):
+    noms = ["ggplot2", "maps"]
+    if p.get("relief") and ressources.installee("relief"):
+        noms.append("jpeg")
+    if p.get("detail", "pays") != "pays" and ressources.installee(p.get("detail")):
+        noms.append("jsonlite")
+    return noms
+
+
+def _fond_r(p):
+    """Code R du relief et du niveau de détail choisis dans DST : ils sont lus dans les fichiers
+    que DST a téléchargés (chemin de cet ordinateur). Renvoie (code, relief ?, détail ?)."""
+    code, relief, fin = [], False, False
+    if p.get("relief") and ressources.installee("relief"):
+        relief = True
+        code += ["", "# Relief : image téléchargée par DST (Natural Earth, domaine public). "
+                     "Adapte le chemin si tu déplaces ce code.",
+                 f"relief <- jpeg::readJPEG({rs(ressources.chemin('relief').as_posix())})"]
+    detail = p.get("detail", "pays")
+    if detail in ("regions", "departements") and ressources.installee(detail):
+        fin = True
+        code += ["", "# Niveau de détail : contours téléchargés par DST (lus avec jsonlite).",
+                 f"contours <- jsonlite::fromJSON({rs(ressources.chemin(detail).as_posix())}, "
+                 "simplifyVector = FALSE)",
+                 "anneaux <- do.call(rbind, lapply(seq_along(contours), function(i) {",
+                 "  g <- contours[[i]]$g",
+                 "  polys <- if (g$type == \"Polygon\") list(g$c) else g$c",
+                 "  do.call(rbind, lapply(seq_along(polys), function(j)",
+                 "    do.call(rbind, lapply(seq_along(polys[[j]]), function(k) {",
+                 "      m <- do.call(rbind, lapply(polys[[j]][[k]],",
+                 "                                 function(q) c(q[[1]], q[[2]])))",
+                 "      data.frame(lon = m[, 1], lat = m[, 2], id = paste(i, j, k))",
+                 "    }))))",
+                 "}))"]
+    return code, relief, fin
+
+
 def carte_r(params, elements=None):
     p = params or {}
     if not p.get("lat") or not p.get("lon"):
@@ -84,7 +122,7 @@ def carte_r(params, elements=None):
         colonnes.append(f"taille = {col(p['taille'])}")
     x0, y0, x1, y1 = _vue(p, res)
     pt = min(5.0, max(0.3, float(p.get("pt") or 1)))
-    code = [paquets("ggplot2", "maps"), f"d <- data.frame({', '.join(colonnes)})",
+    code = [paquets(*_paquets(p)), f"d <- data.frame({', '.join(colonnes)})",
             "# comme dans DST : lignes sans coordonnée, hors plage ou à (0 ; 0) écartées",
             "d <- d[!is.na(d$lon) & !is.na(d$lat) & abs(d$lat) <= 90 & abs(d$lon) <= 180 &",
             "       !(d$lat == 0 & d$lon == 0), ]"]
@@ -107,9 +145,21 @@ def carte_r(params, elements=None):
     if p.get("taille"):
         aes += ", size = taille"
     aes += ")"
-    code += ["", "ggplot() +",
-             "  borders(\"world\", colour = \"grey70\", fill = \"white\") +   # contours (maps)",
-             f"  geom_point(data = d, mapping = {aes}, alpha = 0.55{point_fixe}) +"]
+    fond, relief, fin = _fond_r(p)
+    code += fond
+    trait = "grey40" if relief else "grey70"
+    remplissage = "NA" if relief else "\"white\""
+    code += ["", "ggplot() +"]
+    if relief:
+        code.append("  annotation_raster(relief, xmin = -180, xmax = 180, ymin = -90, ymax = 90) +"
+                    "   # relief")
+    code.append(f"  borders(\"world\", colour = \"{trait}\", fill = {remplissage}) +"
+                "   # contours (maps)")
+    if fin:
+        code.append("  geom_path(data = anneaux, aes(x = lon, y = lat, group = id), "
+                    f"colour = \"{trait}\", linewidth = 0.25, "
+                    "inherit.aes = FALSE) +   # niveau de détail")
+    code += [f"  geom_point(data = d, mapping = {aes}, alpha = 0.55{point_fixe}) +"]
     if echelle:
         code.append(f"  scale_colour_manual(values = couleurs, na.value = {rs(carte.GRIS)}, "
                     f"name = {rs(res['nom_couleur'])}) +")

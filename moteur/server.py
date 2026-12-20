@@ -42,6 +42,8 @@ import exemples
 import multiples
 import multivarie
 import projets
+import ressources
+from texte_annotation import COMPLETES, MODELES
 import reglages as prefs
 import regression
 import sante
@@ -59,11 +61,18 @@ ESPACE = ROOT / "espace"
 TACHES = ESPACE / "taches"
 WIN = sys.platform == "win32"
 
-def _outil(module, pip, nom, role, requis, utile, sans, spec=None, actif=True, langue=None):
+CATEGORIES = [("necessaire", "Nécessaire"), ("donnees", "Lecture de fichiers"),
+              ("modeles", "Modèles"), ("texte", "Analyse de texte"), ("carte", "Carte"),
+              ("export", "Export")]
+
+
+def _outil(module, pip, nom, role, requis, utile, sans, spec=None, actif=True, langue=None,
+           cat="necessaire"):
     """`pip` : nom du paquet installé ; `spec` : ce qu'on donne à pip pour l'installer ;
     `langue` : un modèle de langue, installé à la demande quand on choisit sa langue."""
     return {"id": module, "pip": pip, "nom": nom, "role": role, "requis": requis,
-            "utile": utile, "sans": sans, "spec": spec or pip, "actif": actif, "langue": langue}
+            "utile": utile, "sans": sans, "spec": spec or pip, "actif": actif, "langue": langue,
+            "cat": cat}
 
 
 # id = module importé ; requis = nécessaire à ce que DST sait faire aujourd'hui
@@ -84,38 +93,48 @@ OUTILS = [
            "scikit-learn ne démarre pas."),
     _outil("openpyxl", "openpyxl", "openpyxl", "Ouvrir les fichiers Excel", False,
            ["Importer un fichier .xlsx"],
-           "Tu pourras importer des CSV, mais pas des fichiers Excel."),
+           "Tu pourras importer des CSV, mais pas des fichiers Excel.", cat="donnees"),
     _outil("torch", "torch", "PyTorch", "Réseaux de neurones (environ 200 Mo)", False,
            ["Le MLP (réseau de neurones), seul modèle qui s'entraîne avec PyTorch",
             "Le dessin du réseau qui apprend"],
-           "Tous les autres modèles restent disponibles, mais pas le MLP."),
+           "Tous les autres modèles restent disponibles, mais pas le MLP.", cat="modeles"),
     _outil("optuna", "optuna", "Optuna", "Chercher automatiquement les meilleurs réglages", False,
            ["Le MLP de régression : DST essaie plusieurs tailles de réseau et garde la meilleure"],
-           "Le MLP de régression utilise des réglages fixes, choisis d'après le nombre de lignes."),
+           "Le MLP de régression utilise des réglages fixes, choisis d'après le nombre de lignes.",
+           cat="modeles"),
     _outil("statsmodels", "statsmodels", "statsmodels", "Régressions et résultats détaillés",
            False,
            ["Pas encore utilisé : prévu pour la régression et l'analyse univariée (V1)"],
-           "Rien ne change aujourd'hui.", actif=False),
+           "Rien ne change aujourd'hui.", actif=False, cat="modeles"),
     _outil("spacy", "spacy", "spaCy", "Lire les textes : mots, phrases, nature des mots (environ "
            "30 Mo)", False,
            ["L'analyse de texte : grammaire, vocabulaire, mots fréquents"],
-           "La page « Analyse de texte » n'est pas utilisable."),
-    _outil("fr_core_news_sm", "fr-core-news-sm", "Modèle de langue français",
-           "Ce que spaCy sait du français (environ 15 Mo)", False,
-           ["L'analyse de texte en français"],
-           "Les textes en français ne peuvent pas être analysés.",
-           "https://github.com/explosion/spacy-models/releases/download/"
-           "fr_core_news_sm-3.8.0/fr_core_news_sm-3.8.0-py3-none-any.whl", langue="fr"),
-    _outil("en_core_web_sm", "en-core-web-sm", "Modèle de langue anglais",
-           "Ce que spaCy sait de l'anglais (environ 13 Mo)", False,
-           ["L'analyse de texte en anglais"],
-           "Les textes en anglais ne peuvent pas être analysés.",
-           "https://github.com/explosion/spacy-models/releases/download/"
-           "en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl", langue="en"),
+           "La page « Analyse de texte » n'est pas utilisable.", cat="texte"),
+    _outil("PIL", "pillow", "Pillow", "Préparer l'image de relief (environ 3 Mo)", False,
+           ["Convertir l'image de relief téléchargée pour la carte"],
+           "La carte fonctionne, mais sans fond de relief.", cat="carte"),
     _outil("matplotlib", "matplotlib", "Matplotlib", "Graphiques du code Python exporté", False,
            ["Pas encore utilisé : prévu pour les graphiques du code exporté (V2)"],
-           "Rien ne change aujourd'hui.", actif=False),
+           "Rien ne change aujourd'hui.", actif=False, cat="export"),
 ]
+
+
+def _outils_langues():
+    """Un outil par langue de spaCy (fr et en d'abord) : modèle téléchargé sur demande."""
+    sortie = []
+    for code, (module, nom) in MODELES.items():
+        complet = code in COMPLETES
+        sortie.append(_outil(
+            module, module.replace("_", "-"), f"Modèle de langue : {nom.lower()}",
+            f"Ce que spaCy sait de cette langue (environ {'15' if complet else '15 à 30'} Mo)",
+            False, [f"L'analyse de texte en {nom.lower()}"],
+            f"Les textes en {nom.lower()} ne peuvent pas être analysés.",
+            "https://github.com/explosion/spacy-models/releases/download/"
+            f"{module}-3.8.0/{module}-3.8.0-py3-none-any.whl", langue=code, cat="texte"))
+    return sortie
+
+
+OUTILS += _outils_langues()
 # Briques du serveur (installées par lancer.bat, pas désinstallables depuis l'interface)
 SERVEUR = [("FastAPI", "fastapi"), ("Starlette", "starlette"), ("uvicorn", "uvicorn"),
            ("psutil", "psutil")]
@@ -128,6 +147,8 @@ CONSEILS = [
      r"NewConnectionError|ConnectionError|timed out|Max retries",
      "L'installation n'a pas pu télécharger les outils. Vérifie ta connexion internet "
      "puis réessaie."),
+    (r"téléchargement a échoué|urlopen error|HTTP Error",
+     "Le téléchargement a échoué. Vérifie ta connexion internet puis réessaie."),
     (r"externally-managed-environment",
      "Cet ordinateur protège son Python. Relance DST avec lancer.bat : il prépare un "
      "environnement dédié."),
@@ -209,6 +230,101 @@ def _r():
     return res
 
 
+def _ressources():
+    pil = ressources.pillow_present()
+    return [{**{k: r[k] for k in ("id", "nom", "role", "poids", "licence")},
+             "installe": ressources.installee(r["id"]), "octets": ressources.taille(r["id"]),
+             "bloque": "Installe d'abord Pillow (même catégorie)." if r["pillow"] and not pil
+             else ""} for r in ressources.RESSOURCES]
+
+
+_cache_disque = {"t": 0, "v": None}
+
+
+def _taille_paquet(nom):
+    """Taille des fichiers propres d'un paquet pip (les bibliothèques qu'il fait venir ne sont
+    pas comptées)."""
+    try:
+        d = md.distribution(nom)
+    except md.PackageNotFoundError:
+        return 0
+    total = 0
+    for f in d.files or []:
+        try:
+            total += d.locate_file(f).stat().st_size
+        except OSError:
+            pass
+    return total
+
+
+def _taille_dossier(dossier):
+    if not dossier.exists():
+        return 0
+    return sum(p.stat().st_size for p in dossier.rglob("*") if p.is_file())
+
+
+@app.get("/api/disque")
+def api_disque():
+    """Espace pris par DST, par catégorie (outils Python, projets, ressources de la carte)."""
+    if time.time() - _cache_disque["t"] < 30 and _cache_disque["v"] is not None:
+        return _cache_disque["v"]
+    noms = dict(CATEGORIES)
+    tailles = {c: 0 for c, _ in CATEGORIES}
+    for o in OUTILS:
+        tailles[o["cat"]] += _taille_paquet(o["pip"])
+    tailles["necessaire"] += sum(_taille_paquet(p) for _, p in SERVEUR)
+    tailles["carte"] += sum(ressources.taille(r["id"]) for r in ressources.RESSOURCES)
+    projets_o = _taille_dossier(ESPACE / "projets")
+    autre = max(0, _taille_dossier(ESPACE) - projets_o
+                - sum(ressources.taille(r["id"]) for r in ressources.RESSOURCES))
+    segments = [{"id": c, "nom": noms[c], "octets": tailles[c]} for c, _ in CATEGORIES]
+    segments += [{"id": "projets", "nom": "Projets", "octets": projets_o},
+                 {"id": "autres", "nom": "Autres données de DST", "octets": autre}]
+    res = {"segments": [s for s in segments if s["octets"] > 0],
+           "total": sum(s["octets"] for s in segments)}
+    _cache_disque.update(t=time.time(), v=res)
+    return res
+
+
+@app.get("/api/ressources")
+def api_ressources():
+    return _ressources()
+
+
+@app.get("/api/ressources/fichier/{ident}")
+def api_ressource_fichier(ident: str):
+    if ident not in ressources.PAR_ID or not ressources.installee(ident):
+        raise HTTPException(404, "Cette ressource n'est pas téléchargée.")
+    chemin = ressources.chemin(ident)
+    return FileResponse(chemin, media_type="image/jpeg" if chemin.suffix == ".jpg"
+                        else "application/json")
+
+
+@app.post("/api/ressources/telecharger")
+def api_ressource_telecharger(corps: dict = Body(default={})):
+    ident = corps.get("id")
+    if ident not in ressources.PAR_ID:
+        raise HTTPException(400, "Ressource inconnue.")
+    r = ressources.PAR_ID[ident]
+    if r["pillow"] and not ressources.pillow_present():
+        raise HTTPException(400, "Installe d'abord Pillow (Accueil › Mon ordinateur › Carte).")
+    if ressources.installee(ident):
+        raise HTTPException(400, "Cette ressource est déjà téléchargée.")
+    _cache_disque["t"] = 0
+    return _demarrer("Téléchargement de", [
+        (r["nom"], [sys.executable, str(MOTEUR / "ressources.py"), ident])])
+
+
+@app.post("/api/ressources/supprimer")
+def api_ressource_supprimer(corps: dict = Body(default={})):
+    ident = corps.get("id")
+    if ident not in ressources.PAR_ID or not ressources.installee(ident):
+        raise HTTPException(400, "Cette ressource n'est pas téléchargée.")
+    ressources.supprimer(ident)
+    _cache_disque["t"] = 0
+    return {"ok": True}
+
+
 @app.get("/api/env")
 def api_env():
     """État réel de l'ordinateur : Python, outils installés, R, mémoire, disque."""
@@ -229,6 +345,8 @@ def api_env():
         "pip": _version("pip"),
         "serveur": [{"nom": n, "pip": p, "version": _version(p)} for n, p in SERVEUR],
         "r": _r(),
+        "categories": [{"id": i, "nom": n} for i, n in CATEGORIES],
+        "ressources": _ressources(),
         "maj": miseajour.etat(),
         "dossier": str(ESPACE),
     }
@@ -331,6 +449,16 @@ def _progression(tid):
         fin = chemin.read_bytes()[-6000:].decode("utf-8", errors="replace")
     except OSError:
         return None
+    ressource = re.findall(r"RESSOURCE (.+)", fin)
+    if ressource and "Successfully" not in fin:
+        avanc = re.findall(r"Progress (\d+) of (\d+)", fin)
+        if "Préparation" in fin:
+            return {"pct": None, "texte": "Préparation du fichier…"}
+        if avanc:
+            fait, total = map(int, avanc[-1])
+            return {"pct": round(100 * fait / max(total, 1)),
+                    "texte": f"Téléchargement de {ressource[-1]}"}
+        return {"pct": None, "texte": f"Téléchargement de {ressource[-1]}…"}
     if "Successfully" in fin:
         return {"pct": 100, "texte": "Terminé"}
     if "Installing collected packages" in fin:
@@ -485,13 +613,16 @@ def api_maj_pip():
 
 @app.post("/api/env/desinstaller")
 def api_desinstaller(corps: dict = Body(default={})):
-    """Désinstalle les outils demandés (ou tous), un par un. Ne touche jamais au serveur."""
+    """Désinstalle les outils demandés (ou tous), un par un, avec les bibliothèques qu'eux seuls
+    réclamaient (voir desinstallation.py). Ne touche jamais au serveur."""
     choisis = [o for o in _choisir(corps, [o["id"] for o in OUTILS])
                if _etat_outil(o) != "absent"]
     if not choisis:
         raise HTTPException(400, "Ces outils ne sont pas installés.")
+    garde = ",".join([o["pip"] for o in OUTILS] + [p for _, p in SERVEUR])
     return _demarrer("Désinstallation de", [
-        (o["nom"], [sys.executable, "-m", "pip", "uninstall", "-y", o["pip"]]) for o in choisis])
+        (o["nom"], [sys.executable, str(MOTEUR / "desinstallation.py"), o["pip"], "--garde", garde])
+        for o in choisis])
 
 
 @app.post("/api/env/installer-r")

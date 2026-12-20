@@ -84,7 +84,7 @@
         + `<line x1="${sx(x.bas)}" y1="${m - 6}" x2="${sx(x.bas)}" y2="${m + 6}" stroke="${coul}" stroke-width="2"/><line x1="${sx(x.haut)}" y1="${m - 6}" x2="${sx(x.haut)}" y2="${m + 6}" stroke="${coul}" stroke-width="2"/>`
         + `<rect x="${sx(x.q1)}" y="${y}" width="${Math.max(1, sx(x.q3) - sx(x.q1))}" height="24" fill="${coul}" fill-opacity=".25" stroke="${coul}" stroke-width="1.5"/>`
         + `<line x1="${sx(x.mediane)}" y1="${y}" x2="${sx(x.mediane)}" y2="${y + 24}" stroke="${coul}" stroke-width="3"/>`
-        + `<path d="M${sx(x.moyenne)},${m - 5} l5,5 l-5,5 l-5,-5z" fill="#fff" stroke="#242424" stroke-width="1.2"/>`
+        + `<g data-info="Moyenne (losange)"><path d="M${sx(x.moyenne)},${m - 5} l5,5 l-5,5 l-5,-5z" fill="#fff" stroke="#242424" stroke-width="1.2"/></g>`
         + x.hors.map(v => `<circle cx="${sx(v)}" cy="${m}" r="3" fill="none" stroke="#c0392b" stroke-width="1.4"/>`).join('');
     });
     return GRAPHES.svg(s, `Boîtes à moustaches de ${r.a} selon ${r.b}`, h);

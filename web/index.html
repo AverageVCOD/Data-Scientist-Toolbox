@@ -34,6 +34,7 @@
       <p class="muted small">Ce sont les briques que DST utilise pour lire tes données, les analyser et construire des modèles. Tu n'as pas besoin de tout installer : ouvre « Utile pour… » sous chaque outil pour choisir ceux qui te servent. Tu peux aussi les désinstaller un par un.</p>
       <div id="tools"></div>
       <div id="pipbox" class="tool" style="margin-top:8px"></div>
+      <div id="disque" style="margin:18px 0 4px"></div>
     </div>
     <div class="card" id="majCarte"><h2 data-aide="git">Mettre à jour DST</h2><div id="majbox"></div></div>
     <div class="card adv"><h2>Détails techniques</h2><div id="tech"></div></div>
@@ -120,29 +121,66 @@
       <div class="kv"><span>Python</span><span>${esc(env.python.version)}</span></div>`;
   }
 
+  /* Barre d'espace disque façon GitHub : un segment par catégorie, avec sa légende. Couleurs indicatives. */
+  const COUL = { necessaire: '#e9872c', donnees: '#c9b458', modeles: '#4f7cac', texte: '#6a9a74', carte: '#8e6bb0', export: '#a8a8a8', projets: '#d46a6a', autres: '#6b6e72' };
+  async function dessinerDisque() {
+    let d; try { d = await api('/api/disque'); } catch (e) { $('disque').innerHTML = ''; return; }
+    const fo = o => o >= 1e9 ? fr(o / 1e9, 1) + ' Go' : o >= 1e6 ? fr(o / 1e6, 0) + ' Mo' : fr(Math.max(1, o / 1e3), 0) + ' Ko';
+    if (!d.total) { $('disque').innerHTML = ''; return; }
+    $('disque').innerHTML = `<h3 style="margin:0 0 8px;font-size:15px">Espace pris par DST : ${fo(d.total)}</h3>
+      <div role="img" aria-label="Répartition de l'espace pris par DST" style="display:flex;height:10px;border-radius:5px;overflow:hidden;background:#e5e3dd">${d.segments.map(x => `<i title="${esc(x.nom)} : ${fo(x.octets)}" style="width:${(100 * x.octets / d.total).toFixed(2)}%;background:${COUL[x.id] || '#999'};min-width:3px"></i>`).join('')}</div>
+      <div class="small" style="display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px">${d.segments.map(x => `<span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${COUL[x.id] || '#999'};margin-right:5px"></i><b>${esc(x.nom)}</b> <span class="muted">${fo(x.octets)} · ${fr(100 * x.octets / d.total, 1)} %</span></span>`).join('')}</div>
+      <p class="muted small" style="margin:8px 0 0">Pour les outils, seuls les fichiers propres de chaque paquet sont comptés (pas les bibliothèques qu'il a fait venir) : le total réel est un peu plus grand.</p>`;
+  }
+
   function drawTools() {
     const run = enCours() || env.occupe;
-    /* un modèle de langue n'apparaît que s'il est installé : DST l'installe tout seul quand on choisit sa langue */
-    $('tools').innerHTML = env.outils.filter(o => !o.langue || o.installe).map(o => {
-      const etat = o.etat === 'ok' ? pill('ok', 'Installé' + (o.version ? ' · ' + o.version : ''))
-        : o.etat === 'incomplet' ? pill('bad', 'Installation incomplète')
-        : pill(o.requis ? 'warn' : '', o.requis ? 'Manquant' : 'Facultatif');
+    const etatOutil = o => o.etat === 'ok' ? pill('ok', 'Installé' + (o.version ? ' · ' + o.version : ''))
+      : o.etat === 'incomplet' ? pill('bad', 'Installation incomplète')
+      : pill(o.requis ? 'warn' : '', o.requis ? 'Manquant' : 'Facultatif');
+    const carteOutil = (o, sous) => {
       const acts = (o.etat === 'ok' ? '' : `<button class="btn sm" data-install="${esc(o.id)}" ${run ? 'disabled' : ''}>${o.etat === 'incomplet' ? 'Réparer' : 'Installer'}</button>`)
         + (o.etat === 'absent' ? '' : `<button class="btn sm" data-uninstall="${esc(o.id)}" ${run ? 'disabled' : ''}>Désinstaller</button>`);
-      return `<div class="tool" id="outil-${esc(o.id)}" style="flex-wrap:wrap"><div style="flex:1;min-width:180px"><b>${esc(o.nom)}</b><div class="muted small">${esc(o.role)}</div></div>${etat}${acts}
+      return `<div class="tool" id="outil-${esc(o.id)}" style="flex-wrap:wrap"><div style="flex:1;min-width:180px"><b>${esc(o.nom)}</b><div class="muted small">${esc(o.role)}</div></div>${etatOutil(o)}${acts}
         <details style="width:100%"><summary class="small" style="cursor:pointer;color:var(--orange-dark);font-weight:650">Utile pour…</summary>
           <ul class="small muted" style="margin:6px 0 0;padding-left:18px">${o.utile.map(u => `<li>${esc(u)}</li>`).join('')}</ul>
           <p class="small" style="margin:6px 0 0"><b>Sans lui :</b> ${esc(o.sans)}</p>
-          ${o.langue ? '<p class="small muted" style="margin:4px 0 0">Installé automatiquement quand tu choisis cette langue dans Analyse de texte ; tu peux le désinstaller ici pour libérer la place.</p>' : ''}
+          ${o.langue ? '<p class="small muted" style="margin:4px 0 0">Installé quand tu lances une analyse dans cette langue (après confirmation) ; tu peux le désinstaller ici pour libérer la place.</p>' : ''}
           <p class="small muted adv" style="margin:4px 0 0">Paquet pip : ${esc(o.pip)} · ${o.requis ? 'nécessaire aujourd\'hui' : 'facultatif'}</p></details></div>`;
+    };
+    const carteRessource = r => {
+      const acts = r.installe
+        ? `<button class="btn sm" data-res-sup="${esc(r.id)}" ${run ? 'disabled' : ''}>Supprimer</button>`
+        : `<button class="btn sm" data-res-dl="${esc(r.id)}" ${run || r.bloque ? 'disabled' : ''} ${r.bloque ? `title="${esc(r.bloque)}"` : ''}>Télécharger</button>`;
+      return `<div class="tool" id="outil-${esc(r.id)}" style="flex-wrap:wrap"><div style="flex:1;min-width:180px"><b>${esc(r.nom)}</b><div class="muted small">${esc(r.role)}</div>
+        <div class="muted small">${r.installe ? '' : 'À télécharger : ' + esc(r.poids) + '. '}Licence : ${esc(r.licence)}.${r.bloque ? ` <span style="color:var(--warn)">${esc(r.bloque)}</span>` : ''}</div></div>
+        ${r.installe ? pill('ok', 'Téléchargé · ' + taille(r.octets)) : pill('', 'Facultatif')}${acts}</div>`;
+    };
+    const taille = o => o >= 1e9 ? fr(o / 1e9, 1) + ' Go' : o >= 1e6 ? fr(o / 1e6, 0) + ' Mo' : fr(Math.max(1, o / 1e3), 0) + ' Ko';
+    const memeOuvert = new Set([...document.querySelectorAll('#tools details.cat[open]')].map(d => d.dataset.cat));
+    const premier = !$('tools').dataset.fait; $('tools').dataset.fait = '1';
+    $('tools').innerHTML = env.categories.map(c => {
+      const outils = env.outils.filter(o => o.cat === c.id), res = c.id === 'carte' ? env.ressources : [];
+      if (!outils.length && !res.length) return '';
+      const langues = outils.filter(o => o.langue), simples = outils.filter(o => !o.langue);
+      const nInst = outils.filter(o => o.installe).length + res.filter(r => r.installe).length, nTot = outils.length + res.length;
+      const manque = outils.filter(o => o.requis && !o.installe).length;
+      const ouvrir = memeOuvert.has(c.id) || (premier && (c.id === 'necessaire' || manque));
+      const corps = simples.map(o => carteOutil(o)).join('')
+        + (langues.length ? `<details class="cat" data-cat="langues" ${memeOuvert.has('langues') ? 'open' : ''} style="margin:8px 0 0"><summary class="small" style="cursor:pointer;font-weight:650">Modèles de langue de spaCy (${langues.filter(o => o.installe).length}/${langues.length} installés)</summary>
+            <p class="muted small" style="margin:6px 0">Un modèle par langue. DST propose d'installer celui qu'il faut quand tu lances une analyse de texte ; tu peux aussi les gérer ici.</p>${langues.map(o => carteOutil(o)).join('')}</details>` : '')
+        + res.map(carteRessource).join('')
+        + (c.id === 'carte' ? '<p class="muted small" style="margin:8px 0 0">Ces ressources open source se téléchargent une seule fois, à ton clic ; ensuite la carte fonctionne sans internet.</p>' : '');
+      return `<details class="cat" data-cat="${esc(c.id)}" ${ouvrir ? 'open' : ''} style="margin-bottom:10px"><summary style="cursor:pointer;font-weight:700;padding:6px 0"><i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${COUL[c.id] || '#999'};margin-right:7px;vertical-align:-1px"></i>${esc(c.nom)} <span class="muted small" style="font-weight:400">· ${nInst}/${nTot} installé${nInst > 1 ? 's' : ''}${manque ? ' · <span style="color:var(--warn)">' + manque + ' manquant' + (manque > 1 ? 's' : '') + '</span>' : ''}</span></summary>${corps}</details>`;
     }).join('');
+    dessinerDisque();
     $('pipbox').innerHTML = `<div style="flex:1;min-width:180px"><b>pip</b><div class="muted small">Le gestionnaire qui installe les outils ci-dessus. Un pip ancien peut provoquer des échecs d'installation.</div></div>${pill('ok', env.pip ? 'Version ' + env.pip : 'Inconnue')}<button class="btn sm" id="pipMaj" ${run ? 'disabled' : ''}>Mettre à jour pip</button>`;
     $('pipMaj').onclick = () => lancer('/api/env/maj-pip');
     const aInstaller = env.outils.some(o => !o.installe), aEnlever = env.outils.some(o => o.etat !== 'absent');
     $('allBtn').innerHTML = (aInstaller ? `<button class="btn primary" id="allInstall" ${run ? 'disabled' : ''}>Tout installer</button> ` : '')
       + (aEnlever ? `<button class="btn" id="allUninstall" ${run ? 'disabled' : ''}>Tout désinstaller</button> ` : '')
       + `<button class="btn" id="resetNeuf" ${run ? 'disabled' : ''} title="Supprime l'environnement Python de DST et le recrée avec l'essentiel">Tout remettre à neuf</button>
-        <p class="muted small" style="margin:8px 0 0">Désinstaller un outil retire l'outil lui-même ; quelques bibliothèques qu'il avait fait venir peuvent rester. « Tout remettre à neuf » supprime l'environnement Python de DST et le recrée avec l'essentiel (quelques minutes, internet nécessaire) : il ne reste plus rien d'autre. Tes projets et tes données ne sont pas touchés.</p>`;
+        <p class="muted small" style="margin:8px 0 0">Désinstaller un outil retire aussi les bibliothèques qu'il avait fait venir, sauf celles dont un autre outil a besoin (la liste est affichée dans l'onglet Activité). « Tout remettre à neuf » supprime l'environnement Python de DST et le recrée avec l'essentiel (quelques minutes, internet nécessaire) : il ne reste plus rien d'autre. Tes projets et tes données ne sont pas touchés.</p>`;
     $('resetNeuf').onclick = async () => {
       if (!confirm('Tout remettre à neuf ? DST va se fermer, supprimer ses outils Python, les réinstaller (quelques minutes, internet nécessaire), puis se rouvrir. Tes projets ne sont pas touchés.')) return;
       try { await post('/api/remettre-a-neuf', {}); } catch (e) { note(e.message); return; }
@@ -261,6 +299,7 @@
   const allerAOutil = () => {
     if (versOutil === null) return;
     const el = versOutil && $('outil-' + versOutil);
+    if (el) { let d = el.parentElement; while (d) { if (d.tagName === 'DETAILS') d.open = true; d = d.parentElement; } }
     if (el) { el.style.boxShadow = '0 0 0 3px var(--orange)'; el.style.borderRadius = '12px'; }
     if (!defile) { document.querySelector('#tabs [data-t="ordi"]').click(); defile = true; if (el) el.scrollIntoView({ block: 'center' }); }
   };
@@ -299,7 +338,9 @@
   /* ---------------- clics sur les boutons créés dynamiquement */
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.install) installer([b.dataset.install]);
+    if (b.dataset.resDl) lancer('/api/ressources/telecharger', { id: b.dataset.resDl });
+    else if (b.dataset.resSup) { if (confirm('Supprimer cette ressource ? Tu pourras la retélécharger.')) post('/api/ressources/supprimer', { id: b.dataset.resSup }).then(loadEnv).catch(err => note(err.message)); }
+    else if (b.dataset.install) installer([b.dataset.install]);
     else if (b.dataset.uninstall) desinstaller([b.dataset.uninstall], 'cet outil');
     else if (b.dataset.go) document.querySelector(`#tabs button[data-t="${b.dataset.go}"]`).click();
     else if (b.dataset.detail) { ouvert = ouvert === b.dataset.detail ? null : b.dataset.detail; drawJobs(); }

@@ -53,9 +53,17 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 ## Changelog depuis le dernier commit
 *(Cette section est remplacée à chaque livraison : elle ne décrit que ce qui a changé depuis le dernier commit.)*
 
-- **Carte : taille des points** réglable (curseur), reprise dans le code R ; zoomer ne ferme plus « Modifier le graphique » et ne dérègle plus les couleurs choisies ; tous les points sont dessinés.
-- **Accessibilité des graphiques (dyschromatopsie, daltonisme…)** : une forme en plus de la couleur (symboles, motifs, styles de trait). Désactivé par défaut ; activable pour un graphique dans « Modifier le graphique », ou pour tous dans Paramètres › Accessibilité des graphiques. Liens du réseau de neurones : rond et triangle. Repris dans le code R de la carte seulement pour l'instant.
-- **Paramètres** : les rubriques sont maintenant des sous-pages (Affichage, Accessibilité des graphiques, Données, Analyses, Export, Limites et seuils) ; la recherche les parcourt toutes.
-- **Carte** : le bouton « Tout voir » devient « Recadrer » (il revient au cadrage choisi).
-- **Vérification** : une colonne de texte libre n'est plus proposée d'office à la suppression.
-- **Documentation** : DECISIONS.md (T248 à T255), ROADMAP.md (§9, demandes validées et ordre de réalisation) ; nouveau terme « dyschromatopsie (daltonisme…) » dans le lexique et le cours.
+- **Désinstallation** : retirer un outil retire aussi les bibliothèques qu'il avait fait venir, sauf celles dont un autre outil a besoin (aucun orphelin).
+- **Analyse de texte** : 21 langues dans la liste (analyse réduite hors français et anglais) ; la lecture annotée affiche des étiquettes en français (lieu, divers, organisation…) au lieu des codes du modèle.
+- **Mon ordinateur** : pastille de couleur devant chaque catégorie, barre d'espace sous pip.
+- **Graphiques** : « Afficher » permet de masquer des repères (moyenne, médiane, droite de référence, ligne 0, seuil, coupure…) ; les formes de la dyschromatopsie ne s'appliquent que là où elles aident.
+- **Code R** : la carte reprend le relief et les niveaux de détail téléchargés ; les groupes de la classification ont leurs formes ; les droites de référence masquées ne sont pas dessinées. Ce code R n'a jamais été exécuté dans R.
+- **Carte** : correction de l'erreur « dispo is not a function » après l'installation des départements.
+- **Paramètres** : les rubriques sont de vrais onglets comme sur l'Accueil (Affichage, Données, Analyses, Export, Limites et seuils) ; la recherche parcourt tous les onglets. Le réglage des formes se trouve dans la carte « Graphiques » de l'onglet Affichage.
+- **Dyschromatopsie (daltonisme…)** : jusqu'à 16 couleurs distinguables (formes pleines, puis creuses à partir de la 9e) ; au-delà, la case est grisée avec la raison.
+- **Mon ordinateur** : les outils sont rangés par catégories dépliables (Nécessaire, Lecture de fichiers, Modèles, Analyse de texte, Carte, Export) ; une barre colorée, façon GitHub, montre l'espace pris par DST (outils, projets, ressources de la carte).
+- **Analyse de texte** : la langue se choisit dans une liste ; rien ne s'installe au choix de la langue, c'est le clic sur « Analyser » qui propose d'installer le modèle manquant (avec sa taille). Les modèles de langue sont regroupés sous spaCy, dans Mon ordinateur.
+- **Carte** : en option, un relief (Natural Earth) et des niveaux de détail (régions du monde, départements de France), open source, à télécharger une seule fois depuis Mon ordinateur ; la carte y renvoie quand une ressource manque. Ils ne sont pas encore repris dans le code R. Le bouton « Tout voir » devient « Recadrer ».
+- **Nouvel outil facultatif** : Pillow (catégorie Carte), pour préparer l'image de relief.
+- **Tests** : `test_ressources.py` (préparation des fichiers téléchargés avec un serveur local ; liste des ressources, catégories, espace disque). Les vrais téléchargements depuis internet n'ont pas pu être testés.
+- **Documentation** : DECISIONS.md (T255 à T270), ROADMAP.md (§9), nouveau terme « dyschromatopsie » dans le lexique et le cours, tableau du contenu de Comprendre DST mis à jour.
