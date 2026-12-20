@@ -351,6 +351,7 @@
 | T297 | Types techniques | Une variable ordinale est affichée « liste ordonnée (enum) » (et non « catégorie ordonnée ») quand les types techniques sont activés | 20/12 |
 | T298 | Multivarié | ACP et AFCM comme le t-SNE : les axes sont gardés, **changer la couleur ne recalcule rien** (seuls les points sont recolorés, test pytest) | 20/12 |
 | T299 | Jeu d'exemple | « Articles d'archéologues » porté de 170 à 630 articles (610 spécimens distincts de Dinosaures couverts, environ un quart des 2 409 lignes ; 10 orphelins `FOS-90xx` gardés), à la demande de l'utilisateur. Les revues restent celles de T280 ; l'étiquette « fictif » est portée par le LISEZMOI et les boutons, jamais dans les textes | 20/12 |
+| T300 | Import | Message « Il manque l'outil pandas » affiché alors que pandas était installé : le message ne distinguait pas absence et échec de chargement. Désormais : absence → message d'installation ; installé mais qui ne se charge pas → cause réelle (souvent numpy) et conseil de réinstaller ; un nouvel essai après 2 s absorbe le conflit avec le préchauffage en arrière-plan | 20/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.

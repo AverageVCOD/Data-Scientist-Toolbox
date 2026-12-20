@@ -55,6 +55,7 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 
 **V1 (accès anticipé)**
 - **Nouveau jeu d'exemple « Articles d'archéologues »** (630 textes fictifs liés aux dinosaures par `id_fossile`) : analyse de texte, jointures. Il remplace « Avis de lecteurs ».
+- **Message « Il manque l'outil pandas » corrigé** : il s'affichait aussi quand pandas était installé mais ne se chargeait pas (conflit avec le préchauffage ou avec numpy). Le message donne maintenant la vraie cause, et un nouvel essai est fait avant d'abandonner.
 - **Texte** : fenêtre du vocabulaire glissant à 50 mots avec un avertissement sur les textes courts ; nouvelle mesure MTLD ; une seule taille de téléchargement par langue.
 - **Bivariée** : « Ce que tu peux écrire » (phrase de conclusion à copier), intervalles de confiance des tailles d'effet et analyse de sensibilité (mode avancé).
 - **Import** : fichiers SPSS (.sav), Stata (.dta) et Parquet.
@@ -65,4 +66,4 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 - **Mise à jour** : après une mise à jour, DST dit de le relancer et montre la nouvelle version.
 - **Sécurité et qualité** : caches de texte en JSON (plus de pickle) ; erreurs de validation en français ; versions des paquets bornées ; `tests/test_regles.py` vérifie les règles du projet ; code mort retiré.
 - **Code R** (depuis le dernier commit) : note RStudio ou Rscript avec choix d'un miroir ; Holt-Winters avec `HoltWinters()` ; `tests/verifier_code_r.py` plus sûr.
-- **Documentation** : DECISIONS.md (T277 à T299, retours reçus au §7), CONTEXTE_PROJET.md réécrit en tête (version 2.0), ROADMAP.md §11.
+- **Documentation** : DECISIONS.md (T277 à T300, retours reçus au §7), CONTEXTE_PROJET.md réécrit en tête (version 2.0), ROADMAP.md §11.

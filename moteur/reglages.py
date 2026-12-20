@@ -1,6 +1,8 @@
 """Réglages communs : types de colonnes, préférences (config.json) et découpage
 entraînement / validation / test. Rien ici ne lit de fichier de données."""
+import importlib.util
 import json
+import time
 from pathlib import Path
 
 
@@ -50,10 +52,20 @@ class ErreurImport(Exception):
 
 def _pandas():
     try:
-        import pandas as pd
-    except ImportError:
-        raise ErreurImport("Il manque l'outil pandas. Sur l'Accueil, clique sur « Installer "
-                           "l'essentiel » (ou « Tout installer » dans « Mon ordinateur »).")
+        try:
+            import pandas as pd
+        except ImportError:
+            # chargement simultané par le préchauffage : on laisse l'autre finir, puis on réessaie
+            time.sleep(2)
+            import pandas as pd
+    except ImportError as e:
+        if importlib.util.find_spec("pandas") is None:
+            raise ErreurImport("Il manque l'outil pandas. Sur l'Accueil, clique sur « Installer "
+                               "l'essentiel » (ou « Tout installer » dans « Mon ordinateur »).")
+        raise ErreurImport("L'outil pandas est installé mais ne se charge pas (" + str(e)[:200]
+                           + "). Ce n'est pas une absence : une autre bibliothèque (souvent numpy) "
+                           "n'est pas à la bonne version. Sur l'Accueil, « Mon ordinateur », "
+                           "réinstalle pandas et numpy, puis ferme et relance DST.")
     return pd
 
 
