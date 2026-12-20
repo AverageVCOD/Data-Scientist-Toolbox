@@ -58,12 +58,16 @@ def preparer():
         from fastapi.testclient import TestClient
     except ImportError:
         sys.exit("Il manque `httpx` : lance  pip install -r requirements-dev.txt  puis recommence.")
+    if "reglages" in sys.modules or "server" in sys.modules:
+        sys.exit("DST est déjà chargé dans ce Python : le script toucherait à ton vrai espace. "
+                 "Relance Python (ou le noyau Spyder) puis recommence.")
     copie = Path(tempfile.mkdtemp(prefix="dst_verif_r_"))
     for nom in ("moteur", "exemples", "web"):
         shutil.copytree(RACINE / nom, copie / nom)
     shutil.copy(RACINE / "README.md", copie / "README.md")
     sys.path.insert(0, str(copie / "moteur"))
     import server
+    assert Path(server.prefs.ESPACE).is_relative_to(copie), "espace inattendu"
     client = TestClient(server.app, base_url="http://127.0.0.1:8000",
                         raise_server_exceptions=False)
     client.post("/api/projets/exemple")
@@ -116,7 +120,9 @@ def main():
     for f in fichiers:
         if f.suffix.lower() in (".rmd", ".r"):
             blocs += blocs_r(f)
-    pilote = ["pdf(NULL)", "options(warn = 1)"]
+    # Rscript n'a pas de fenêtre pour choisir un miroir : on le fixe ici (pas dans le code DST).
+    pilote = ["pdf(NULL)", "options(warn = 1)",
+              'options(repos = c(CRAN = "https://cloud.r-project.org"))']
     for i, (nom, code) in enumerate(blocs):
         (travail / f"bloc_{i}.R").write_text(code, encoding="utf-8")
         pilote.append(f'r <- try(source("bloc_{i}.R", echo = FALSE), silent = TRUE)')
@@ -136,16 +142,18 @@ def main():
             lignes.append(f"[{m.group(1)}] {nom}{detail}")
     for nom, raison in ignores:
         lignes.append(f"[NON GÉNÉRÉ] {nom} : {raison}")
-    avert = [x for x in r.stderr.splitlines() if x.startswith("Warning") or "Avis" in x]
-    rapport = "\n".join(lignes + ([""] + avert[:20] if avert else []))
+    rapport = "\n".join(lignes + (["", "Avertissements de R :", r.stderr[-3000:].strip()]
+                                  if "arning" in r.stderr or "vis" in r.stderr else []))
     print(rapport)
     (RACINE / "rapport_code_r.txt").write_text(rapport + "\n", encoding="utf-8")
     shutil.rmtree(copie, ignore_errors=True)
     bons = sum(1 for x in lignes if x.startswith("[OK]"))
     print(f"\n{bons} bloc(s) sur {len(blocs)} sans erreur. Rapport : rapport_code_r.txt")
-    sys.exit(0 if bons == len(blocs) and not ignores else 1)
+    return 0 if bons == len(blocs) and not ignores else 1
 
 
 if __name__ == "__main__":
     os.chdir(RACINE)
-    main()
+    code = main()
+    if "IPython" not in sys.modules:   # dans Spyder, pas de « SystemExit » affiché pour rien
+        sys.exit(code)

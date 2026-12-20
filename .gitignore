@@ -6,6 +6,9 @@ __pycache__/
 *.pyc
 .venv/
 
+# Rapport du script de vérification du code R
+rapport_code_r.txt
+
 # Fichiers de ton système
 Thumbs.db
 .DS_Store

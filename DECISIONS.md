@@ -1,11 +1,12 @@
 # Registre des décisions — Data Science Toolbox (DST)
 *Règle (S1) : dès qu'une méthode, une technologie ou un choix de conception est incertain, Claude s'arrête et pose toutes les questions en une fois, puis note ici la réponse. Ce fichier est relu avant chaque étape (S2).*
 
-**Rôle de chaque document**
-- `CONTEXTE_PROJET.md` : **document de référence** (vision, périmètre, principes, versions V1 à V3). Il prime sur tout ancien document Veria (S23).
-- `DECISIONS.md` (ce fichier) : règles de travail de Claude et décisions datées prises pendant la conception.
-- `ROADMAP.md` : plan de réalisation proposé.
-- `archive/` : historique du détecteur Veria (contexte, décisions, code), **jamais chargé** par l'application.
+**Rôle de chaque document** (aucun autre fichier `.md` n'est créé : S35)
+- `CONTEXTE_PROJET.md` : **ce que DST est aujourd'hui et ce qu'il veut devenir** (une page à lire en premier), puis la vision, le périmètre, les principes et les versions. Il est corrigé dans la foulée de chaque décision datée (S23).
+- `DECISIONS.md` (ce fichier) : règles de travail de Claude, décisions **datées**, hypothèses à corriger, retours reçus et leur statut (§7), journal et changelog complet.
+- `ROADMAP.md` : plan de réalisation proposé, éléments reportés ou refusés.
+- `README.md` : pour l'utilisateur ; se termine par le changelog depuis le dernier commit (S31) ; renvoie vers « Ce qui a changé » dans DST.
+- `archive/` : historique du détecteur Veria, **jamais chargé** par l'application.
 
 ## 1. Règles de travail pour Claude
 | # | Sujet | Règle |
@@ -15,23 +16,27 @@
 | S3 | Livraison | **Sur demande explicite seulement, Claude envoie un zip du projet complet. Jamais de fichiers envoyés un par un** (13/12) |
 | S4 | Rythme | Par morceaux, avec l'accord de l'utilisateur ; point à la fin de chaque morceau |
 | S5 | Hypothèses | Toute hypothèse est listée au §4 « à corriger si faux » ; on ne la présente jamais comme une décision |
-| S6 | Style Python | Lignes de 100 caractères au plus |
-| S22 | Pas de code mort | Aucune page, fonction, règle CSS ou entrée de menu qui ne sert à rien. Une étape n'a pas de page tant qu'elle n'est pas construite. Ce qui est mis de côté sort de `web/` (dossier `archive/`). **Exception voulue par l'utilisateur (13/12) : la carte du produit dans le menu de gauche, où les manipulations à venir apparaissent grisées avec leur version prévue (T17)** |
-| S23 | Le document de référence prime | En cas de contradiction, les décisions explicites et récentes pour DST (`CONTEXTE_PROJET.md`) l'emportent. On ne réintroduit pas par héritage ce qui est propre au détecteur Veria (CONTEXTE §0, §14) |
+| S6 | Style Python | Lignes de 100 **caractères** au plus (pas 100 octets : une lettre accentuée compte pour un). Vérifié par `tests/test_regles.py` (20/12) |
+| S22 | Pas de code mort | Aucune page, fonction, règle CSS ou entrée de menu qui ne sert à rien. Une étape n'a pas de page tant qu'elle n'est pas construite. Ce qui est mis de côté sort de `web/` (dossier `archive/`). **Exception voulue par l'utilisateur (13/12) : la carte du produit dans le menu de gauche, où les manipulations à venir apparaissent grisées avec leur version prévue (T17)** Vérifié par `tests/test_regles.py` : fonctions Python jamais appelées, pages `.html` jamais citées, règles CSS jamais utilisées (20/12). |
+| S23 | La décision la plus récente prime | En cas de contradiction, **la décision datée la plus récente** (`DECISIONS.md`) l'emporte, et `CONTEXTE_PROJET.md` est corrigé dans la foulée. On ne réintroduit pas par héritage ce qui est propre au détecteur Veria (CONTEXTE §0, §14) (20/12) |
 | S24 | Hypothèses en clair | Dans les réponses, on cite chaque hypothèse **par son énoncé**, jamais par son seul identifiant (H5, T109…) (16/12) |
 | S25 | Référencer partout | Après toute modification ou tout ajout, on vérifie s'il doit aussi figurer ailleurs : **lexique** (et cours associé), **code R exporté**, menu, Accueil, Comprendre DST (17/12) |
 | S26 | Cohérence d'ensemble | Après chaque ajout ou modification, Claude fait le tour de l'application pour voir ce qui manque ou devient faux ailleurs : lexique et cours, code R, menu, Accueil (étiquettes « V1 » seulement pour ce qui n'existe pas encore), Comprendre DST, README, Paramètres (19/12) |
-| S27 | Registre à jour | `DECISIONS.md` est mis à jour à chaque lot de changements, **daté**, et ses erreurs sont corrigées dès qu'on les voit. Le README renvoie vers lui pour les mises à jour (19/12) |
-| S28 | Relecture par un LLM extérieur | Un LLM chargé de juger DST ne lit ni `CONTEXTE_PROJET.md` ni `DECISIONS.md` : il juge comme un utilisateur, sans savoir ce qui était voulu (19/12) |
-| S29 | Dates | **Chaque ligne de la table des décisions porte sa date** (colonne Date, jj/mm). Avant d'envoyer un zip : vérifier que chaque ligne `T…` a bien 5 barres verticales (pas de `\|` dans le texte) et une date. Le propriétaire ne doit plus avoir à le redemander. |
+| S27 | Registre à jour | `DECISIONS.md` est mis à jour à chaque lot de changements, **daté**, et ses erreurs sont corrigées dès qu'on les voit ; il porte le changelog complet. Le README ne renvoie pas vers lui : il renvoie vers « Ce qui a changé dans cette version » dans DST (20/12) |
+| S28 | Relecture par un LLM extérieur | Un LLM chargé de juger DST ne lit ni `CONTEXTE_PROJET.md` ni `DECISIONS.md` : il juge comme un utilisateur, sans savoir ce qui était voulu (19/12) **Exception : la relecture finale « point de vue développeur » reçoit `DECISIONS.md` et `CONTEXTE_PROJET.md`** pour vérifier que le code reste cohérent avec les décisions (20/12). |
+| S29 | Dates | **Chaque ligne de la table des décisions porte sa date** (colonne Date, jj/mm). Avant d'envoyer un zip : vérifier que chaque ligne `T…` a bien 5 barres verticales (pas de `\|` dans le texte) et une date. Le propriétaire ne doit plus avoir à le redemander. Une seule date par ligne (la dernière modification). Vérifié par `tests/test_regles.py`. |
 | S30 | Parité R | **Tout changement qui modifie un résultat, un graphique ou un réglage de l'app est reproduit dans le code R exporté** (ex. : retouche manuelle d'un graphique, contour des barres, découpage, import et nettoyage). Pas de livraison sans la vérification « et en R ? ». |
-| S31 | Changelog | À la fin de `README.md`, une section « Changelog depuis le dernier commit » résume les changements **entre deux commits** ; chaque version **écrase** la précédente. |
+| S31 | Changelog | À la fin de `README.md`, « Changelog depuis le dernier commit » résume les changements **entre deux commits** ; chaque version **écrase** la précédente. Le « dernier commit » est celui que **l'utilisateur annonce** ; il dit aussi quand il veut un zip et quand il commit. Le changelog complet vit dans `DECISIONS.md` (20/12) |
+| S32 | Transparence | Avant de coder, Claude dit ce qu'il compte faire ; il ne cache rien (ni un point d'un retour qu'il écarte, ni une limite, ni un doute) et signale ce qu'il n'a pas pu faire (20/12) |
+| S33 | Retours reçus | Chaque point d'un relecteur ou de l'utilisateur est noté au §7 avec son statut (fait, reporté, refusé) et sa raison : rien ne se perd (20/12) |
+| S34 | Un lot, pas de morceaux | Quand l'utilisateur demande un lot, tout est fait d'un seul tenant ; Claude n'envoie ni zip ni modification au compte-gouttes. Le zip est envoyé quand l'utilisateur le demande (S3) (20/12) |
+| S35 | Pas de nouveau .md | Les fichiers `.md` du projet sont `README`, `CONTEXTE_PROJET`, `DECISIONS` et `ROADMAP` : pas de `CONTRIBUTING.md` ni autre. Les règles automatisables sont vérifiées par `tests/test_regles.py` (20/12) |
 
 ## 2. Principes de conception (détail : CONTEXTE §2 et §18)
 | # | Sujet | Règle |
 |---|---|---|
 | S7 | Langue | Français par défaut, partout |
-| S8 | Public | Du débutant de L1 à l'utilisateur avancé : réglages recommandés, explications, **mode simple** (la classe `adv` est masquée) et mode avancé |
+| S8 | Public | Du débutant de L1 à l'utilisateur avancé : réglages recommandés, explications, **mode simple** et mode avancé. Le mode simple (classe `adv` masquée) ne cache que le superflu, jamais ce qui sert à décider ni ce qui enseigne : les longs tableaux sont **repliés** (« Afficher le tableau »), pas retirés (20/12) |
 | S9 | Pédagogie | Chaque résultat est accompagné d'une explication rigoureuse, sans simplification abusive |
 | S10 | Aucune simulation | Aucun chiffre inventé : un écran affiche des résultats réels ou rien |
 | S11 | Promesse honnête | Ne jamais annoncer ce que le code ne fait pas |
@@ -41,23 +46,23 @@
 | S16 | Validation ≠ test | On n'optimise jamais sur le jeu de test |
 | S17 | Reproductibilité | Graine fixe, découpage déterministe, tout traçable |
 | S19 | Réactivité | Retour immédiat au clic (bouton grisé, message) |
-| S20 | Direction artistique | Fond blanc ou très clair, gris clair, accent orange, texte anthracite, bordures fines, ombres discrètes, petits motifs de pixels orange rares (CONTEXTE §12.4). Texte jamais inférieur à 12 px |
+| S20 | Direction artistique | Fond blanc ou très clair, gris clair, accent orange, texte anthracite, bordures fines, ombres discrètes, petits motifs de pixels orange rares (CONTEXTE §12.4). Texte courant d'au moins 12 px ; une information secondaire (note, légende) peut descendre à 10 px, **jamais en dessous** (vérifié par `tests/test_regles.py`, 20/12) |
 | S21 | Moteur (rediscutable) | scikit-learn + PyTorch (MLP) + Optuna ; optimiseur du réseau : Adam |
 
 ## 3. Décisions datées
 | # | Sujet | Décision | Date |
 |---|---|---|---|
 | T1 | Objectif | Environnement de data science accessible à un étudiant de L1, sans plafonner les usages avancés (CONTEXTE §1, §2.4) | 12/12 |
-| T2 | Périmètre | Voir CONTEXTE §3 et §4 : import, diagnostic, modèles (classification, régression, clustering), architectures, évaluation, code R et Python | 12/12, 13/12 |
-| T3 | Identité | DST est un **nouveau projet** (ex-Veria Core). Le détecteur humain/IA disparaît ; fine-tuning de Transformers retiré | 12/12, 13/12 |
+| T2 | Périmètre | Voir CONTEXTE §3 et §4 : import, diagnostic, modèles (classification, régression, clustering), architectures, évaluation, code R et Python | 13/12 |
+| T3 | Identité | DST est un **nouveau projet** (ex-Veria Core). Le détecteur humain/IA disparaît ; fine-tuning de Transformers retiré | 13/12 |
 | T4 | Méthode | Plan d'abord ; Claude propose, l'utilisateur valide, Claude pose des questions précises | 12/12 |
 | T5 | Page d'accueil | L'application a une page d'accueil. La structure exacte des autres pages reste à définir (CONTEXTE §12.1) | 12/12 |
-| T6 | Données volumineuses | Plafond de taille réglable, **10 Go à titre indicatif** (confirmé le 13/12) | 12/12, 13/12 |
-| T7 | Algorithmes | **KNN** (classification et régression), **SVR à noyau linéaire et radial** (régression) et Naive Bayes sont confirmés. **SVM retirés de la classification** (c'était une confusion avec SVR). Catalogue complet : CONTEXTE §7 | 12/12, 13/12 |
-| T8 | Statistiques | **En V1.** Chaque test est suivi de son graphique (une loi n'est pas « normale » seulement à l'œil, et inversement). Catalogue à décider (CONTEXTE §3.5) | 12/12, 13/12 |
+| T6 | Données volumineuses | Plafond de taille réglable, **10 Go à titre indicatif** (confirmé le 13/12) | 13/12 |
+| T7 | Algorithmes | **KNN** (classification et régression), **SVR à noyau linéaire et radial** (régression) et Naive Bayes sont confirmés. **SVM retirés de la classification** (c'était une confusion avec SVR). Catalogue complet : CONTEXTE §7 | 13/12 |
+| T8 | Statistiques | **En V1.** Chaque test est suivi de son graphique (une loi n'est pas « normale » seulement à l'œil, et inversement). Catalogue à décider (CONTEXTE §3.5) | 13/12 |
 | T9 | Installation | Une zone d'installation facile (Python, packages, R) et un bouton pour tout désinstaller | 12/12 |
-| T10 | Code | **Export R en V1, export Python en V2 ou V3, uniquement en Markdown** (précisions à venir), pour qui connaît ses formules mais pas R. L'import de code vient après la V1 | 12/12, 13/12 |
-| T11 | Génération de données | V3, génération par LLM facultative (CONTEXTE §4.4) | 12/12, 13/12 |
+| T10 | Code | **Export R en V1, export Python en V2 ou V3, uniquement en Markdown** (précisions à venir), pour qui connaît ses formules mais pas R. L'import de code vient après la V1 | 13/12 |
+| T11 | Génération de données | V3, génération par LLM facultative (CONTEXTE §4.4) | 13/12 |
 | T12 | Nom | **Data Science Toolbox (DST)**, partout : interface, code (`DST`, `dst.*`), documents | 13/12 |
 | T13 | Plateforme | **100 % local, sous Windows, individuel**. Pas d'OVH, de SSH ni de WSL2 (CONTEXTE §13). Python normalement présent ; un bouton l'installe sinon | 13/12 |
 | T14 | Direction artistique | Blanc, gris clair, orange, anthracite (S20). La maquette `nouveau_1.html` ne donne que l'**approche** : la DA définitive n'est pas encore fournie, le CSS actuel est provisoire. Son organisation et ses graphiques ne sont pas la référence | 13/12 |
@@ -83,7 +88,7 @@
 | T34 | Outils Python | Installation et désinstallation un par un ou tous d'un coup (R compris), un journal et une barre de progression par outil, « Utile pour… » sous chaque outil. Une installation interrompue est détectée (« incomplète ») et réparable | 14/12 |
 | T35 | Découpage des données | **Par défaut entraînement + test (80/20)** ; le jeu de validation (70/15/15) est une option du mode avancé, commune à tous les modèles. Graine aléatoire par défaut : 123 | 14/12 |
 | T36 | Régression V1 et tests | **Régression : linéaire, Ridge, Lasso et MLP** (on commence simple ; Ridge et Lasso aussi pour tester leur valeur pédagogique auprès des L1). CART, forêt, boosting, KNN et SVR de régression : plus tard. **Tests V1 : Shapiro-Wilk, Fisher (égalité des variances) et VIF**, plus ceux proposés ci-dessous si validés. **Export : R Markdown.** **Optimisation : en mode simple, Optuna choisit les réglages (comme dans Veria), pour toutes les méthodes**, en mode avancé on les fixe à la main. Prochaine étape : Vérification des données | 14/12 |
-| T37 | Ordre des modalités | **Version 2 retenue** (cliquer ou glisser-déposer les valeurs dans l'ordre), **intégrée à l'Import** (bouton « Définir l'ordre » sous le type « qualitative ordinale » en texte) ; plus de page séparée | 14/12, 15/12 |
+| T37 | Ordre des modalités | **Version 2 retenue** (cliquer ou glisser-déposer les valeurs dans l'ordre), **intégrée à l'Import** (bouton « Définir l'ordre » sous le type « qualitative ordinale » en texte) ; plus de page séparée | 15/12 |
 | T38 | Valeurs manquantes | **Ignorées par défaut** partout (modèles, graphiques, tests). Le comblage relève de la **Vérification des données** (à construire) : repérer quelles variables ont des NA et si l'absence est liée à autre chose ; remplacer par médiane, moyenne, tirage aléatoire selon la distribution observée, ou règles d'association | 14/12 |
 | T39 | Tests adaptatifs | DST adapte ses tests aux données (passage au non paramétrique quand les conditions ne sont pas remplies) ; V1 : Shapiro, Fisher, VIF, Levene, Student/Welch, Mann-Whitney, ANOVA, khi-deux, Pearson/Spearman (liste à confirmer) | 14/12 |
 | T40 | Maintenance | Bouton « Mettre à jour pip » dans l'Accueil. **MLP : PyTorch conservé** (boucle d'entraînement maîtrisée, affichage en direct). Dates affichées JJ/MM/AAAA | 14/12 |
@@ -323,13 +328,35 @@
 | T274 | Série temporelle | Repères masquables : ligne zéro, zone d'incertitude de la prévision, séparation passé/prévision, seuils de l'autocorrélation ; repris dans le code R (`PI = FALSE`, `ci = 0`). | 20/12 |
 | T275 | Tests | Batterie renforcée : `test_pages_web.py` (JavaScript de chaque page valide avec Node, balises `<g>` équilibrées, aides ayant un texte, liens du menu, règles de formes et de palette), `test_tsne.py`, tests du code R de la carte, des repères masqués. Nouveau script `tests/verifier_code_r.py` (hors pytest) qui fait exécuter par R le code généré : à lancer sur un PC où R est installé. | 20/12 |
 | T276 | t-SNE, tests | Retour de l'utilisateur (20/12, 04:17) : lancé dans un Python sans scikit-learn, le t-SNE plantait avec une erreur interne. Corrigé : la route vérifie l'outil (message « Mon ordinateur ») et la génération du code R renvoie la même phrase. `verifier_code_r.py` ne s'arrête plus sur une analyse non générée : elle est listée « NON GÉNÉRÉ » avec sa raison, et les autres blocs sont exécutés par R. Test ajouté avec scikit-learn simulé absent. À corriger si faux : je n'avais testé qu'avec scikit-learn installé. | 20/12 |
+| T277 | Code R | Retour du 20/12 (13:20) : `install.packages` échoue sans miroir hors RStudio (Rscript). Décision du propriétaire : le code exporté n'impose pas de miroir (RStudio en fixe un). À la place : note sur la page Code R (lien RStudio et R, pourquoi, et la ligne `options(repos = …)` à ajouter sans RStudio) et même explication en tête du code exporté. Le script de vérification fixe le miroir de son côté. | 20/12 |
+| T278 | Série temporelle, code R | `hw()` de forecast refuse plus de 24 périodes par saison (« Frequency too high », série hebdomadaire = 52). Remplacé par `forecast(HoltWinters(y, seasonal = …))` (paquet `stats`), plus proche du Holt-Winters de DST. À corriger si faux : résultat non vérifié dans R ici ; à relancer avec `verifier_code_r.py`. | 20/12 |
+| T279 | Tests | `verifier_code_r.py` : refuse de tourner si DST est déjà chargé dans le même Python (il toucherait à l'espace réel), affiche les avertissements de R en entier, n'affiche plus `SystemExit` dans Spyder ; `rapport_code_r.txt` ajouté au `.gitignore`. | 20/12 |
+| T280 | Jeu d'exemple | « Articles d'archéologues » remplace « Avis de lecteurs » : 630 articles fictifs (générés par Claude ; 170 d'abord, portés à 630 en T299), liés aux dinosaures par `id_fossile` (jointure « using » ; `espece` en double pour voir les suffixes ; `auteur` ≈ `decouvreur` pour une jointure plusieurs-à-plusieurs ; 10 articles sans spécimen pour l'anti-jointure), groupe `type_revue`. Phrases « cet article est fictif » retirées des textes (elles faussaient l'analyse), imperfections gardées exprès | 20/12 |
+| T281 | Texte | Fenêtre du MATTR 50 mots (réglable) et avertissement quand des textes sont plus courts ; nouvelle mesure MTLD (stable quand le texte s'allonge) ; le conseil de longueur renvoie vers elle (H50) | 20/12 |
+| T282 | GIGO, jauge | Le refus du mode GIGO s'affiche aussi **sous le bouton cliqué**, avec défilement jusqu'à lui, sur toutes les pages ; le bandeau « Pas encore prêt » dit quelles analyses sont bloquées | 20/12 |
+| T283 | Texte, langues | Une seule taille de téléchargement par langue (H46) | 20/12 |
+| T284 | Mise à jour | Après une mise à jour : message « relance DST » et affichage de la nouvelle version (`/api/maj?frais=true`) | 20/12 |
+| T285 | Multivarié | t-SNE : aucune variable cochée au départ ; les coordonnées t-SNE sont gardées tant que données, variables, perplexité et graine ne changent pas : **colorer autrement ne recalcule plus** (test pytest) | 20/12 |
+| T286 | Carte | Points plus transparents (0,45) et note sous la carte : zone foncée = points superposés | 20/12 |
+| T287 | Mode simple | Les tableaux de plus de 15 lignes sont **repliés** (« Afficher le tableau », rouvert en mode avancé, état gardé quand la page se redessine) ; les éléments non construits ne sont plus montrés sur l'Accueil en mode simple | 20/12 |
+| T288 | Bivariée | « Ce que tu peux écrire » : phrase de conclusion bâtie **uniquement** avec les nombres calculés (S10), bouton Copier ; intervalle de confiance des tailles d'effet et du V de Cramér (mode avancé, H47) ; analyse de sensibilité sans les valeurs atypiques (mode avancé, H48) ; réglage `bootstrap_n` | 20/12 |
+| T289 | Import | Formats SPSS (.sav), Stata (.dta) et Parquet (.parquet) ; outils pyreadstat et pyarrow installables ; code R avec `haven` et `arrow` (H51) | 20/12 |
+| T290 | Interface | Bouton « Aa » : taille du texte en 4 niveaux (90, 100, 115, 130 %), gardée entre les pages | 20/12 |
+| T291 | Sécurité, erreurs | Caches des fiches de texte en JSON (plus de pickle) ; toute erreur de validation FastAPI devient une phrase en français ; `/api/projets/export` sans identifiant explique ce qui manque ; test tautologique de la Bivariée corrigé | 20/12 |
+| T292 | Versions | `requirements.txt` borné par version majeure (H49) ; en-tête du code R : `sessionInfo()` pour garder la trace des versions | 20/12 |
+| T293 | Code mort | `web/multiples.html` (redirection que rien n'appelait) et 7 règles CSS inutilisées supprimées ; texte de 9 px porté à 10 px (S20) ; 141 « lignes de plus de 100 » du relecteur étaient des octets : 0 en caractères, règle S6 précisée | 20/12 |
+| T294 | Règles | S6, S8, S20, S22, S23, S27, S28, S29, S31 reformulées ; S32 à S35 ajoutées ; `tests/test_regles.py` vérifie S6, S20, S22 et S29 ; 8 lignes à deux dates (T2 à T37) ramenées à une seule | 20/12 |
+| T295 | CONTEXTE | Réécrit en tête : ce que DST est aujourd'hui, ce qu'il veut devenir ; huit règles aux titres de « Comprendre DST » ; SVM, CAH, nettoyage, export `.R` par défaut mis à jour ; §2.9 et §2.10 validés ; version 2.0 | 20/12 |
+| T296 | Version | Cette livraison est la **V1** du produit (accès anticipé : les cours restent temporaires). Reportés : validation croisée (k plis), bouton « Ça ne marche pas », code R des intervalles de confiance et de la sensibilité, intégration de CI GitHub (ROADMAP) | 20/12 |
+| T297 | Types techniques | Une variable ordinale est affichée « liste ordonnée (enum) » (et non « catégorie ordonnée ») quand les types techniques sont activés | 20/12 |
+| T298 | Multivarié | ACP et AFCM comme le t-SNE : les axes sont gardés, **changer la couleur ne recalcule rien** (seuls les points sont recolorés, test pytest) | 20/12 |
+| T299 | Jeu d'exemple | « Articles d'archéologues » porté de 170 à 630 articles (610 spécimens distincts de Dinosaures couverts, environ un quart des 2 409 lignes ; 10 orphelins `FOS-90xx` gardés), à la demande de l'utilisateur. Les revues restent celles de T280 ; l'étiquette « fictif » est portée par le LISEZMOI et les boutons, jamais dans les textes | 20/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
 - H2 : tout ce que DST crée vit dans le dossier `espace/` à côté de l'application ; le supprimer remet tout à zéro.
 - H3 : les outils Python s'installent par `pip` dans l'environnement `.venv` dédié ; R s'installe par `winget` quand il existe, sinon DST indique où le télécharger. **Non testé sous Windows.**
 - H4 : « Tout désinstaller » ne retirera que ce que DST a installé (manifeste) ; ce qui existait avant (son Python, son R) n'est jamais touché. Pas encore réalisé.
-- H5 : le contenu des blocs du menu (listes de méthodes de classification et de régression, K-means) reprend CONTEXTE §7 et T7 ; la liste de régression (linéaire, CART, forêt aléatoire, boosting, MLP, KNN, SVR) est une **proposition** à confirmer.
 - H6 : le plafond de 10 Go n'est pas une garantie de tenue en mémoire : au-delà d'un seuil lié à la RAM, lecture par morceaux ou sur échantillon.
 - H7 : l'export de code est didactique : commentaires en français, formule mathématique au-dessus de chaque modèle ou test, tableau « formule → fonction R ».
 - H8 : un pipeline déclaratif (liste d'étapes en JSON) sert de source unique à l'exécution, à l'affichage du code et à l'export.
@@ -337,14 +364,12 @@
 - H11 : **réglages recommandés** (mode simple) : réseau 16-8 neurones (8 si moins de 300 lignes d'entraînement) ; paquets de 32, 64 ou 256 selon la taille ; passages = 3 000 pas d'optimisation, entre 20 et 200 ; Adam, vitesse 0,003, L2 0,0001, pas de dropout. Les valeurs réellement utilisées sont toujours affichées après l'entraînement.
 - H13 : limites de la classification : 2 à 50 classes, au moins 5 lignes par classe, au moins 30 lignes avec cible renseignée ; lignes sans cible écartées et signalées ; un seul entraînement à la fois.
 - H15 : PyTorch est facultatif à l'installation ; sans lui, le bouton « Entraîner » répond par un message qui explique comment l'installer. **Non testé sur un PC d'étudiant réel.**
-- H16 : réglages de ces méthodes (à corriger si faux) : en mode simple, valeurs usuelles fixes (régression logistique C = 1 ; CART profondeur 5, 5 lignes par feuille ; forêt 200 arbres ; boosting 200 étapes, vitesse 0,1, profondeur 3 ; Naive Bayes lissage 1e-9 ; KNN 5 voisins) ; modifiables en mode avancé. Le boosting utilise `HistGradientBoostingClassifier` de scikit-learn. Variables catégorielles encodées en 0/1 pour toutes les méthodes (Naive Bayes gaussien est donc approximatif sur des 0/1). Optuna n'est pas encore branché : prévu en mode simple pour toutes les méthodes (T36).
-- H17 : une variable **qualitative ordinale** écrite en texte est traitée comme une catégorie (l'ordre des modalités n'est pas encore connu de DST) ; codée par des nombres (1 à 5), elle reste numérique et garde son ordre. Une colonne d'entiers est devinée « discrète », sinon « continue » ; l'ordinale n'est jamais devinée. **À corriger si faux.**
-- H18 : « nécessaire aujourd'hui » = pandas, NumPy, scikit-learn, SciPy ; facultatifs : openpyxl (Excel), PyTorch (MLP), statsmodels et Matplotlib (pas encore utilisés). **À corriger si faux.**
+- H16 : réglages de ces méthodes (à corriger si faux) : en mode simple, valeurs usuelles fixes (régression logistique C = 1 ; CART profondeur 5, 5 lignes par feuille ; forêt 200 arbres ; boosting 200 étapes, vitesse 0,1, profondeur 3 ; Naive Bayes lissage 1e-9 ; KNN 5 voisins) ; modifiables en mode avancé. Le boosting utilise `HistGradientBoostingClassifier` de scikit-learn. Variables catégorielles encodées en 0/1 pour toutes les méthodes (Naive Bayes gaussien est donc approximatif sur des 0/1). Optuna est branché sur ces méthodes (T55).
 
 - H19 (à corriger si faux) : **journaux** : conservés 30 jours et 100 opérations au plus dans `espace/taches/` (un `.json` et un `.log` par opération) ; purge au démarrage et à chaque lancement ; jamais une opération en cours ; bouton « Effacer l'historique » dans l'Activité.
 - H25 (à corriger si faux) : **milliers** : un seul séparateur suivi de trois chiffres (« 1,200 ») est lu comme une virgule décimale (1,2), pas comme mille deux cents ; plusieurs séparateurs, une espace, ou les deux types de séparateurs sont lus comme des milliers.
 - H24 (à corriger si faux) : **Optuna** : bornes de recherche et budgets choisis par DST (voir `recherche.py`), non validés sur de gros jeux de données ; le gain mesuré à la validation croisée interne ne garantit pas un gain sur le test.
-- H26 (à corriger si faux) : **le code R n'a jamais été exécuté** (ni exécuté ni analysé par un analyseur R). Une erreur de syntaxe ou de paquet est possible ; à tester sur ton PC avec R installé et à me remonter.
+- H26 (à corriger si faux) : **le code R n'a jamais été exécuté dans mon environnement** (pas de R ici). Sur le PC de l'utilisateur (20/12), 9 blocs sur 11 passaient ; les deux échecs (miroir CRAN hors RStudio, `hw()` sur 52 périodes) sont corrigés (T277, T278) ; le t-SNE, les formats SPSS, Stata et Parquet et les blocs ajoutés depuis sont à relancer avec `tests/verifier_code_r.py`.
 - H27 (à corriger si faux) : **résultats R différents de DST** : même graine mais tirages différents entre R et Python (découpage, comblement « tirage », silhouette) ; MLP : PyTorch remplacé par `neuralnet` (pas d'Adam, activations approchées) ; Optuna absent de R (les réglages retenus sont repris) ; Ridge/Lasso : `glmnet` choisit son lambda ; régression logistique : `decay` approché ; forêt : profondeur ignorée ; Boosting : `gbm` avec les réglages équivalents.
 - H28 (à corriger si faux) : **bloc régénéré ou figé** : les blocs d'analyse sont figés (T104), mais le bloc d'import et de nettoyage est régénéré à chaque fois. Si tu modifies la Vérification après coup, le code d'import change sans prévenir.
 - H29 (validée en principe, T119) : **architectures** (empilements) **non exportables** pour l'instant ; V1.5, en réécrivant l'empilement en R (même risque de fuite que dans DST). L'utilisateur ne sait pas si c'est possible : à vérifier au moment de le faire.
@@ -359,7 +384,7 @@
 - H38 (à corriger si faux) : **seeds** : `set.seed(123)` en R et `seed(123)` en Python ne donnent pas les mêmes tirages (algorithmes de tirage différents) ; le code R reproduit donc le découpage « en esprit » (même proportions, même stratification), pas ligne à ligne (H27).
 - H39 (à corriger si faux) : **Vérification et nettoyage** : les futures opérations de nettoyage (V1.5) s'ajoutent comme de nouveaux onglets de cette page.
 - H40 (à corriger si faux) : **figures PNG** : 1200 × 800 pixels, 150 ppp ; un graphique par fichier, nommé d'après le bloc.
-- H41 (à corriger si faux) : **masquer les pages inutiles** : une page inutilisable avec le jeu de données est **cachée** du menu (réglage « masquer les pages inutiles », actif par défaut) ; l'Accueil garde la liste complète, grisée, avec la raison au survol. Le menu se relit après chaque modification.
+- H41 (à corriger si faux) : **masquer les pages inutiles** : une page inutilisable avec le jeu de données est **cachée** du menu (réglage « masquer les pages inutiles », actif par défaut) ; l'Accueil garde la liste complète, grisée, avec la raison au survol. Le menu se relit après chaque modification. *(Vérifié le 20/12 : réglage `masquer_inutiles`, actif par défaut.)*
 - H42 (à corriger si faux) : **modifier le graphique** : titre, axes, couleurs, filtre des éléments (les N plus grands ou une sélection), masquage (titre, axes, valeurs) et **étiquettes de données** (valeurs au-dessus des barres). Le réglage « forcer les modifications graphiques » autorise de tout masquer, même si le graphique devient illisible.
 
 ### Hypothèses levées
@@ -372,11 +397,19 @@
 | H22 | Seuils texte / catégorie | Confirmée par l'utilisateur le 15/12 (T69) |
 | H23 | Export des ordinales | Remplacée par T65 |
 | H17 | Ordinale en texte = catégorie | Confirmée le 16/12 : « l'ordinal est supposé mais jamais deviné » (T37, T65) |
-| Empilement mixte | Régression + classification | Validé par l'utilisateur (« plusieurs fois déjà », 16/12). Reste à réaliser (V1.5) |
+| H5 | Liste des méthodes du menu | Validée le 17/12 (T155) ; elle évoluera selon les demandes |
+| H18 | Outils nécessaires et facultatifs | Validés le 17/12 (T155) ; statsmodels et Matplotlib sont gardés (export Python prévu) |
+| Empilement mixte | Régression + classification | Validé par l'utilisateur (« plusieurs fois déjà », 16/12). Réalisé (T145) |
 
 - H43 (à corriger si faux) : **mise à jour** : `winget` installe git avec l'identifiant `Git.Git` (sans forcer l'installation « utilisateur ») ; « relier » écrase les fichiers de DST modifiés à la main, pas les projets.
 - H44 (à corriger si faux) : **échelle** : un centrage-réduction se fait sur les lignes encore présentes au moment de l'étape (comme les autres étapes) ; un changement d'échelle remplace la colonne (pas de copie).
 - H45 (à corriger si faux) : **mode nuit** : réglage propre à chaque navigateur, pas au projet.
+- H46 (à corriger si faux) : **tailles de téléchargement** : « environ 15 Mo » par modèle de langue et « environ 60 Mo » quand spaCy manque aussi, pour toutes les langues (une seule taille par langue, demande du 20/12). Les tailles réelles varient d'une langue à l'autre : non mesurées ici (pas d'internet).
+- H47 (à corriger si faux) : **intervalle de confiance d'une taille d'effet** : bootstrap par percentiles à 95 %, 1 000 tirages par défaut (réglage `bootstrap_n`), graine du projet. Pas de correction de biais. **Non reproduit dans le code R** (le bootstrap R ne donnerait pas les mêmes bornes) : exception à S30, à lever (ROADMAP).
+- H48 (à corriger si faux) : **analyse de sensibilité** : « valeur atypique » = au-delà de 1,5 écart interquartile des quartiles (dans chaque groupe pour une comparaison) ; la force de l'effet est dite « nettement changée » à partir de 0,1 de différence de corrélation, ou de 30 % de différence relative d'une taille d'effet. Seuils choisis par Claude.
+- H49 (à corriger si faux) : **versions figées** : `requirements.txt` borne chaque paquet à sa version majeure (ex. `numpy>=2.0,<3`) au lieu de figer au chiffre près, car les versions exactes testées ici (Python 3.13) peuvent ne pas exister pour le Python 3.11 de Windows. Non testé sur Windows.
+- H50 (à corriger si faux) : **MTLD** : seuil de 0,72 (valeur usuelle de McCarthy et Jarvis), moyenne de la lecture avant et arrière. Fenêtre du MATTR ramenée à 50 mots (au lieu de 100) parce que les textes d'exemple font environ 170 mots.
+- H51 (à corriger si faux) : **formats SPSS, Stata, Parquet** : les colonnes à étiquettes sont lues avec leurs étiquettes (pas leurs codes) ; le code R lit avec `haven` ou `arrow`. Le code R de ces lectures n'a pas été exécuté.
 
 ## 5. Questions ouvertes
 - **Empilement mixte (régression + classification)** : **validé par l'utilisateur le 16/12**, non réalisé (V1.5) ; conception retenue (risque de fuite de données entre découpages).
@@ -399,13 +432,13 @@
 - 14/12 (nuit) : bug d'installation corrigé (option `--progress-bar raw` refusée par les pip anciens : détectée, sinon `off`) ; réponses Q1 à Q4 : T36, T37 ; affichage jusqu'à 16 neurones ; menu Régression réduit à linéaire, Ridge, Lasso, MLP.
 - 14/12 (nuit 2) : valeurs manquantes ignorées (T38, MOTEUR 2 : anciens résultats à réentraîner) ; bouton pip ; page `ordre.html` en deux versions ; tests adaptatifs notés (T39).
 - 15/12 : Vérification (jeu modifié), ordre des modalités intégré à l'Import avec glisser-déposer, binaire = nominale, phrase « pas fait pour tricher », visuel des architectures de Veria repris (T41 à T43).
+- 15/12 (soir) : retours de relecture : Optuna sur toute la classification (T55), découpage de la régression (T56), types cohérents et « Corrigé » (T57), journal des corrections et export CSV (T58), avis « pire que le hasard » (T59), pages jamais périmées (T60) ; à venir : modification des graphiques en V1.5 (couleurs, une seule barre coloriée, étiquettes).
 - 15/12 (nuit) : unités (10m), repères > 25 % de vides, menu Architectures en étape finale, Univariée V1 (T44 à T47). Reste dans l'Univariée : tests bivariées (Fisher, Levene, Student, ANOVA, khi-deux d'indépendance), VIF.
 - 15/12 (nuit) : Multivariée livré (ACP et AFCM, T48) ; briques de graphiques communes dans `web/graphes.js`.
 - 15/12 (suite) : correctifs de relecture : p-value écrite en toutes lettres ; historique des journaux (H19) ; message « DST ne remplace pas RStudio ni un IDE Python » ; avertissement d'import « Validé » (fichier `resume.json`, sans effet sur les modèles) ; tirage au hasard parmi les valeurs observées expliqué ; variance et écart-type en mode simple ; axe, sens et tri des graphiques de l'Univariée ; liste pour masquer des variables (ACP, AFCM) ; « Projection des individus » ; boutons SVG/PNG sous chaque graphique ; réglages de l'ACP/AFCM retrouvés en revenant sur la page (T49) ; Série temporelle ajoutée au menu en V2 (H20).
 - 15/12 (suite) : Régression linéaire, Ridge et Lasso livrés (T50) ; testés sur un jeu simulé à coefficients connus (retrouvés) ; MLP de régression à faire ensuite.
-- 15/12 (nuit 4) : deuxième retour : T61 à T69. En attente de validation : empilement régression + classification dans les architectures, fusion de jeux de données (3 méthodes proposées), projets multiples. Réponses : test multiples et modèle « à l'envers » mis de côté (V3.5).
-- 15/12 (soir) : retours de relecture : Optuna sur toute la classification (T55), découpage de la régression (T56), types cohérents et « Corrigé » (T57), journal des corrections et export CSV (T58), avis « pire que le hasard » (T59), pages jamais périmées (T60) ; à venir : modification des graphiques en V1.5 (couleurs, une seule barre coloriée, étiquettes).
 - 15/12 (nuit 3) : V1 complétée hors code R : atypiques et doublons (T51), Bivariée (T52), MLP de régression + Optuna sur ce MLP (T53), K-means (T54). Reste de la V1 : code R (R Markdown), Optuna pour la classification et les autres méthodes, tests complémentaires éventuels.
+- 15/12 (nuit 4) : deuxième retour : T61 à T69. En attente de validation : empilement régression + classification dans les architectures, fusion de jeux de données (3 méthodes proposées), projets multiples. Réponses : test multiples et modèle « à l'envers » mis de côté (V3.5).
 - 16/12 : « très ambitieux » : découpage global, projets, fusion (méthode 1), avant/après, corrélations, arbre de décision du test, K-means sans relance, série temporelle (T70 à T80). Empilement mixte reporté pour validation.
 - 16/12 (nuit) : checkup utilisateur (fichiers piégés, noms de colonnes HTML, écrans vides, suppression de toutes les colonnes, crash en plein calcul, projets) : ACP corrigée pour les variables identiques ; texte minimum 12 px ; message « classes trop rares » qui renvoie vers Remplacer ; « Réglages du réseau » réservé au MLP ; raison affichée pour une colonne « 12m » grisée.
 - 16/12 (midi) : « Big recap avant R » traité (T86 à T96) : types refusés/forcés, mode GIGO, opérations de Vérification supplémentaires, Univariée (discrètes, centiles), Bivariée (groupes), prévision de l'avenir, lexique lié, contributeurs, projet en zip. Bug corrigé : correction manuelle sur colonne d'entiers (une opération fautive est désormais annulée). Testé : navigateur simulé sur toutes les pages (1100 et 390 px). Non testé : Windows réel.
@@ -433,3 +466,45 @@
 - 19/12 (nuit, fin) : lot « confort » : dépendances par catégories, barre d'espace disque, spaCy au clic sur Analyser, relief et niveaux de détail de la carte (T257 à T263).
 - 20/12 (nuit) : retours du 01:29 traités (T264 à T270) : désinstallation sans orphelins, 21 langues, pastilles, formes ciblées, infos masquables, code R étendu, étiquettes du texte.
 - 20/12 (nuit, suite) : formes ciblées (T271), t-SNE (T272), palette de la carte (T273), repères de la série (T274), tests et script R (T275). Reporté : relecture externe, licence (V3 ou plus tard), accessibilité de l'application (V3 ou 3.5).
+- 20/12 (après-midi) : relecture dc60bb9 (7,5/10) et retours du propriétaire traités en un seul lot (T280 à T296) ; table des retours et de leur statut au §7. **Cette livraison est la V1.**
+
+## 7. Retours reçus (relecteur dc60bb9, 7,5/10, et propriétaire) et leur statut
+*Règle S33 : aucun point ne se perd. Les numéros sont ceux du relecteur ; « D » = qualité du dépôt, « Tech » = technique.*
+
+| Point | Sujet | Statut |
+|---|---|---|
+| X01 | t-SNE : rien de coché au départ | Fait (T285) |
+| X02 | Message de refus (GIGO) hors de l'écran | Fait (T282) |
+| X03 | Fenêtre MATTR inutile sur textes courts ; MTLD ; nouveau jeu de textes | Fait (T280, T281) |
+| X04 | Carte : points semi-transparents et note | Fait (T286) |
+| X05 | Bandeau « Pas encore prêt » : analyses bloquées | Fait (T282) |
+| X06 | Une seule taille par langue | Fait (T283, hypothèse H46) |
+| X07 | Après mise à jour : relancer et voir la version | Fait (T284) |
+| X08 à X10 | Densité en mode simple | Fait en partie : tableaux longs repliés, éléments futurs masqués (T287). **Non fait** : replier les colonnes déjà confirmées (Import) et les blocs R (Exploitation) |
+| 03 | « Ce que tu peux écrire » | Fait (T288) |
+| 05 | « Premiers pas » | Reporté en **V2.5** |
+| 07 | Fichier de session pour le professeur | **Refusé** par le propriétaire (20/12) |
+| 11 | Journal des méthodes | Reporté en **V2.5** |
+| 12 | Intervalles de confiance des tailles d'effet (pas en mode simple) | Fait (T288) ; pas encore dans le code R (H47) |
+| 13 | Analyse de sensibilité | Fait (T288) ; pas encore dans le code R (H48) |
+| 14 | Validation croisée à k plis | **Accepté, non fait dans ce lot** : le moteur d'entraînement est un sous-processus complexe, à traiter à part pour ne pas risquer une régression ; ROADMAP |
+| 15 | Formats .sav, .dta, Parquet ; export Python | Formats faits (T289) ; export Python : V2 ou V3 (statsmodels et Matplotlib gardés) |
+| 16 | Installateur Windows | **Refusé** (éventuellement signer le `.bat`, méthode inconnue du propriétaire) |
+| 17 | Bouton « Ça ne marche pas » | Reporté : seulement s'il reste compact |
+| 18 | Après une mise à jour : redémarrage ou message « relance DST », nouvelle version affichée (X07) | Fait (T284) : message de relance et version ; pas de redémarrage automatique |
+| 19 | Accessibilité et taille du texte réglable | Fait (T290) ; les formes pour la dyschromatopsie existaient déjà |
+| 20 | Intégration continue (GitHub Actions) | Abandonné pour l'instant (« Oulag ») : ROADMAP |
+| 08 | Versions figées | Fait en version bornée (T292, H49) ; versions exactes dans le code R exporté : `sessionInfo()` |
+| Tech 04 | Test tautologique | Fait (T291) |
+| Tech 05 | `.gitignore` | Déjà fait |
+| Tech 06 | Message français sans identifiant d'export | Fait (T291) |
+| Tech 07 | pickle vers JSON | Fait (T291) |
+| 10.5 | Contrôle automatique de S6, S20, S22, S29 | Fait (T294, `tests/test_regles.py`), sans `CONTRIBUTING.md` (S35) |
+| D01 à D06 | Lignes sans date, lignes longues, police, code mort, conflit S8 et règle 4 | Faits (T293, T294) |
+| D07 à D16 | CONTEXTE périmé (SVM, CAH, régression, export `.R`, nettoyage, liste d'analyses, propositions validées, version, titres des règles) | Faits (T295) |
+| D17 à D23 | Hypothèses périmées (H5, H17, H18, H16, H26, H41), journal, README et DECISIONS | Faits ; l'ordre du journal du 15/12 est corrigé |
+| Propriétaire | Colorer sans relancer l'analyse (longue sur t-SNE) | Fait pour le t-SNE, l'ACP et l'AFCM (T285, T298) |
+| Propriétaire | Jointure de texte par ligne | Répondu par le jeu d'exemple (T280) |
+| Propriétaire | « Branche dev » | Déconseillée (une seule branche) ; pas d'objection |
+| Propriétaire | Type technique d'une liste ordonnée : « enum » | Fait (T297) : affiché « liste ordonnée (enum) » quand les types techniques sont activés |
+| Propriétaire | Revue finale « point de vue développeur » avec CONTEXTE et DECISIONS | Noté (S28) |

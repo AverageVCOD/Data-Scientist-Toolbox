@@ -8,7 +8,6 @@ La fiche garde seulement ce qu'il faut pour calculer ensuite toutes les mesures,
 le texte : elle est mise en cache, donc changer de mesure ou de diviseur est instantané.
 """
 import json
-import pickle
 import re
 import sys
 import time
@@ -127,6 +126,21 @@ def annoter(textes, langue, entites, progres=None):
     return fiches, [k for k, _ in sorted(vocab.items(), key=lambda kv: kv[1])]
 
 
+def ecrire_cache(chemin, fiches, vocab):
+    """Les fiches en JSON (lisible, sans danger à relire, contrairement à un fichier pickle)."""
+    contenu = {"fiches": fiches, "vocab": [list(k) for k in vocab]}
+    Path(chemin).write_text(json.dumps(contenu, ensure_ascii=False), encoding="utf-8")
+
+
+def lire_cache(chemin):
+    """L'inverse : les longueurs de mots redeviennent des entiers, les mots des triplets."""
+    brut = json.loads(Path(chemin).read_text(encoding="utf-8"))
+    for f in brut["fiches"]:
+        if f:
+            f["lg"] = {int(k): v for k, v in f["lg"].items()}
+    return {"fiches": brut["fiches"], "vocab": [tuple(k) for k in brut["vocab"]]}
+
+
 def principal(chemin):
     """Point d'entrée du sous-processus : lit le plan, écrit le cache puis « termine »."""
     plan = json.loads(Path(chemin).read_text(encoding="utf-8"))
@@ -143,8 +157,7 @@ def principal(chemin):
                        fait=fait, total=total, depuis=debut)
             textes = json.loads(Path(tache["textes"]).read_text(encoding="utf-8"))
             fiches, vocab = annoter(textes, plan["langue"], plan["entites"], progres)
-            with open(tache["cache"], "wb") as f:
-                pickle.dump({"fiches": fiches, "vocab": vocab}, f)
+            ecrire_cache(tache["cache"], fiches, vocab)
         ecrire(termine=True, depuis=debut)
     except Exception as e:   # le message est lu par la page : il doit rester compréhensible
         ecrire(erreur=f"{type(e).__name__} : {e}", depuis=debut)

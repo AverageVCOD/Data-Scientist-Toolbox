@@ -1,4 +1,4 @@
-"""Ressources facultatives de la carte : préparation des fichiers téléchargés (serveur local de test)."""
+"""Ressources facultatives de la carte : préparation des fichiers téléchargés (serveur local)."""
 import functools
 import http.server
 import io
@@ -16,7 +16,7 @@ MOTEUR = Path(__file__).resolve().parent.parent / "moteur"
 
 @pytest.fixture
 def serveur(tmp_path):
-    """Un petit serveur local qui joue le rôle d'internet (les vrais téléchargements ne sont pas testables ici)."""
+    """Un petit serveur local qui joue le rôle d'internet (téléchargements réels : non testés)."""
     gestionnaire = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp_path))
     gestionnaire.log_message = lambda *a: None
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), gestionnaire)

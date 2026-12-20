@@ -14,7 +14,7 @@
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choisir un fichier à importer">
       <h2>Dépose ton fichier ici</h2>
       <p class="muted">ou clique pour le choisir sur ton ordinateur</p>
-      <p class="muted small">Formats acceptés : CSV, TXT, TSV et Excel (.xlsx). Ton fichier n'est envoyé nulle part.</p>
+      <p class="muted small">Formats acceptés : CSV, TXT, TSV, Excel (.xlsx), SPSS (.sav), Stata (.dta) et Parquet. Ton fichier n'est envoyé nulle part.</p>
       <div id="envoi" hidden>
         <div class="progress"><i id="barre"></i></div>
         <p class="small" id="envoiTexte" style="margin:8px 0 0"></p>
@@ -22,9 +22,9 @@
     </div>
     <div class="tip" style="margin-top:16px">Pas de fichier sous la main ? Deux jeux fictifs, chacun ouvert dans un projet à part :
       <div style="margin-top:8px"><button class="btn sm primary" id="exemple">Dinosaures</button> 2 409 lignes, 45 colonnes. Fait pour essayer toutes les pages de DST ; il contient des erreurs à corriger exprès (le bouton « Astuce » du projet les explique).</div>
-      <div style="margin-top:8px"><button class="btn sm" id="exempleAvis">Avis de lecteurs</button> 360 avis de livres écrits par des lycéens ou des critiques (colonnes : genre, profil, note, avis). Fait pour l'analyse de texte : comparer le style des deux profils.</div></div>
-    <input type="file" id="fichier" accept=".csv,.txt,.tsv,.xlsx" hidden>
-    <input type="file" id="fichierAjout" accept=".csv,.txt,.tsv,.xlsx" hidden>
+      <div style="margin-top:8px"><button class="btn sm" id="exempleArticles">Articles d'archéologues</button> 630 courts articles sur des spécimens de Dinosaures, rédigés par Claude (colonnes : id_fossile, revue, type_revue, texte…). Fait pour l'analyse de texte (comparer le style grand public et scientifique) et pour s'exercer aux jointures avec Dinosaures.</div></div>
+    <input type="file" id="fichier" accept=".csv,.txt,.tsv,.xlsx,.sav,.dta,.parquet" hidden>
+    <input type="file" id="fichierAjout" accept=".csv,.txt,.tsv,.xlsx,.sav,.dta,.parquet" hidden>
   </section>
 
   <section id="plein" hidden>
@@ -142,8 +142,8 @@
   $('drop').ondragleave = () => $('drop').classList.remove('over');
   $('drop').ondrop = e => { e.preventDefault(); $('drop').classList.remove('over'); if (e.dataTransfer.files[0]) envoyer(e.dataTransfer.files[0]); };
   $('fichier').onchange = () => { if ($('fichier').files[0]) envoyer($('fichier').files[0]); };
-  $('exempleAvis').onclick = async () => {
-    try { note(''); await post('/api/projets/exemple', { jeu: 'avis' }); location.reload(); } catch (e) { note(e.message); }
+  $('exempleArticles').onclick = async () => {
+    try { note(''); await post('/api/projets/exemple', { jeu: 'articles' }); location.reload(); } catch (e) { note(e.message); }
   };
   $('exemple').onclick = async () => {
     try { note(''); await post('/api/projets/exemple'); location.reload(); } catch (e) { note(e.message); }

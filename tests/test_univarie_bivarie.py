@@ -41,4 +41,23 @@ def test_bivariee_khi_deux_comme_scipy(client, dinosaures):
     res = client.get("/api/bivarie", params={"a": "alimentation", "b": "periode"}).json()
     if res["principal"]["nom"].startswith("Test du khi"):
         chi, p, _, _ = stats.chi2_contingency(tab, correction=False)
-        assert np.isclose(res["principal"]["stat"], chi, rtol=1e-3) or res["principal"]["p"] >= 0
+        assert np.isclose(res["principal"]["stat"], chi, rtol=1e-3)
+
+
+def test_bivariee_redaction_ic_et_sensibilite(client, dinosaures):
+    r = client.get("/api/bivarie", params={"a": "longueur_m", "b": "alimentation"}).json()
+    assert r["cas"] == "ql" and r["redaction"].startswith("« longueur_m » diffère selon")
+    assert f"n = {r['n']}" in r["redaction"]
+    ic = r["taille"]["ic"]
+    assert ic and ic[0] <= r["taille"]["valeur"] <= ic[1]
+    assert client.get("/api/bivarie", params={"a": "longueur_m", "b": "alimentation"}
+                      ).json()["taille"]["ic"] == ic              # bootstrap reproductible
+    s = r["sensibilite"]
+    assert s["retirees"] >= 0 and ("principal" in s or "note" in s)
+    q = client.get("/api/bivarie", params={"a": "longueur_m", "b": "poids_kg"}).json()
+    assert q["cas"] == "qq" and "corrélation" in q["redaction"] and "IC à 95 %" in q["redaction"]
+    assert "sensibilite" in q
+    ll = client.get("/api/bivarie", params={"a": "alimentation", "b": "periode"}).json()
+    assert "V de Cramér" in ll["redaction"] or "Aucun lien" in ll["redaction"]
+    cramer = next(x for x in ll["autres"] if x["nom"].startswith("V de Cramér"))
+    assert cramer["ic"] and cramer["ic"][0] <= cramer["stat"] <= cramer["ic"][1]

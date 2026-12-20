@@ -122,3 +122,14 @@ Fait : désinstallation sans orphelins, 21 langues, formes ciblées, infos masqu
 - **Accessibilité de l'application** (clavier, lecteur d'écran, contrastes) : V3 ou 3.5.
 - **Vérification du code R dans R** : `tests/verifier_code_r.py`, à lancer sur un PC avec R ; rien n'a encore été exécuté dans R.
 - **Analyse de texte réduite** pour les 19 langues ajoutées : à décider.
+
+## 11. Après la relecture dc60bb9 (20/12) : V1, puis V2.5
+- **V2.5** : « Premiers pas » guidé ; **journal de méthodes** (pour rédiger le compte rendu d'un travail) ; (le fichier de session pour le professeur est refusé).
+- **Validation croisée à k plis** (acceptée, pas faite dans la V1) : à ajouter côté entraînement, avec son code R, sans toucher au calcul existant.
+- **Code R des intervalles de confiance et de l'analyse de sensibilité** : à écrire (exception à S30 ouverte, H47 et H48).
+- **Bouton « Ça ne marche pas »** : seulement s'il reste compact.
+- **Intégration continue (GitHub Actions)** : abandonnée pour l'instant ; les contrôles tournent avec `pytest tests`.
+- **Installateur Windows** : refusé. Signer le `.bat` : méthode à étudier.
+- **Mode simple** : replier les colonnes déjà confirmées (Import) et les blocs R (Exploitation).
+- **Export Python** : V2 ou V3 ; statsmodels et Matplotlib restent dans la liste des outils facultatifs pour lui.
+- **Lancer `tests/verifier_code_r.py`** avec l'environnement de DST (scikit-learn installé) pour le t-SNE, la série et les formats SPSS, Stata et Parquet.

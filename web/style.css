@@ -223,7 +223,6 @@ dialog.aide{border:1px solid var(--line);border-radius:14px;padding:22px 24px;ma
 dialog.aide::backdrop{background:#0006}
 dialog.aide h2{margin:0 0 10px}
 .cherche{margin:10px 0 4px}.cherche .in{width:100%}
-.healthy{border-left:4px solid #438467}.healthy.warn{border-left-color:var(--orange)}
 .it.warn>span::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--orange);margin-left:8px;vertical-align:middle}
 .chip.warn{background:var(--orange-pale);border-color:var(--orange-line);color:var(--orange-dark)}
 .bloc.warn{border-left:4px solid var(--orange)}.bloc.sain{border-left:4px solid var(--ok)}
@@ -287,8 +286,6 @@ dialog.aide{max-width:720px;width:calc(100% - 32px);max-height:88vh;overflow:aut
 .cours-temp{margin:12px 0 8px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#bd681b;background:#fff4e9;border:1px dashed #e9872c;border-radius:8px;padding:5px 10px;text-align:center}
 .cours h4{margin:14px 0 4px;font-size:14px}.cours p,.cours li{font-size:14px;line-height:1.55}
 .cours .formule{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--formule);border-radius:8px;padding:8px 12px;margin:6px 0;overflow-x:auto;white-space:pre}
-h2.section{margin:26px 0 4px;font-size:18px;color:var(--ink,#242424);scroll-margin-top:12px}
-h2.section:first-of-type{margin-top:6px}
 
 /* squelette de chargement : des barres grises qui pulsent pendant un calcul un peu long */
 .squelette { display: grid; gap: 10px; margin: 12px 0; }
@@ -317,8 +314,4 @@ html[data-theme=dark] .bloc.fixe,html[data-theme=dark] .bloc{background:var(--wh
 /* Pop-up de confirmation */
 dialog.popup{max-width:460px;width:calc(100% - 32px);border:1px solid var(--line2);border-radius:12px;background:var(--white);color:var(--ink);padding:18px 20px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 dialog.popup::backdrop{background:rgba(0,0,0,.45)}
-h2.pliable{cursor:pointer;display:flex;align-items:center;gap:8px}
-h2.pliable::before{content:'▸';color:var(--mut);font-size:12px}
-h2.pliable[aria-expanded=true]::before{content:'▾'}
-h2.pliable:focus-visible{outline:2px solid var(--orange);outline-offset:2px;border-radius:4px}
 .fig.carte{max-width:none}

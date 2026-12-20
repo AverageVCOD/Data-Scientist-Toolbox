@@ -2,6 +2,7 @@
 On lit sans rien modifier : les types ne sont que des propositions (CONTEXTE §5, §6)."""
 import codecs
 import csv
+import importlib.util
 import re
 import warnings
 import reglages as prefs
@@ -130,6 +131,29 @@ def _noms_propres(colonnes):
     return noms
 
 
+# formats d'autres logiciels : genre -> (outil à installer, lecture pandas)
+FORMATS_STATS = {"spss": "pyreadstat", "stata": None, "parquet": "pyarrow"}
+
+
+def _lire_stats(pd, chemin, genre, nrows):
+    """SPSS (.sav), Stata (.dta) et Parquet : les colonnes à étiquettes (Oui/Non…) sont lues avec
+    leurs étiquettes, pas avec leurs codes, comme dans le logiciel d'origine."""
+    outil = FORMATS_STATS[genre]
+    if outil and importlib.util.find_spec(outil) is None:
+        raise ErreurImport(f"Il manque l'outil {outil} pour lire ce format. Ouvre l'Accueil, "
+                           "onglet « Mon ordinateur », puis installe-le.")
+    if genre == "spss":
+        df = pd.read_spss(chemin, convert_categoricals=True)
+    elif genre == "stata":
+        df = pd.read_stata(chemin, convert_categoricals=True)
+    else:
+        df = pd.read_parquet(chemin)
+    for col in df.columns:
+        if str(df[col].dtype) == "category":
+            df[col] = df[col].astype(object).where(df[col].notna(), None)
+    return df.head(nrows) if nrows else df
+
+
 def lire(chemin, genre, reg, nrows=None):
     pd = _pandas()
     entete = 0 if reg["entete"] else None
@@ -137,6 +161,8 @@ def lire(chemin, genre, reg, nrows=None):
         if genre == "excel":
             df = pd.read_excel(chemin, sheet_name=reg.get("feuille") or 0, header=entete,
                                na_values=MANQUANTS, nrows=nrows)
+        elif genre in FORMATS_STATS:
+            df = _lire_stats(pd, chemin, genre, nrows)
         else:
             df = pd.read_csv(chemin, sep=reg["sep"], decimal=reg["decimal"],
                              encoding=reg["encodage"], header=entete, na_values=MANQUANTS,

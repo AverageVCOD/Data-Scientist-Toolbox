@@ -332,8 +332,8 @@
     "html": "<p>Un texte de 500 mots contient mécaniquement moins de virgules qu'un texte de 5 000 mots. Pour comparer, on ramène chaque comptage à une même longueur :</p><div class=\"formule\">taux = (nombre d'occurrences ÷ nombre de mots) × diviseur</div><p>Le diviseur n'est qu'une échelle de lecture (100, 1 000, 10 000…) : il ne change ni le classement des textes ni les tests. Choisis celui qui donne des nombres faciles à lire.</p>"
   },
   "richesse-vocabulaire": {
-    "titre": "Richesse du vocabulaire (TTR, MATTR, Guiraud)",
-    "html": "<p>Le TTR (type-token ratio) divise le nombre de mots différents par le nombre de mots. Problème : il baisse mécaniquement quand le texte s'allonge, car les mots se répètent.</p><div class=\"formule\">TTR = types ÷ occurrences      Guiraud = types ÷ √occurrences</div><p>Le MATTR calcule le TTR sur des fenêtres de N mots qui glissent, puis en fait la moyenne : il ne dépend presque plus de la longueur. C'est le plus fiable pour comparer des textes de longueurs différentes.</p>"
+    "titre": "Richesse du vocabulaire (TTR, MATTR, MTLD, Guiraud)",
+    "html": "<p>Le TTR (type-token ratio) divise le nombre de mots différents par le nombre de mots. Problème : il baisse mécaniquement quand le texte s'allonge, car les mots se répètent.</p><div class=\"formule\">TTR = types ÷ occurrences      Guiraud = types ÷ √occurrences</div><p>Le MATTR calcule le TTR sur des fenêtres de N mots qui glissent, puis en fait la moyenne : il ne dépend presque plus de la longueur. C'est le plus fiable pour comparer des textes de longueurs différentes.</p><p>Le MTLD lit le texte mot après mot et compte combien de mots il faut, en moyenne, avant que le TTR retombe à 0,72 ; puis il recommence. Plus la suite est longue, plus le texte est varié. Il est lu dans les deux sens et moyenné. Comme le MATTR, il se compare bien entre textes de longueurs différentes, mais il ne dépend pas d'une fenêtre fixe : il convient aussi aux textes courts.</p>"
   },
   "hapax": {
     "titre": "Hapax",
@@ -450,5 +450,21 @@
   "perplexite": {
     "titre": "Perplexité (t-SNE)",
     "html": "<p>Réglage du t-SNE qui fixe la taille du voisinage de chaque ligne : environ le nombre de voisins pris en compte. Valeurs usuelles : entre 5 et 50 ; DST propose 30.</p><p>Une perplexité faible révèle de petites structures (parfois du bruit), une perplexité élevée donne une image plus globale. Il est prudent d'essayer plusieurs valeurs : un groupe qui persiste pour toutes est un bon indice. Elle doit rester inférieure au nombre de lignes.</p>"
+  },
+  "intervalle-confiance": {
+    "titre": "Intervalle de confiance",
+    "html": "<h4>Définition</h4><p>Un intervalle de confiance à 95 % est une fourchette calculée sur ton échantillon. Si l'on répétait l'étude de nombreuses fois, environ 95 % des fourchettes ainsi construites contiendraient la vraie valeur. Ce n'est <b>pas</b> « 95 % de chances que la vraie valeur soit dans <i>cette</i> fourchette ».</p><div class=\"formule\">estimation ± marge  ;  pour r : tanh( arctanh(r) ± 1,96 / √(n − 3) )</div><h4>Comment la lire</h4><ul><li>Étroit : estimation précise ; large : peu de données ou beaucoup de variation.</li><li>Pour une taille d'effet, regarde si la fourchette contient 0 (aucun effet) et si ses valeurs sont importantes en pratique.</li></ul><p>Dans DST, l'intervalle des tailles d'effet (d, r, η², ε², V de Cramér) est calculé par bootstrap.</p>"
+  },
+  "bootstrap": {
+    "titre": "Bootstrap",
+    "html": "<p>On tire, avec remise, un échantillon de même taille que le tien, on recalcule la mesure, et on recommence plusieurs centaines de fois. La dispersion des résultats dit la précision de la mesure.</p><div class=\"formule\">IC 95 % = [percentile 2,5 % ; percentile 97,5 %] des mesures recalculées</div><p>Avantage : aucune hypothèse sur la loi des données. Limite : un petit échantillon reste un petit échantillon, le bootstrap ne crée pas d'information. Le nombre de tirages se règle dans les Paramètres ; la graine fixée rend le résultat reproductible.</p>"
+  },
+  "analyse-sensibilite": {
+    "titre": "Analyse de sensibilité",
+    "html": "<p>Elle répond à : « ma conclusion dépend-elle d'un choix que j'ai fait ? ». DST refait le test principal sans les valeurs atypiques (au-delà de 1,5 écart interquartile des quartiles).</p><ul><li>La conclusion et la force de l'effet restent proches : le résultat est <b>robuste</b>.</li><li>Elle change : le résultat <b>dépend de quelques lignes</b>. Regarde le graphique, vérifie ces valeurs, et dis-le dans ton compte rendu.</li></ul><p>Retirer des valeurs n'est pas une correction : c'est un test de solidité. Ne retire une valeur de ton jeu que si tu as une raison de croire qu'elle est fausse.</p>"
+  },
+  "mtld": {
+    "titre": "MTLD",
+    "html": "<p>Le TTR (type-token ratio) divise le nombre de mots différents par le nombre de mots. Problème : il baisse mécaniquement quand le texte s'allonge, car les mots se répètent.</p><div class=\"formule\">TTR = types ÷ occurrences      Guiraud = types ÷ √occurrences</div><p>Le MATTR calcule le TTR sur des fenêtres de N mots qui glissent, puis en fait la moyenne : il ne dépend presque plus de la longueur. C'est le plus fiable pour comparer des textes de longueurs différentes.</p><p>Le MTLD lit le texte mot après mot et compte combien de mots il faut, en moyenne, avant que le TTR retombe à 0,72 ; puis il recommence. Plus la suite est longue, plus le texte est varié. Il est lu dans les deux sens et moyenné. Comme le MATTR, il se compare bien entre textes de longueurs différentes, mais il ne dépend pas d'une fenêtre fixe : il convient aussi aux textes courts.</p>"
   }
 }

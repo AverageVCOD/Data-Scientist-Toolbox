@@ -52,7 +52,7 @@
     $('raison').textContent = n < 2 ? 'Coche au moins 2 variables.' : `${n} variable(s) choisie(s).`;
   }
   function dessinerChoix() {
-    $('vars').innerHTML = cand.quanti.map(v => `<label class="item ${v.ok ? '' : 'off'}" style="cursor:${v.ok ? 'pointer' : 'not-allowed'}"><input type="checkbox" data-v="${esc(v.nom)}" ${v.ok ? 'checked' : 'disabled'}><span style="flex:1"><b>${esc(v.nom)}</b>${v.ok ? '' : `<small>${esc(v.raison || 'non utilisable')}</small>`}</span></label>`).join('');
+    $('vars').innerHTML = cand.quanti.map(v => `<label class="item ${v.ok ? '' : 'off'}" style="cursor:${v.ok ? 'pointer' : 'not-allowed'}"><input type="checkbox" data-v="${esc(v.nom)}" ${v.ok ? '' : 'disabled'}><span style="flex:1"><b>${esc(v.nom)}</b>${v.ok ? '' : `<small>${esc(v.raison || 'non utilisable')}</small>`}</span></label>`).join('');
     $('colorer').innerHTML = '<option value="">Aucune</option>' + cand.quali.filter(v => v.ok && v.uniques <= 12).map(v => `<option>${esc(v.nom)}</option>`).join('');
     majBouton();
   }

@@ -1,0 +1,16 @@
+ARTICLES D'ARCHÉOLOGUES (jeu d'exemple, FICTIF)
+
+630 courts articles (couvrant plus de 600 spécimens, soit environ un quart du jeu) sur des spécimens du jeu « Dinosaures », pour essayer la page « Analyse de texte »
+et les jointures de DST. Les espèces et les sites sont réels, mais les découvertes, les personnes et
+les chiffres sont inventés : aucun article n'est réel. Les textes ont été rédigés par Claude (Haiku).
+
+Colonnes : id_article, id_fossile (le spécimen, comme dans Dinosaures), espece, titre, auteur, revue,
+type_revue (grand public ou scientifique), annee, nb_citations, texte (à analyser).
+
+Pour s'entraîner : joindre avec Dinosaures sur id_fossile (même nom dans les deux fichiers : jointure
+« using ») ; espece est aussi présente des deux côtés (voir les suffixes) ; auteur correspond à
+decouvreur pour environ 6 articles sur 10 (jointure plusieurs-à-plusieurs). Dix articles parlent
+d'un spécimen qui n'existe pas dans Dinosaures (FOS-90xx), certaines espèces n'ont aucun article,
+et quelques spécimens en ont deux : de quoi voir la différence entre jointure gauche, intérieure et
+anti-jointure. Quelques imperfections sont volontaires (citations vides, revue en minuscules, espace
+en trop au début d'un titre) pour s'exercer au nettoyage.

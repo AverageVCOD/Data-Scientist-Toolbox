@@ -60,6 +60,151 @@ def _etape(question, oui, non, reponse, valeur=None):
             "valeur": valeur}
 
 
+def _ic_effet(fonction, entrees, par_groupe=True):
+    """Intervalle de confiance à 95 % d'une taille d'effet par bootstrap (tirages avec remise,
+    graine fixe : le résultat se reproduit). `entrees` : liste de groupes, ou de couples."""
+    tirage = np.random.RandomState(prefs.graine())
+    valeurs = []
+    for _ in range(lim('bootstrap_n')):
+        if par_groupe:
+            essai = [g[tirage.randint(0, len(g), len(g))] for g in entrees]
+        else:
+            essai = entrees[tirage.randint(0, len(entrees), len(entrees))]
+        try:
+            v = fonction(essai)
+        except (ValueError, ZeroDivisionError, FloatingPointError):
+            continue
+        if v is not None and np.isfinite(v):
+            valeurs.append(v)
+    if len(valeurs) < 0.8 * lim('bootstrap_n'):
+        return None
+    return [_f(np.percentile(valeurs, 2.5)), _f(np.percentile(valeurs, 97.5))]
+
+
+def _cohen(gs):
+    g1, g2 = gs
+    sp = np.sqrt(((len(g1) - 1) * g1.var(ddof=1) + (len(g2) - 1) * g2.var(ddof=1))
+                 / (len(g1) + len(g2) - 2))
+    return (g1.mean() - g2.mean()) / sp
+
+
+def _r_rangs(gs):
+    from scipy import stats
+    g1, g2 = gs
+    return abs(2 * stats.mannwhitneyu(g1, g2).statistic / (len(g1) * len(g2)) - 1)
+
+
+def _eta2(gs):
+    tout = np.concatenate(gs)
+    ssb = sum(len(g) * (g.mean() - tout.mean()) ** 2 for g in gs)
+    return ssb / ((tout - tout.mean()) ** 2).sum()
+
+
+def _epsilon2(gs):
+    from scipy import stats
+    return stats.kruskal(*gs).statistic / (sum(len(g) for g in gs) - 1)
+
+
+def _cramer(lignes):
+    """V de Cramér d'un échantillon de couples (modalité de a, modalité de b)."""
+    from scipy import stats
+    croise = np.zeros((lignes[:, 0].max() + 1, lignes[:, 1].max() + 1))
+    np.add.at(croise, (lignes[:, 0], lignes[:, 1]), 1)
+    croise = croise[croise.sum(axis=1) > 0][:, croise.sum(axis=0) > 0]
+    if min(croise.shape) < 2:
+        return None
+    khi = stats.chi2_contingency(croise, correction=False)[0]
+    return np.sqrt(khi / (croise.sum() * (min(croise.shape) - 1)))
+
+
+def _sans_atypiques(sous, a, b, quanti):
+    """Les lignes sans valeur atypique (au-delà de 1,5 écart interquartile des quartiles, dans
+    chaque groupe pour une comparaison de groupes) : sert à l'analyse de sensibilité."""
+    garde = np.ones(len(sous), dtype=bool)
+    if len(quanti) == 2:
+        colonnes, groupes = quanti, [None]
+    else:
+        colonnes, groupes = quanti, sous[b].astype(str).unique().tolist()
+    for col in colonnes:
+        for gp in groupes:
+            masque = np.ones(len(sous), dtype=bool) if gp is None else \
+                (sous[b].astype(str) == gp).to_numpy()
+            x = sous.loc[masque, col].astype(float)
+            q1, q3 = np.percentile(x, [25, 75])
+            marge = 1.5 * (q3 - q1)
+            hors = (x < q1 - marge) | (x > q3 + marge)
+            garde[np.flatnonzero(masque)[hors.to_numpy()]] = False
+    return sous[garde]
+
+
+def _sensibilite(res, sous, a, b, ordres, discrete, quanti):
+    """Refait le test principal sans les valeurs atypiques : la conclusion tient-elle ?"""
+    sans = _sans_atypiques(sous, a, b, quanti)
+    retirees = len(sous) - len(sans)
+    if retirees == 0:
+        return {"retirees": 0, "note": "Aucune valeur atypique à retirer : rien à comparer."}
+    try:
+        autre = _qq(a, b, sans, discrete, sensibilite=False) if res["cas"] == "qq" \
+            else _ql(a, b, sans, ordres, discrete, True, sensibilite=False)
+    except ErreurImport as e:
+        return {"retirees": retirees, "note": f"Le test n'a pas pu être refait sans elles : {e}"}
+    alpha = lim('seuil_alpha')
+    avant, apres = res["principal"]["p"] < alpha, autre["principal"]["p"] < alpha
+    if res["cas"] == "qq":
+        effet = (abs(res["principal"]["stat"]), abs(autre["principal"]["stat"]))
+        net = abs(effet[0] - effet[1]) >= 0.1
+    else:
+        effet = (res["taille"]["valeur"], autre["taille"]["valeur"]) if res.get("taille") and \
+            autre.get("taille") and res["taille"]["valeur"] and autre["taille"]["valeur"] \
+            else (None, None)
+        net = effet[0] is not None and abs(effet[1] - effet[0]) / abs(effet[0]) >= 0.3
+    return {"retirees": retirees, "n": int(len(sans)), "principal": autre["principal"],
+            "taille": autre.get("taille"), "change": bool(avant != apres),
+            "effet": list(effet), "effet_change": bool(net), "signif": [bool(avant), bool(apres)],
+            "meme_test": autre["principal"]["nom"] == res["principal"]["nom"]}
+
+
+def _intervalle(ic):
+    """L'intervalle de confiance, en passage « avancé » (masqué en mode simple)."""
+    return f"{AVANCE[0]}, IC à 95 % [{nb(ic[0], 3)} ; {nb(ic[1], 3)}]{AVANCE[1]}" if ic else ""
+
+
+def _redaction(res, a, b, n):
+    """Une phrase de conclusion prête à recopier, écrite uniquement avec les nombres calculés
+    (rien n'est simulé) : à relire et à adapter, DST ne connaît pas ta question de recherche."""
+    p = res["principal"]
+    sig = p["p"] < lim('seuil_alpha')
+    stat = f"{p['stat_nom']} = {nb(p['stat'], 3)}"
+    fin = f"{p['nom']} : {stat}, p {pval(p['p'])}, n = {n}"
+    if res["cas"] == "qq":
+        if not sig:
+            return f"Aucune liaison n'a été détectée entre « {a} » et « {b} » ({fin})."
+        sens = "positive" if p["stat"] > 0 else "négative"
+        mot = "très faible" if abs(p["stat"]) < .2 else "faible" if abs(p["stat"]) < .4 else \
+            "modérée" if abs(p["stat"]) < .6 else "forte" if abs(p["stat"]) < .8 else "très forte"
+        return (f"« {a} » et « {b} » sont liées par une corrélation {mot} et {sens} "
+                f"({fin}{_intervalle(res.get('ic'))}).")
+    if res["cas"] == "ll":
+        v = next(x for x in res["autres"] if x["nom"].startswith("V de Cramér"))
+        force = f"V de Cramér = {nb(v['stat'], 3)}{_intervalle(v.get('ic'))}"
+        if not sig:
+            return f"Aucun lien n'a été détecté entre « {a} » et « {b} » ({fin})."
+        return f"« {a} » et « {b} » sont liées ({fin} ; {force})."
+    groupes = res["groupes"]
+    rangs = p["nom"].startswith(("Test de Mann", "Test de Kruskal"))
+    mesure, cle = ("médiane", "mediane") if rangs else ("moyenne", "moyenne")
+    ordre = sorted(groupes, key=lambda g: g[cle])
+    bas, haut = ordre[0], ordre[-1]
+    if not sig:
+        return f"« {a} » ne diffère pas de façon détectable selon « {b} » ({fin})."
+    taille = res.get("taille")
+    effet = (f" ; {taille['nom']} = {nb(taille['valeur'], 3)}{_intervalle(taille.get('ic'))}"
+             if taille and taille.get("valeur") is not None else "")
+    return (f"« {a} » diffère selon « {b} » : {mesure} de {nb(haut[cle], 3)} pour "
+            f"« {haut['groupe']} » (n = {haut['n']}) contre {nb(bas[cle], 3)} pour "
+            f"« {bas['groupe']} » (n = {bas['n']}) ({fin}{effet}).")
+
+
 def analyse(a, b, forcer=False):
     """`forcer` : afficher même quand il y a plus de groupes que le maximum des Paramètres."""
     df, types, _, ordres = univarie.jeu_actif()
@@ -92,11 +237,12 @@ def analyse(a, b, forcer=False):
         res = _ql(a, b, sous, ordres, a in discretes, forcer)
         if "trop_de_groupes" in res:
             return {**res, "a": a, "b": b, "permute": False}
-    return {**res, "a": a, "b": b, "n": int(len(sous)), "ignorees": ignorees, "permute": False}
+    return {**res, "a": a, "b": b, "n": int(len(sous)), "ignorees": ignorees, "permute": False,
+            "redaction": _redaction(res, a, b, int(len(sous)))}
 
 
 # --------------------------------------------------------------- quanti × quanti
-def _qq(a, b, sous, discrete=False):
+def _qq(a, b, sous, discrete=False, sensibilite=True):
     from scipy import stats
     x, y = sous[a].astype(float).to_numpy(), sous[b].astype(float).to_numpy()
     n_lignes = len(x)
@@ -152,18 +298,21 @@ def _qq(a, b, sous, discrete=False):
                f"ou y a-t-il au moins {lim('gros_groupe')} lignes ?",
                "Corrélation de Pearson (lien en ligne droite)",
                "Corrélation de Spearman (lien de rang)", lineaire)]}
-    return {"cas": "qq", "arbre": arbre, "choix": choix, "principal": principal,
-            "phrase": phrase,
-            "autres": [{"nom": "Corrélation de Pearson", "stat": _f(r), "p": _f(pear.pvalue)},
-                       {"nom": "Corrélation de Spearman", "stat": _f(spear.statistic),
-                        "p": _f(spear.pvalue)}],
-            "ic": ic, "ic_nom": "r" if lineaire else "ρ",
-            "droite": {"pente": _f(pente), "origine": _f(origine)},
-            "r2": _f(r * r), "r2_nom": "R² de la droite (r²)",
-            "echantillon": bool(n > lim('points_max')),
-            "points": [[_f(x[i]), _f(y[i])] for i in ech],
-            "attention": "Une corrélation n'est pas une cause. Regarde le nuage : quelques "
-                         "valeurs atypiques peuvent créer ou cacher une liaison."}
+    res = {"cas": "qq", "arbre": arbre, "choix": choix, "principal": principal,
+           "phrase": phrase,
+           "autres": [{"nom": "Corrélation de Pearson", "stat": _f(r), "p": _f(pear.pvalue)},
+                      {"nom": "Corrélation de Spearman", "stat": _f(spear.statistic),
+                       "p": _f(spear.pvalue)}],
+           "ic": ic, "ic_nom": "r" if lineaire else "ρ",
+           "droite": {"pente": _f(pente), "origine": _f(origine)},
+           "r2": _f(r * r), "r2_nom": "R² de la droite (r²)",
+           "echantillon": bool(n > lim('points_max')),
+           "points": [[_f(x[i]), _f(y[i])] for i in ech],
+           "attention": "Une corrélation n'est pas une cause. Regarde le nuage : quelques "
+                        "valeurs atypiques peuvent créer ou cacher une liaison."}
+    if sensibilite:
+        res["sensibilite"] = _sensibilite(res, sous, a, b, {}, discrete, [a, b])
+    return res
 
 
 # --------------------------------------------------------------- quali × quali
@@ -238,10 +387,11 @@ def _ll(a, b, sous, ordres):
                "Test exact de Fisher", "Khi-deux d'indépendance",
                obs.shape == (2, 2) and bool((attendu < 5).any()),
                f"{100 * faibles:.0f} % des cases ont un effectif attendu < 5")]}
+    codes = np.column_stack([pd.factorize(ta)[0], pd.factorize(tb)[0]])
     return {"cas": "ll", "arbre": arbre, "choix": choix, "principal": principal,
             "phrase": phrase,
             "autres": tests + [{"nom": "V de Cramér (force de la liaison)", "stat": _f(v),
-                                "p": None}],
+                                "p": None, "ic": _ic_effet(_cramer, codes, par_groupe=False)}],
             "lignes": [str(m) for m in croise.index], "colonnes": [str(m) for m in croise.columns],
             "effectifs": obs.tolist(), "attendus": [[_f(c) for c in r] for r in attendu],
             "residus": [[_f(c) for c in r] for r in residus],
@@ -303,7 +453,7 @@ def _moustaches(g):
             "hors": [_f(v) for v in hors[:40]]}
 
 
-def _ql(a, b, sous, ordres, discrete=False, forcer=False):
+def _ql(a, b, sous, ordres, discrete=False, forcer=False, sensibilite=True):
     """a quantitative (discrète ou non), b qualitative."""
     from scipy import stats
     tb, ob = _etiquettes(sous, b, ordres)
@@ -413,6 +563,10 @@ def _ql(a, b, sous, ordres, discrete=False, forcer=False):
                                  "p": _f(tk.pvalue[i, j])})
         elif principal["p"] < lim('seuil_alpha'):
             post = _games_howell(noms, gs) if param else _paires_rangs(noms, gs)
+    if taille and taille["valeur"] is not None:
+        mesure = _cohen if k == 2 and param else _r_rangs if k == 2 else \
+            _eta2 if param else _epsilon2
+        taille["ic"] = _ic_effet(mesure, gs)
     sig = principal["p"] < lim('seuil_alpha')
     phrase = f"{principal['nom']} : {principal['stat_nom']} = {nb(principal['stat'])}, "
     ddl = principal.get("ddl")
@@ -423,7 +577,7 @@ def _ql(a, b, sous, ordres, discrete=False, forcer=False):
     phrase += (f"Les {q} diffèrent entre les groupes : l'écart observé est mal expliqué par le "
                "hasard." if sig else f"Rien n'indique que les {q} diffèrent entre les groupes.")
     if taille and taille["valeur"] is not None:
-        phrase += f" {taille['nom']} = {nb(taille['valeur'], 3)}."
+        phrase += f" {taille['nom']} = {nb(taille['valeur'], 3)}{_intervalle(taille.get('ic'))}."
     choix = f"{raisons[0]} ; {raisons[1]}. DST utilise donc : {principal['nom']}."
     if retires:
         choix += f" Groupes ignorés (moins de 2 lignes) : {', '.join(retires)}."
@@ -438,10 +592,13 @@ def _ql(a, b, sous, ordres, discrete=False, forcer=False):
                              f"p-value de Levene : {pval(lev.pvalue)}"))
     arbre = {"depart": f"Une quantitative et une qualitative à {k} groupes",
              "fin": principal["nom"], "etapes": etapes}
-    return {"cas": "ql", "arbre": arbre, "choix": choix, "principal": principal,
-            "phrase": phrase,
-            "autres": autres, "groupes": resume, "post_hoc": post, "taille": taille,
-            "post_hoc_nom": ("Tukey" if egales and param else "Games-Howell" if param
-                             else "Mann-Whitney deux à deux, corrigé par Holm") if post else None,
-            "attention": "Un test dit si un écart est peu probable par hasard, pas s'il est "
-                         "important : regarde la taille d'effet et le graphique."}
+    res = {"cas": "ql", "arbre": arbre, "choix": choix, "principal": principal,
+           "phrase": phrase,
+           "autres": autres, "groupes": resume, "post_hoc": post, "taille": taille,
+           "post_hoc_nom": ("Tukey" if egales and param else "Games-Howell" if param
+                            else "Mann-Whitney deux à deux, corrigé par Holm") if post else None,
+           "attention": "Un test dit si un écart est peu probable par hasard, pas s'il est "
+                        "important : regarde la taille d'effet et le graphique."}
+    if sensibilite:
+        res["sensibilite"] = _sensibilite(res, sous, a, b, ordres, discrete, [a])
+    return res

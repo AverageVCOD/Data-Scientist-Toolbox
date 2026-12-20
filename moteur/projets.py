@@ -190,7 +190,7 @@ def exporter(ident, destination):
         z.writestr(FICHIER_PROJET, json.dumps({"format": 1, "nom": nom}, ensure_ascii=False))
         for base in contenu:
             for f in ([base] if base.is_file() else base.rglob("*")):
-                if f.is_file() and f.suffix != ".pkl":   # caches recalculables, jamais exportés
+                if f.is_file() and not f.name.endswith(".cache.json"):   # caches : jamais exportés
                     z.write(f, f.relative_to(racine))
     return nom
 
@@ -209,7 +209,7 @@ def importer(chemin_zip):
             raise ErreurProjet("Ce .zip n'a pas été créé par DST (il manque « "
                                f"{FICHIER_PROJET} »).")
         membres = [m for m in z.infolist() if m.filename != FICHIER_PROJET and not m.is_dir()
-                   and not m.filename.lower().endswith(".pkl")]   # caches : jamais lus
+                   and not m.filename.lower().endswith(".cache.json")]   # caches : jamais lus
         if sum(m.file_size for m in membres) > 2 * prefs.taille_max_octets():
             raise ErreurProjet("Ce projet est trop volumineux pour la taille maximale réglée "
                                "dans les Paramètres.")

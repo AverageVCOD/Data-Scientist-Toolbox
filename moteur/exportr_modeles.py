@@ -385,7 +385,7 @@ PREVISION_R = {"naif": "as.numeric(naive({y}, h = h)$mean)",
                "saisonnier": "as.numeric(snaive({y}, h = h)$mean)",
                "moyenne": "rep(mean(tail({y}, w)), h)", "ses": "as.numeric(ses({y}, h = h)$mean)",
                "holt": "as.numeric(holt({y}, h = h)$mean)",
-               "hw": "as.numeric(hw({y}, h = h, seasonal = {saison})$mean)"}
+               "hw": "as.numeric(forecast(HoltWinters({y}, seasonal = {saison}), h = h)$mean)"}
 
 
 def serie_temporelle(params, elements=None):
@@ -434,13 +434,13 @@ def serie_temporelle(params, elements=None):
                  "print(round(sort(erreurs), 3))   # RMSE : le plus petit est le meilleur"]
     if "prevision" in choix:
         best = res["meilleur"]
-        fn = {"naif": "naive", "saisonnier": "snaive", "ses": "ses", "holt": "holt",
-              "hw": "hw"}.get(best)
-        if fn:
-            seas = f", seasonal = {rs(saison)}" if best == "hw" else ""
+        appel = {"naif": "naive(y, h = h)", "saisonnier": "snaive(y, h = h)",
+                 "ses": "ses(y, h = h)", "holt": "holt(y, h = h)",
+                 "hw": f"forecast(HoltWinters(y, seasonal = {rs(saison)}), h = h)"}.get(best)
+        if appel:
             bande = _retouche("serie", f"Prévision de {res['valeur']}")
             pi = ", PI = FALSE" if info_masquee(bande, "Zone d'incertitude de la prévision") else ""
-            code += ["", f"h <- {h}   # périodes à prévoir", f"fc <- {fn}(y, h = h{seas})",
+            code += ["", f"h <- {h}   # périodes à prévoir", f"fc <- {appel}",
                      "plot(fc, main = paste(\"Prévision de\", valeur), xlab = \"Période\", "
                      f"ylab = valeur{pi})", "print(fc)"]
         else:

@@ -167,15 +167,21 @@
       : `La différence est trop petite ou trop incertaine pour être distinguée du hasard (p ajustée = ${fr(c.p_ajuste, 3)}, ε² = ${fr(c.effet, 3)}).`;
     return `<p>C'est dans le groupe ${dit(haut[0], haut[1])} que cette mesure est la plus haute ; dans le groupe ${dit(bas[0], bas[1])} qu'elle est la plus basse. ${verdict}</p>`;
   };
-  /* TTR et Guiraud dépendent de la longueur : prévenir quand les groupes n'ont pas la même */
+  /* TTR et Guiraud dépendent de la longueur ; le MATTR ne vaut mieux que si les textes dépassent sa fenêtre */
   const alerteLongueur = (c, tri) => {
-    if (!['ttr', 'guiraud'].includes(c.id)) return '';
+    if (!['ttr', 'guiraud', 'mattr'].includes(c.id)) return '';
     const mots = tri.find(x => x.id === 'mots');
     if (!mots) return '';
     const l = Object.entries(mots.groupes).map(([gp, v]) => [gp, v.moyenne]);
+    const dit = l.map(([gp, v]) => `« ${esc(gp)} » : ${fr(v, 0)} mots en moyenne`).join(' ; ');
     const max = Math.max(...l.map(x => x[1])), min = Math.min(...l.map(x => x[1]));
+    const fen = res.fenetre_mattr;
+    if (c.id === 'mattr') {
+      if (!(min < fen)) return '';
+      return `<div class="tip small"><b>Attention : des textes sont plus courts que la fenêtre du MATTR</b> (${fr(fen, 0)} mots ; ${dit}). Un texte plus court que la fenêtre reçoit simplement son TTR : la mesure ne corrige alors rien. Réduis la fenêtre dans <a href="parametres.html">Paramètres</a> (onglet Analyses), ou regarde la richesse MTLD, qui ne dépend pas de cette fenêtre.</div>`;
+    }
     if (!(min > 0) || max / min < 1.5) return '';
-    return `<div class="tip small"><b>Attention : les groupes n'ont pas la même longueur</b> (${l.map(([gp, v]) => `« ${esc(gp)} » : ${fr(v, 0)} mots en moyenne`).join(' ; ')}). Cette mesure change simplement parce qu'un texte s'allonge : un texte court a presque toujours un TTR plus haut. Pour comparer des textes de longueurs différentes, regarde plutôt la richesse glissante (MATTR).</div>`;
+    return `<div class="tip small"><b>Attention : les groupes n'ont pas la même longueur</b> (${dit}). Cette mesure change simplement parce qu'un texte s'allonge : un texte court a presque toujours un TTR plus haut. Pour comparer des textes de longueurs différentes, regarde plutôt la richesse MTLD${min >= fen ? ' ou glissante (MATTR)' : ' (le MATTR a une fenêtre plus longue que certains textes)'}.</div>`;
   };
   function vueComparer() {
     const g = res.groupe;
@@ -351,7 +357,7 @@
   /* ------------------------------------------------------------ démarrage */
   /* une langue manque : on installe le modèle (et spaCy si besoin) dès qu'on la choisit */
   let installation = false;
-  const tailleLangue = l => (l.manque === 'spacy' ? 'environ 45 Mo' : l.complete ? 'environ 15 Mo' : 'environ 15 à 30 Mo');
+  const tailleLangue = l => (l.manque === 'spacy' ? 'environ 60 Mo' : 'environ 15 Mo');
   async function installerLangue(l) {
     if (installation) return false;
     installation = true; $('lancer').disabled = true;

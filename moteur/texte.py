@@ -9,7 +9,6 @@ Deux temps :
 import hashlib
 import importlib.util
 import json
-import pickle
 import subprocess
 import sys
 import time
@@ -102,7 +101,7 @@ def _cle(col, langue, entites):
 
 
 def _cache(col, langue, entites):
-    return DOSSIER / f"fiches_{_cle(col, langue, entites)}.pkl"
+    return DOSSIER / f"fiches_{_cle(col, langue, entites)}.cache.json"
 
 
 def _verifier_outils(langue):
@@ -179,8 +178,7 @@ def _charger(col, langue, entites):
     if _memo["cle"] != cache.name:
         if not cache.exists():
             raise ErreurImport("Ces textes n'ont pas encore été lus : lance l'analyse.")
-        with open(cache, "rb") as f:
-            _memo.update(cle=cache.name, val=pickle.load(f))
+        _memo.update(cle=cache.name, val=lecture.lire_cache(cache))
     return _memo["val"]["fiches"], _memo["val"]["vocab"]
 
 
@@ -276,7 +274,7 @@ def analyse(corps):
     """Le tableau des mesures d'une colonne : résumé, comparaison de groupes, textes."""
     ids, valeurs, meta, textes = _tableau(corps)
     res = {"colonne": corps["colonne"], "n": sum(t is not None for t in textes),
-           "vides": sum(t is None for t in textes),
+           "vides": sum(t is None for t in textes), "fenetre_mattr": lim('texte_fenetre_mattr'),
            "tronques": sum(t is not None and len(t) > lim('texte_max_caracteres') for t in textes),
            "meta": [meta[i] for i in ids],
            "resume": {i: mesures.resume(valeurs[i]) for i in ids}}

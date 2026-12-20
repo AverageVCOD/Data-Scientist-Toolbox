@@ -1,9 +1,24 @@
 # DATA SCIENCE TOOLBOX (DST)
 ## Document de référence — vision, périmètre, principes et feuille de route
 
-**Version :** 1.3 (mise à jour du 13/12/2026, voir l'historique en fin de document)  
-**Date :** 13 décembre 2026  
-**Statut :** document de référence de conception. Les éléments marqués « à décider » ne sont pas des spécifications définitives.
+**Version :** 2.0 (V1, accès anticipé), mise à jour du 20/12/2026. L'historique est en fin de document.  
+**Date :** 20 décembre 2026  
+**Statut :** document de référence. Il dit ce que DST est **aujourd'hui** et ce qu'il vise : une page à lire en premier (ci-dessous). Le détail daté de chaque choix, les hypothèses et le changelog complet sont dans `DECISIONS.md`.
+
+## Ce qu'est DST aujourd'hui (V1, accès anticipé)
+
+DST est un outil de data science **local** (aucune donnée ne quitte l'ordinateur), **individuel**, **pour Windows**, en français, qui va du fichier de données à l'analyse commentée et au code R. Il s'ouvre dans le navigateur (`127.0.0.1`), le calcul est en Python.
+
+- **Données** : import CSV, TXT, TSV, Excel, SPSS (.sav), Stata (.dta) et Parquet ; vérification et nettoyage (valeurs manquantes, doublons, atypiques, remplacer, fusionner, jointures) ; découpage entraînement / validation / test.
+- **Analyse descriptive** : univariée et bivariée (le test est choisi d'après les données, avec l'arbre de décision, la taille d'effet, son intervalle de confiance, l'analyse de sensibilité et une phrase de conclusion calculée) ; ACP, AFCM, t-SNE, corrélations.
+- **Analyses spécialisées** : séries temporelles, carte (points), analyse de texte (21 langues).
+- **Modèles** : régression (linéaire, Ridge, Lasso, MLP), classification supervisée (régression logistique, MLP, CART, forêt aléatoire, boosting, Naive Bayes, KNN, SVM), clustering (K-means, CAH), architectures (empilement de modèles), avec Optuna facultatif.
+- **Exploitation** : code R reproductible de tout ce qui est montré, projets enregistrés, historique.
+- **Pas encore là** : code Python (V2 ou V3), module de visualisation (V2), édition manuelle des lignes (V2), génération de données (V3), « Premiers pas » et journal de méthodes (V2.5). Les cours et le lexique sont **temporaires** (rédigés par Claude, signalés « TEMPORAIRE - GÉNÉRÉ PAR CLAUDE ») : ils seront réécrits.
+
+## Ce que DST veut devenir
+
+Un seul outil, du BUT 1 au doctorat, qui rend la data science abordable (de simples boutons à la place de lignes de code), **sans rien cacher ni rien inventer** : chaque résultat vient avec son explication, sa limite et son code. Il reste un **complément au code**, pas un substitut. À terme : des cours rédigés par des humains, un « Premiers pas » guidé, un journal des méthodes (pour le compte rendu d'un travail), l'export Python et la visualisation. L'ordre et les dates ne sont pas figés : voir `ROADMAP.md`.
 
 ## 0. Comment utiliser ce document
 
@@ -15,7 +30,7 @@ Quatre statuts sont utilisés :
 - **Piste** : proposition cohérente, mais non validée définitivement.
 - **À décider / vérifier** : point ouvert qui ne doit pas être arbitrairement tranché.
 
-En cas de contradiction, les décisions explicites et récentes prises pour DST priment. Les anciens documents VERIA servent de référence historique ou technique uniquement pour les éléments conservés. Les fonctionnalités propres à la détection humain/IA ne doivent pas être réintroduites par héritage.
+En cas de contradiction, **la décision datée la plus récente prime** (`DECISIONS.md`), et ce document est corrigé dans la foulée. Les anciens documents VERIA servent de référence historique ou technique uniquement pour les éléments conservés ou à réexaminer (§14 et §15).
 
 ---
 
@@ -72,15 +87,15 @@ Cette philosophie guide les choix d'interface, de fonctionnalités, d'architectu
 
 **Règle d'or : user friendly**, pour que du néophyte à l'expert chevronné, tout le monde se plaise dans son travail.
 
-**Les huit règles de conception qui en découlent, de la plus structurante à la plus technique :**
-1. **L'ergonomie d'abord.** Ce qui semble impossible doit devenir faisable, sans écran surchargé (2.5).
-2. **Ne jamais mentir.** Aucun chiffre simulé, aucune promesse non tenue, chaque limite dite (2.9).
-3. **Expliquer avant d'afficher.** Un résultat vient avec son sens, son choix et ses limites (2.3).
-4. **Simple n'est pas délégué.** Le mode simple cache le superflu, jamais ce qui sert à décider (2.4, 2.6). Ce qui est utile mais secondaire (conditions de validité, précautions de lecture, réglages techniques) est **replié derrière « En savoir plus »** en mode simple et ouvert en mode avancé (19/12, relecture ae4911c : la règle de lisibilité l'emporte quand elle s'oppose au « cacher seulement l'inutilisable »).
-5. **Rien d'invisible.** Le fichier d'origine reste intact ; chaque correction est listée et réversible (2.7).
-6. **Toujours reproductible.** Mêmes données, mêmes réglages, même graine : même résultat (2.7).
-7. **Un complément au code.** Chaque traitement doit pouvoir devenir du R ou du Python lisible (2.2).
-8. **Chez soi, pour soi.** Tout reste sur l'ordinateur de l'utilisateur (2.10).
+**Les huit règles de conception qui en découlent (mêmes titres que la page « Comprendre DST »), de la plus structurante à la plus technique :**
+1. **L'ergonomie avant tout.** Ce qui semble impossible doit devenir faisable, sans écran surchargé (2.5).
+2. **Comprendre, pas seulement afficher.** Un résultat vient avec son sens, son choix et ses limites (2.3).
+3. **Simple ou avancé, tu choisis.** Le mode simple cache le superflu, jamais ce qui sert à décider (2.4, 2.6). Ce qui est utile mais secondaire (conditions de validité, précautions de lecture, réglages techniques, longs tableaux) est replié derrière « En savoir plus ».
+4. **Automatiser sans cacher.** Le fichier d'origine reste intact ; chaque correction est listée et réversible (2.7).
+5. **Reproductible.** Mêmes données, mêmes réglages, même graine : même résultat (2.7).
+6. **Un complément au code, pas un remplacement.** Chaque traitement doit pouvoir devenir du R ou du Python lisible (2.2).
+7. **Honnête sur ses limites.** Aucun chiffre simulé, aucune promesse non tenue, chaque limite dite (2.9).
+8. **Local, sous Windows, individuel.** Tout reste sur l'ordinateur de l'utilisateur (2.10).
 
 ## 2.1. Une plateforme unifiée
 
@@ -156,11 +171,11 @@ Toute analyse doit pouvoir être comprise, retrouvée et reproduite. Selon les f
 
 Les explications doivent être accessibles aux débutants sans devenir envahissantes pour les experts. Les détails méthodologiques doivent rester accessibles par des panneaux, fiches, définitions ou un mode avancé. La simplification ne doit jamais sacrifier la rigueur.
 
-## 2.9. Honnêteté *(proposition à valider)*
+## 2.9. Honnêteté *(validé le 16/12/2026)*
 
 DST dit ce qu'il fait réellement. Il n'affiche aucun résultat simulé. Il ne promet pas ce qu'il ne fait pas encore : l'élément grisé du menu porte sa version prévue. Il signale les limites de ses propres conclusions : modèle pire que le hasard, test peu fiable, série trop courte. Une erreur s'écrit en français courant et dit quoi faire.
 
-## 2.10. Travail local et individuel *(proposition à valider)*
+## 2.10. Travail local et individuel *(validé le 16/12/2026)*
 
 DST s'installe et fonctionne sur l'ordinateur de l'utilisateur (Windows). Les données ne partent nulle part et ne servent à aucun entraînement. Chacun travaille seul, dans des projets qu'il retrouve exactement là où il les a laissés.
 
@@ -218,7 +233,7 @@ Les principes d'entraînement et d'évaluation existants dans VERIA constituent 
 
 ## 4.1. V1 — socle initial
 
-- Import CSV, TXT et XLSX.
+- Import CSV, TXT, TSV, XLSX, SPSS, Stata et Parquet *(formats ajoutés le 20/12/2026)*.
 - Aperçu des données.
 - Diagnostic initial de qualité.
 - Nombre de valeurs manquantes.
@@ -228,7 +243,7 @@ Les principes d'entraînement et d'évaluation existants dans VERIA constituent 
 - Renommage des colonnes.
 - Heuristique de détection des identifiants.
 - Création de modèles réutilisables.
-- Architectures par blocs héritées de VERIA, après adaptation, **pour la classification uniquement**.
+- Architectures par blocs héritées de VERIA, après adaptation. *(Au 20/12/2026 : classification et régression ; voir DECISIONS.)*
 - Classification, régression et clustering selon le catalogue défini.
 - Entraînement et évaluation adaptés aux tâches.
 - Optimisation automatique des hyperparamètres lorsque pertinent.
@@ -237,9 +252,9 @@ Les principes d'entraînement et d'évaluation existants dans VERIA constituent 
 - Génération de code R (export).
 - Fonctionnement individuel, local et sous Windows.
 
-## 4.2. V1.5 — premières fonctions de nettoyage
+## 4.2. V1.5 — premières fonctions de nettoyage *(réalisé dans la V1)*
 
-Premières opérations de nettoyage avant la V2, après étude des cas limites. La liste des opérations n'est pas encore décidée.
+Le nettoyage existe depuis la V1 (page « Vérification et nettoyage »). Les cas limites restent à étudier au fil des retours.
 
 ## 4.3. V2 — édition manuelle
 
@@ -311,7 +326,7 @@ Méthodes à conserver ou intégrer :
 
 L'orthographe correcte est **Naive Bayes**.
 
-*Précision du 13/12/2026 : les SVM étaient une confusion avec SVR ; ils sont retirés de la classification. SVR (régression) est confirmé au §7.2.*
+*Mise à jour du 20/12/2026 : une première décision (13/12) avait retiré les SVM (confusion avec SVR) ; les SVM sont ensuite revenus en classification (page SVM), et SVR est confirmé au §7.2.*
 
 ## 7.2. Régression
 
@@ -466,7 +481,7 @@ Les opérations réalisées dans DST doivent pouvoir être traduites en code R e
 
 **Calendrier (décision du 13/12/2026) :** export de code R en V1 ; export de code Python en V2 ou V3 (à décider).
 
-**Format (décision du 13/12/2026) :** l'export se fait uniquement en Markdown, sans script `.R` seul. **Précision du 14/12/2026 : R Markdown** (`.Rmd`, texte et code R exécutable). L'organisation reste à préciser.
+**Format (décision du 13/12/2026) :** l'export se fait uniquement en Markdown, sans script `.R` seul. **Précision du 14/12/2026 : R Markdown** (`.Rmd`, texte et code R exécutable). L'organisation reste à préciser. **Mise à jour du 20/12/2026 : le script `.R` est le format par défaut (le plus simple), le `.Rmd` reste proposé ; les deux se règlent dans l'export.**
 
 Le code généré doit refléter, selon les fonctionnalités utilisées :
 - importation ;
@@ -495,9 +510,9 @@ La navigation doit organiser les grandes étapes du travail et aider l'utilisate
 
 **Navigation (décision du 13/12/2026).** Il n'y a pas de pipeline imposé : l'utilisateur peut enchaîner les analyses dans l'ordre qu'il veut (par exemple une classification, puis une architecture, puis une analyse univariée). Le menu de gauche est donc organisé en **trois blocs déroulants** qui représentent le chemin de la vie de la donnée, chacun suivi de la liste de toutes les manipulations, avec la version prévue :
 
-- **Données** : Import, Vérification (valeurs manquantes, valeurs atypiques), Nettoyage (V1.5), Génération (V3).
-- **Analyse** : Univariée (avec tests), Multivariée (ACP, AFCM, t-SNE), Régression, Classification supervisée (méthodes et architectures), Classification non supervisée (clustering, K-means). *(mis à jour le 14/12, voir DECISIONS T32)*
-- **Exploitation** : Code R (V1), Code Python (V2 ou V3), Visualisation (V2).
+- **Données** : Import, Vérification et nettoyage, Découpage, Génération (V3).
+- **Analyse** : Analyse descriptive (Univariée, Bivariée, Multivariée : ACP, AFCM, t-SNE, Corrélations) ; Analyses spécialisées (Série temporelle, Carte, Analyse de texte) ; Modèles (Régression, Classification supervisée, Classification non supervisée : K-means et CAH, Architectures).
+- **Exploitation** : Code R (disponible, export `.R` par défaut), Code Python (V2 ou V3), Visualisation (V2).
 
 Noms des blocs validés le 13/12/2026 : Données, Analyse, Exploitation.
 
@@ -868,6 +883,7 @@ Le principal héritage de VERIA est la logique de création, de réutilisation e
 - **1.0 (13/12/2026)** : version initiale rédigée par le propriétaire.
 - **1.1 (13/12/2026)** : tests statistiques et code R placés en V1 (§3.5, §4.1) ; code Python en V2 ou V3 et visualisation en V2 (§4.3, §11) ; architectures limitées à la classification (§3.7, §4.1, §8.3) ; KNN ajouté et SVR confirmé (§7.1, §7.2) ; ACP et AFCM ajoutées (§7.5) ; navigation en trois blocs (§12.1) ; décisions du 13/12 (§16) et points ouverts (§17).
 - **1.2 (13/12/2026)** : SVM retirés de la classification (§7.1, §16) ; ACP et AFCM placées en V1 (§4.1, §7.5) ; format d'export en Markdown uniquement (§11) ; nettoyage confirmé en V1.5 ; ordre de réalisation (§16).
+- **2.0 (20/12/2026)** : réécriture de l'en-tête (état et vocation) ; règles de conception alignées sur « Comprendre DST » ; SVM, CAH, nettoyage et architectures de régression constatés comme présents ; §2.9 et §2.10 validés ; règle de priorité : la décision datée la plus récente prime.
 - **1.3 (13/12/2026)** : le bloc « Collecte » devient « Données » (§12.1) ; premiers essais de classification avec le seul MLP (§16).
 
 

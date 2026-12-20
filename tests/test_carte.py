@@ -148,13 +148,14 @@ def test_code_r_formes_en_plus_des_couleurs(client, dinosaures):
 
 
 def test_code_r_reprend_relief_et_detail(client, dinosaures, monkeypatch):
-    """Relief et niveau de détail installés dans DST sont relus dans le code R ; sinon, fond de pays."""
+    """Relief et détail installés dans DST sont relus dans le code R ; sinon, fond de pays."""
     import exportr_carte
     import ressources
     params = {"lat": "latitude", "lon": "longitude", "detail": "regions", "relief": True}
     simple = exportr_carte.carte_r({"lat": "latitude", "lon": "longitude"}, ["carte"])["code"]
     assert "annotation_raster" not in simple and "jsonlite" not in simple
-    assert "annotation_raster" not in exportr_carte.carte_r(params, ["carte"])["code"]   # non installés
+    code = exportr_carte.carte_r(params, ["carte"])["code"]   # relief non installé
+    assert "annotation_raster" not in code
     monkeypatch.setattr(ressources, "installee", lambda ident: True)
     code = exportr_carte.carte_r(params, ["carte"])["code"]
     assert "jpeg::readJPEG" in code and "annotation_raster(relief" in code

@@ -9,7 +9,8 @@ def test_correlations_comme_pandas(client, dinosaures):
     assert rep.status_code == 200, rep.text
     res = rep.json()
     nombres = dinosaures[v].apply(
-        lambda c: c if c.dtype.kind in "fi" else pd.to_numeric(c.astype(str).str.replace(",", "."), errors="coerce"))
+        lambda c: c if c.dtype.kind in "fi"
+        else pd.to_numeric(c.astype(str).str.replace(",", "."), errors="coerce"))
     attendu = nombres.corr(method="pearson")
     for i, a in enumerate(res["variables"]):
         for j, b in enumerate(res["variables"]):
@@ -44,3 +45,21 @@ def test_kmeans_reproductible(client, dinosaures):
     assert a.status_code == 200 and b.status_code == 200, a.text
     assert a.json()["silhouette"] == b.json()["silhouette"]
     client.delete(f"/api/clustering/{m['id']}")
+
+
+def test_acp_afcm_colorer_autrement_ne_recalcule_pas(client, dinosaures, monkeypatch):
+    import multivarie
+    monkeypatch.setattr(multivarie, "_MEMO", {})
+    appels = []
+    vrai_acp, vrai_afcm = multivarie._acp, multivarie._afcm
+    monkeypatch.setattr(multivarie, "_acp", lambda *a: appels.append("acp") or vrai_acp(*a))
+    monkeypatch.setattr(multivarie, "_afcm", lambda *a: appels.append("afcm") or vrai_afcm(*a))
+    cand = client.get("/api/multivarie/candidats").json()
+    quanti = [v["nom"] for v in cand["quanti"] if v["ok"]][:4]
+    quali = [v["nom"] for v in cand["quali"] if v["ok"] and v["uniques"] <= 6][:3]
+    for route, variables in (("acp", quanti), ("afcm", quali)):
+        a = client.post(f"/api/multivarie/{route}", json={"variables": variables}).json()
+        b = client.post(f"/api/multivarie/{route}",
+                        json={"variables": variables, "colorer": quali[0]}).json()
+        assert a["individus"]["coord"] == b["individus"]["coord"] and "groupe" in b["individus"]
+    assert appels == ["acp", "afcm"]

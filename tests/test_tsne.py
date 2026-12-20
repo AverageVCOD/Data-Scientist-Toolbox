@@ -6,7 +6,7 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def peu_de_lignes(client):
-    """Le t-SNE est lent : les tests travaillent sur 500 lignes (le réglage par défaut est testé à part)."""
+    """Le t-SNE est lent : les tests travaillent sur 500 lignes (le défaut est testé à part)."""
     client.post("/api/parametres", json={"tsne_max": 500})
     yield
     client.post("/api/parametres", json={"tsne_max": 4000})
@@ -81,3 +81,26 @@ def test_tsne_sans_scikit_learn_message_lisible(client, dinosaures, monkeypatch)
     assert rep.status_code == 422 and "scikit-learn" in rep.json()["detail"]
     with pytest.raises(ErreurImport, match="scikit-learn"):
         exportr_stats.tsne(_variables(client), None, None)
+
+
+def test_tsne_colorer_autrement_ne_recalcule_pas(client, dinosaures, monkeypatch):
+    """Changer seulement la couleur réutilise les coordonnées déjà calculées."""
+    import multivarie
+    appels = []
+    vrai = multivarie._plonger
+    monkeypatch.setattr(multivarie, "_MEMO_TSNE", {})
+
+    def espion(TSNE, Z, perp, cle):
+        if multivarie._MEMO_TSNE.get("cle") != cle:
+            appels.append(cle)
+        return vrai(TSNE, Z, perp, cle)
+    monkeypatch.setattr(multivarie, "_plonger", espion)
+    v = _variables(client)
+    a = client.post("/api/multivarie/tsne", json={"variables": v}).json()
+    b = client.post("/api/multivarie/tsne", json={"variables": v, "colorer": "alimentation"}).json()
+    c = client.post("/api/multivarie/tsne", json={"variables": v, "colorer": "periode"}).json()
+    assert len(appels) == 1
+    assert a["individus"]["coord"] == b["individus"]["coord"] == c["individus"]["coord"]
+    assert "groupe" in b["individus"] and "groupe" in c["individus"]
+    d = client.post("/api/multivarie/tsne", json={"variables": v, "perplexite": 10}).json()
+    assert len(appels) == 2 and d["perplexite"] == 10

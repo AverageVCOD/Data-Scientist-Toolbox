@@ -87,7 +87,13 @@ def paquets(*noms):
     return "dst_paquets(" + ", ".join(rs(n) for n in noms) + ")"
 
 
-UTILITAIRES = '''# Fonctions utilitaires de DST
+UTILITAIRES = '''# Pour exécuter ce code, le plus simple est RStudio (gratuit) :
+#   https://posit.co/download/rstudio-desktop/
+# Sans RStudio, R en invite de commande (Rscript) marche aussi, mais il faut d'abord choisir
+# un miroir de téléchargement des paquets, une fois, en ajoutant en tête :
+#   options(repos = c(CRAN = "https://cloud.r-project.org"))
+# Pour garder la trace des versions de R et des paquets utilisés : sessionInfo()
+# Fonctions utilitaires de DST (code produit par Data Science Toolbox, version V1)
 dst_paquets <- function(...) {   # installe les paquets manquants, puis les charge
   for (p in c(...)) {
     if (!requireNamespace(p, quietly = TRUE)) install.packages(p)
@@ -172,6 +178,10 @@ def _formats_presents(textes):
     return [fmt for fmt, motif in gauche if any(re.match(motif, t) for t in echant)]
 
 
+LECTEURS_R = {"spss": ("haven", "read_sav"), "stata": ("haven", "read_dta"),
+              "parquet": ("arrow", "read_parquet")}
+
+
 def _lecture(proj, noms_orig):
     """Lignes R qui lisent le fichier d'origine et rendent aux colonnes leur nom d'origine."""
     r = proj["reglages"]
@@ -183,6 +193,12 @@ def _lecture(proj, noms_orig):
                 f"{rs(feuille) if isinstance(feuille, str) else feuille},\n"
                 f"  col_names = {'TRUE' if r['entete'] else 'FALSE'}, na = {manquants}))")
         pre = paquets("readxl")
+    elif proj["genre"] in LECTEURS_R:
+        paquet, fonction = LECTEURS_R[proj["genre"]]
+        lire = (f"df <- as.data.frame({paquet}::{fonction}({rs(chemin)}))"
+                if paquet == "arrow" else
+                f"df <- as.data.frame(haven::as_factor(haven::{fonction}({rs(chemin)})))")
+        pre = paquets(paquet)
     else:
         sep = "\\t" if r["sep"] == "\t" else r["sep"]
         enc = ENCODAGES_R.get(str(r["encodage"]).lower(), r["encodage"])

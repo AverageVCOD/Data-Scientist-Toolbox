@@ -117,7 +117,7 @@
     d.x.forEach((xr, i) => { s += `<polyline fill="none" stroke="#586880" stroke-width="1.4" points="${xr.map((x, j) => sx(x).toFixed(1) + ',' + sy(d.y[i][j]).toFixed(1)).join(' ')}"/>`; });
     if (d.coupure != null) s += `<g data-info="Ligne de coupure"><line x1="${G}" y1="${sy(d.coupure)}" x2="${W - D}" y2="${sy(d.coupure)}" stroke="#e9872c" stroke-width="2" stroke-dasharray="6 4"/><text x="${W - D - 4}" y="${sy(d.coupure) - 6}" text-anchor="end" style="fill:#bd681b">coupure : ${res.k} groupes</text></g>`;
     const feuilles = [...new Set(xs.filter((x, i) => d.y.flat()[i] === 0))].sort((a, b) => a - b);
-    feuilles.forEach((x, i) => { s += `<text transform="translate(${sx(x)} ${h - bas + 14}) rotate(-60)" text-anchor="end" style="font-size:9px">${esc(d.feuilles[i] || '')}</text>`; });
+    feuilles.forEach((x, i) => { s += `<text transform="translate(${sx(x)} ${h - bas + 14}) rotate(-60)" text-anchor="end" style="font-size:10px">${esc(d.feuilles[i] || '')}</text>`; });
     return cadre(s, 'Dendrogramme', h);
   }
   function sauts() {

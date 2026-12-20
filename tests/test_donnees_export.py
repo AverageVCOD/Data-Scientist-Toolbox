@@ -35,3 +35,22 @@ def test_forcer_en_nombre_sans_reglage_global(client, dinosaures):
         rep = client.post("/api/verification/operation",
                           json={"op": "nombre", "col": col, "force": True})
         assert rep.status_code == 200, rep.text
+
+
+def test_erreur_de_validation_en_francais(client):
+    r = client.get("/api/projets/export")
+    assert r.status_code == 422 and "identifiant" in r.json()["detail"]
+    r = client.post("/api/projets/ouvrir", json={})
+    assert r.status_code in (404, 405, 422)
+    if r.status_code == 422:
+        assert "detail" in r.json() and isinstance(r.json()["detail"], str)
+
+
+def test_cache_des_fiches_de_texte_en_json(tmp_path):
+    import texte_annotation as ta
+    fiches = [None, {"n": 3, "lg": {3: 2, 12: 1}, "seq": [0, 1, 0]}]
+    vocab = [("chat", "NOUN", False), ("le", "DET", True)]
+    chemin = tmp_path / "fiches_x.cache.json"
+    ta.ecrire_cache(chemin, fiches, vocab)
+    lu = ta.lire_cache(chemin)
+    assert lu["fiches"] == fiches and lu["vocab"] == vocab

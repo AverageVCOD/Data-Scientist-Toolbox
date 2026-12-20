@@ -25,7 +25,7 @@ Tes projets sont dans le dossier **`espace`**, à côté de `lancer.bat`. Ton fi
 - Supprimer DST complètement : supprime son dossier (et, si tu l'as installé, désinstalle R ou git depuis **Accueil › Mon ordinateur**).
 
 ## Mettre à jour DST
-Les nouveautés sont publiées sur GitHub ; **chaque modification y est inscrite et datée dans le fichier [`DECISIONS.md`](DECISIONS.md)**.
+Les nouveautés sont publiées sur GitHub ; **« Ce qui a changé dans cette version » les résume dans DST**, au même endroit que le bouton de mise à jour.
 
 - **En un clic** : **Accueil › Mon ordinateur › Mettre à jour DST**. Cela demande **git** (DST peut l'installer et le désinstaller pour toi).
 - **À la main** : retélécharge le ZIP, dézippe-le, puis **recopie ton ancien dossier `espace`** dans le nouveau dossier pour garder tes projets.
@@ -37,7 +37,7 @@ Les nouveautés sont publiées sur GitHub ; **chaque modification y est inscrite
 | `moteur/` | Le programme (Python) |
 | `web/` | L'interface (ce que tu vois dans le navigateur) |
 | `tests/` | Les tests automatiques (pour ceux qui modifient DST) |
-| `exemples/` | Deux jeux de données fictifs pour essayer |
+| `exemples/` | Deux jeux de données fictifs pour essayer (dinosaures et articles d'archéologues) |
 | `DECISIONS.md` | Le journal daté des décisions et des modifications |
 | `ROADMAP.md` | Ce qui est fait et ce qui est prévu |
 | `CONTEXTE_PROJET.md` | La vision et les principes du projet |
@@ -53,6 +53,16 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 ## Changelog depuis le dernier commit
 *(Cette section est remplacée à chaque livraison : elle ne décrit que ce qui a changé depuis le dernier commit.)*
 
-- **t-SNE sans scikit-learn** : au lieu d'une erreur interne, la page et le code R affichent un message clair (« installe l'outil dans Mon ordinateur »). Test ajouté.
-- **`tests/verifier_code_r.py`** : une analyse impossible à générer est listée « NON GÉNÉRÉ » avec sa raison, et R exécute quand même les autres blocs ; il est à lancer avec le Python du dossier `.venv`.
-- **Documentation** : DECISIONS.md (T276).
+**V1 (accès anticipé)**
+- **Nouveau jeu d'exemple « Articles d'archéologues »** (630 textes fictifs liés aux dinosaures par `id_fossile`) : analyse de texte, jointures. Il remplace « Avis de lecteurs ».
+- **Texte** : fenêtre du vocabulaire glissant à 50 mots avec un avertissement sur les textes courts ; nouvelle mesure MTLD ; une seule taille de téléchargement par langue.
+- **Bivariée** : « Ce que tu peux écrire » (phrase de conclusion à copier), intervalles de confiance des tailles d'effet et analyse de sensibilité (mode avancé).
+- **Import** : fichiers SPSS (.sav), Stata (.dta) et Parquet.
+- **Multivarié** : le t-SNE démarre sans variable cochée ; changer la couleur ne recalcule ni le t-SNE, ni l'ACP, ni l'AFCM.
+- **Mode GIGO** : le refus s'affiche sous le bouton cliqué ; le bandeau « Pas encore prêt » dit quelles analyses sont bloquées.
+- **Mode simple** : les longs tableaux sont repliés ; les éléments pas encore construits ne s'affichent plus sur l'Accueil.
+- **Carte** : points plus transparents, avec une note. **Interface** : bouton « Aa » pour la taille du texte.
+- **Mise à jour** : après une mise à jour, DST dit de le relancer et montre la nouvelle version.
+- **Sécurité et qualité** : caches de texte en JSON (plus de pickle) ; erreurs de validation en français ; versions des paquets bornées ; `tests/test_regles.py` vérifie les règles du projet ; code mort retiré.
+- **Code R** (depuis le dernier commit) : note RStudio ou Rscript avec choix d'un miroir ; Holt-Winters avec `HoltWinters()` ; `tests/verifier_code_r.py` plus sûr.
+- **Documentation** : DECISIONS.md (T277 à T299, retours reçus au §7), CONTEXTE_PROJET.md réécrit en tête (version 2.0), ROADMAP.md §11.

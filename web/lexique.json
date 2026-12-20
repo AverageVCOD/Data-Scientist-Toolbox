@@ -596,7 +596,7 @@
       "id": "richesse-vocabulaire",
       "terme": "richesse du vocabulaire",
       "categorie": "donnees",
-      "def": "Variété des mots employés : un texte répétitif en a peu, un texte varié en a beaucoup."
+      "def": "Variété des mots employés : un texte répétitif en a peu, un texte varié en a beaucoup. Se mesure par le TTR, le MATTR (fenêtre glissante), le MTLD ou l'indice de Guiraud."
     },
     {
       "id": "densite-lexicale",
@@ -735,6 +735,30 @@
       "terme": "dyschromatopsie (daltonisme, confusion des couleurs…)",
       "categorie": "concepts",
       "def": "Environ une personne sur douze (surtout des hommes) confond certaines couleurs, par exemple le rouge et le vert. Quand l'option est activée, chaque couleur d'un graphique reçoit en plus une forme (symbole, motif, style de trait) : le graphique reste lisible en noir et blanc et en cas de dyschromatopsie."
+    },
+    {
+      "id": "intervalle-confiance",
+      "terme": "intervalle de confiance",
+      "categorie": "concepts",
+      "def": "Une fourchette de valeurs plausibles pour le vrai effet, à partir de ton échantillon. À 95 % : si on refaisait l'étude très souvent, environ 95 fois sur 100 la fourchette contiendrait la vraie valeur. Plus elle est étroite, plus l'estimation est précise."
+    },
+    {
+      "id": "bootstrap",
+      "terme": "bootstrap",
+      "categorie": "methodes",
+      "def": "Une méthode qui refait le calcul sur de nombreux échantillons tirés avec remise dans tes propres données, pour voir à quel point le résultat varie. DST l'utilise pour encadrer les tailles d'effet."
+    },
+    {
+      "id": "analyse-sensibilite",
+      "terme": "analyse de sensibilité",
+      "categorie": "methodes",
+      "def": "Refaire une analyse en changeant un choix (par exemple en retirant les valeurs atypiques) pour voir si la conclusion tient. Une conclusion qui change selon ce choix est fragile."
+    },
+    {
+      "id": "mtld",
+      "terme": "MTLD",
+      "categorie": "donnees",
+      "def": "Mesure de la richesse du vocabulaire : longueur moyenne d'une suite de mots avant que la variété retombe sous un seuil (0,72). Elle reste stable quand le texte s'allonge, contrairement au TTR."
     }
   ]
 }

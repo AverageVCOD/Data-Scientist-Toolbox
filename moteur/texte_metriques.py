@@ -43,7 +43,11 @@ VOCABULAIRE = [
      "Mots différents ÷ mots. Baisse quand le texte s'allonge : compare des textes de longueur "
      "proche, ou utilise le vocabulaire glissant."),
     ("mattr", "Richesse glissante (MATTR)", "valeur",
-     "Même idée, mesurée sur des fenêtres de N mots qui glissent : peu sensible à la longueur."),
+     "Même idée, mesurée sur des fenêtres de N mots qui glissent : peu sensible à la longueur, "
+     "à condition que les textes soient plus longs que la fenêtre (réglable dans Paramètres)."),
+    ("mtld", "Richesse (MTLD)", "valeur",
+     "Longueur moyenne d'une suite de mots qui garde une richesse (TTR) de 0,72. Reste stable "
+     "quand le texte s'allonge : bonne mesure pour comparer des textes de longueurs différentes."),
     ("guiraud", "Indice de Guiraud", "valeur",
      "Mots différents ÷ √(mots). Plus haut = plus riche."),
     ("hapax", "Mots uniques", "part", "Part des mots qui n'apparaissent qu'une seule fois."),
@@ -182,6 +186,30 @@ def _mattr(lemmes, fenetre):
     return total / (fenetre * (len(lemmes) - fenetre + 1))
 
 
+def _mtld_sens(lemmes, seuil=0.72):
+    """Nombre de « facteurs » : suites de mots dont la richesse (TTR) descend jusqu'au seuil."""
+    facteurs, vus, n = 0.0, set(), 0
+    for m in lemmes:
+        vus.add(m)
+        n += 1
+        if len(vus) / n <= seuil:
+            facteurs += 1
+            vus, n = set(), 0
+    if n:
+        facteurs += (1 - len(vus) / n) / (1 - seuil)
+    return facteurs
+
+
+def _mtld(lemmes, seuil=0.72):
+    """MTLD (McCarthy et Jarvis) : moyenne de la lecture avant et de la lecture arrière."""
+    if len(lemmes) < 10:
+        return None
+    avant, arriere = _mtld_sens(lemmes, seuil), _mtld_sens(lemmes[::-1], seuil)
+    if not avant or not arriere:
+        return None
+    return (len(lemmes) / avant + len(lemmes) / arriere) / 2
+
+
 def _rapport(a, b):
     return a / b if b else None
 
@@ -207,7 +235,8 @@ def mesures_fiche(f, vocab, langue, entites):
            "phrases_courtes": sum(p <= lim('texte_phrase_courte') for p in ph) / len(ph),
            "phrases_longues": sum(p >= lim('texte_phrase_longue') for p in ph) / len(ph),
            "rafales": _burstiness(ph), "ttr": types / n,
-           "mattr": _mattr(lemmes, lim('texte_fenetre_mattr')), "guiraud": types / math.sqrt(n),
+           "mattr": _mattr(lemmes, lim('texte_fenetre_mattr')), "mtld": _mtld(lemmes),
+           "guiraud": types / math.sqrt(n),
            "hapax": uniques / n,
            "repetitions": _rapport(len(paires) - len(set(paires)), len(paires)),
            "mots_vides": sum(vocab[i][2] for i in f["seq"]) / n,

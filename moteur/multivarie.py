@@ -123,7 +123,41 @@ def _barycentres(coord, groupes):
 
 
 # --------------------------------------------------------------------------------- ACP
+_MEMO = {}    # dernier calcul de chaque analyse : colorer autrement ne le refait pas
+
+
+def _colorer(nom, cle, calcul, variables, colorer):
+    """`calcul()` rend (résultat sans les points, coordonnées des lignes). Seule la couleur des
+    points est refaite quand `colorer` change : les axes ne sont pas recalculés."""
+    if _MEMO.get(nom, {}).get("cle") != cle:
+        _MEMO[nom] = {"cle": cle, "val": calcul()}
+    base, coord = _MEMO[nom]["val"]
+    df, types, _, ordres = univarie.jeu_actif()
+    ok = df[variables].notna().all(axis=1)
+    groupes = _groupes(df, ok, colorer, ordres, types)
+    res = dict(base)
+    res["individus"] = _individus(coord, _echantillon(len(coord)), groupes)
+    if nom == "acp":
+        res["barycentres"] = _barycentres(coord, groupes)
+    return res
+
+
+def _cle(nom, variables, axes):
+    return (nom, donnees.signature(), tuple(variables) if isinstance(variables, list) else None,
+            axes, prefs.graine(), lim('points_max'), lim('axes_max'))
+
+
 def acp(variables, colorer=None, axes=None):
+    return _colorer("acp", _cle("acp", variables, axes), lambda: _acp(variables, axes),
+                    _choisies(variables, "quanti"), colorer)
+
+
+def _choisies(variables, genre):
+    df, types, _, ordres = univarie.jeu_actif()
+    return _choisir(df, types, ordres, variables, genre, 2)
+
+
+def _acp(variables, axes):
     df, types, _, ordres = univarie.jeu_actif()
     variables = _choisir(df, types, ordres, variables, "quanti", 2)
     ok = df[variables].notna().all(axis=1)
@@ -145,7 +179,6 @@ def acp(variables, colorer=None, axes=None):
     coord_var = vec[:, :k] * np.sqrt(val[:k])
     vec_k, coord_var = _orienter(vec[:, :k], coord_var)
     ind = Z @ vec_k
-    groupes = _groupes(df, ok, colorer, ordres, types)
     phrases = []
     for a in range(min(3, k)):
         c = coord_var[:, a]
@@ -166,13 +199,16 @@ def acp(variables, colorer=None, axes=None):
                       "cos2": np.round(coord_var[i] ** 2, 4).tolist(),
                       "contrib": np.round(100 * _sur(coord_var[i] ** 2, val[:k]), 2).tolist()}
                      for i, v in enumerate(variables)],
-            "individus": _individus(ind, _echantillon(n), groupes),
-            "barycentres": _barycentres(ind, groupes), "phrases": phrases,
-            "echantillon": bool(n > lim('points_max'))}
+            "phrases": phrases, "echantillon": bool(n > lim('points_max'))}, ind
 
 
 # -------------------------------------------------------------------------------- AFCM
 def afcm(variables, colorer=None, axes=None):
+    return _colorer("afcm", _cle("afcm", variables, axes), lambda: _afcm(variables, axes),
+                    _choisies(variables, "quali"), colorer)
+
+
+def _afcm(variables, axes):
     df, types, _, ordres = univarie.jeu_actif()
     variables = _choisir(df, types, ordres, variables, "quali", 2)
     ok = df[variables].notna().all(axis=1)
@@ -207,7 +243,6 @@ def afcm(variables, colorer=None, axes=None):
     F = np.sqrt(n) * (S @ vec_k)
     ctr = 100 * _sur(c[:, None] * G ** 2, val[:k])
     cos2 = G ** 2 / (n / nj - 1)[:, None]
-    groupes = _groupes(df, ok, colorer, ordres, types)
     seuil = 1 / Q
     corrigees = np.where(val_u > seuil, (Q / (Q - 1) * (val_u - seuil)) ** 2, 0.0)
     benzecri = [{"pct": 100 * float(v) / float(corrigees.sum())} for v in corrigees] \
@@ -235,8 +270,8 @@ def afcm(variables, colorer=None, axes=None):
                            "cos2": np.round(cos2[j], 4).tolist()}
                           for j, (v, m) in enumerate(modalites)],
             "rares": rares[:8], "n_rares": len(rares),
-            "individus": _individus(F, _echantillon(n), groupes),
-            "barycentres": [], "phrases": phrases, "echantillon": bool(n > lim('points_max'))}
+            "barycentres": [], "phrases": phrases,
+            "echantillon": bool(n > lim('points_max'))}, F
 
 
 # ------------------------------------------------------------------------ corrélations
@@ -319,6 +354,19 @@ def correlations(variables, methode="pearson"):
 
 # -------------------------------------------------------------------------------- t-SNE
 PERPLEXITE_DEFAUT = 30
+_MEMO_TSNE = {}    # le dernier calcul : changer seulement la couleur ne le refait pas
+
+
+def _plonger(TSNE, Z, perp, cle):
+    """Les coordonnées t-SNE (étape lente), gardées tant que ni les données, ni les variables,
+    ni la perplexité, ni la graine ne changent : colorer autrement ne relance pas le calcul."""
+    if _MEMO_TSNE.get("cle") != cle:
+        modele = TSNE(n_components=2, perplexity=perp, init="pca", learning_rate="auto",
+                      random_state=prefs.graine())
+        coord = modele.fit_transform(Z)
+        _MEMO_TSNE.update(cle=cle, coord=(coord - coord.mean(axis=0)) / coord.std(),
+                          kl=float(modele.kl_divergence_))
+    return _MEMO_TSNE["coord"], _MEMO_TSNE["kl"]
 
 
 def tsne(variables, colorer=None, perplexite=None):
@@ -360,12 +408,10 @@ def tsne(variables, colorer=None, perplexite=None):
     perp = min(perp, (len(Z) - 1) / 3)
     if perp < 2:
         raise ErreurImport("La perplexité doit valoir au moins 2.")
-    modele = TSNE(n_components=2, perplexity=perp, init="pca", learning_rate="auto",
-                  random_state=prefs.graine())
-    coord = modele.fit_transform(Z)
-    coord = (coord - coord.mean(axis=0)) / coord.std()
+    cle = (donnees.signature(), tuple(variables), round(perp, 4), prefs.graine(), lim('tsne_max'))
+    coord, kl = _plonger(TSNE, Z, perp, cle)
     return {"n": int(n), "utilises": int(len(Z)), "ecartees": int(len(df) - n), "p": len(variables),
             "variables": variables, "perplexite": round(perp, 1),
-            "divergence": round(float(modele.kl_divergence_), 3),
+            "divergence": round(kl, 3),
             "individus": _individus(coord, np.arange(len(Z)), groupes),
             "echantillon": bool(n > len(Z))}

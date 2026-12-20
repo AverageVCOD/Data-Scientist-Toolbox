@@ -7,7 +7,8 @@ from pathlib import Path
 ESPACE = Path(__file__).resolve().parent.parent / "espace"
 DOSSIER = ESPACE / "projet"
 CONFIG = ESPACE / "config.json"
-EXTENSIONS = {".csv": "csv", ".txt": "csv", ".tsv": "csv", ".xlsx": "excel"}
+EXTENSIONS = {".csv": "csv", ".txt": "csv", ".tsv": "csv", ".xlsx": "excel",
+              ".sav": "spss", ".dta": "stata", ".parquet": "parquet"}
 TYPES = ["quantitative continue", "quantitative discrète", "qualitative nominale",
          "qualitative ordinale", "date", "texte", "identifiant"]
 DEFINITIONS = {
@@ -144,6 +145,9 @@ LIMITES = [
     ("tsne_max", "Analyses", "Lignes utilisées par le t-SNE (max)",
      "Le t-SNE devient lent sur beaucoup de lignes : au-delà, il travaille sur un tirage au hasard "
      "(même graine).", 4000, 200, 20000, True),
+    ("bootstrap_n", "Analyses", "Rééchantillonnages pour les intervalles de confiance",
+     "Nombre de tirages avec remise qui servent à encadrer une taille d'effet (plus il y en a, "
+     "plus l'encadrement est stable, mais plus le calcul est long).", 1000, 200, 10000, True),
     ("seuil_fuite", "Modèles", "Alerte « fuite de données » à partir de",
      "Corrélation (valeur absolue) ou pureté entre une variable et la cible.", 0.98, 0.5, 1.0,
      False),
@@ -182,7 +186,8 @@ LIMITES = [
      "Sert à la part de phrases longues.", 25, 10, 200, True),
     ("texte_fenetre_mattr", "Texte", "Fenêtre du vocabulaire glissant (mots)",
      "Taille de la fenêtre qui glisse sur le texte pour mesurer la richesse du vocabulaire "
-     "sans dépendre de la longueur du texte.", 100, 20, 1000, True),
+     "sans dépendre de la longueur du texte. Les textes plus courts que la fenêtre "
+     "reçoivent leur TTR simple.", 50, 10, 1000, True),
     ("texte_max_caracteres", "Texte", "Longueur d'un texte analysé (caractères, max)",
      "Un texte plus long est coupé (pour protéger la mémoire de l'ordinateur).",
      30000, 1000, 1000000, True),

@@ -225,7 +225,7 @@
       const lo = res.x[i], la = res.y[i];
       const c = res.c[i], teinte = c >= 0 && res.legende[c] ? res.legende[c].couleur : (res.couleur ? res.gris : res.palette[0]);
       const r = res.taille ? (2 + 5 * res.t[i]) * exploit.pt : r0;
-      pts += `<circle cx="${px(lo).toFixed(1)}" cy="${py(la).toFixed(1)}" r="${r.toFixed(1)}" fill="${teinte}" fill-opacity=".55" data-i="${i}"/>`;
+      pts += `<circle cx="${px(lo).toFixed(1)}" cy="${py(la).toFixed(1)}" r="${r.toFixed(1)}" fill="${teinte}" fill-opacity=".45" data-i="${i}"/>`;
     }
     g += pts + '</g>';
     ticks(x0, x1, 6).forEach(v => { const x = px(v); if (x > G && x < G + PW) g += `<line x1="${x}" y1="${T + PH}" x2="${x}" y2="${T + PH + 4}" stroke="#aaa"/><text x="${x}" y="${T + PH + 17}" text-anchor="middle">${fmtDeg(v)}</text>`; });
@@ -306,7 +306,8 @@
       Object.assign(exploit, { lat: r.lat, lon: r.lon, couleur: r.couleur || null, taille: r.taille || null });
       res.l = res.l || res.x.map((_, i) => i + 1);
       $('resultat').innerHTML = '<div id="commandes" class="row" style="gap:6px;margin-bottom:8px"><button class="btn sm" data-z="+" aria-label="Zoom avant" title="Zoom avant">+</button><button class="btn sm" data-z="-" aria-label="Zoom arrière" title="Zoom arrière">−</button><button class="btn sm" data-z="tout" title="Revenir au cadrage choisi">Recadrer</button><span class="small muted">Molette pour zoomer, glisser pour se déplacer.</span></div>'
-        + '<div id="boite" style="position:relative"><div id="zone"></div><div id="tip" class="tip" hidden style="position:absolute;pointer-events:none;width:180px;padding:6px 8px;font-size:12px;margin:0"></div></div>';
+        + '<div id="boite" style="position:relative"><div id="zone"></div><div id="tip" class="tip" hidden style="position:absolute;pointer-events:none;width:180px;padding:6px 8px;font-size:12px;margin:0"></div></div>'
+        + '<p class="small muted" style="margin:6px 0 0">Les points sont semi-transparents : une zone plus foncée veut dire que plusieurs points se superposent. Zoome pour les séparer.</p>';
       rebrancher();
       window.DST.exploitation.bouton($('exploit'), { type: 'carte', params: exploit });
       bilan(); majLargeur(); deplace = false; cadrer(boiteChoisie()); dessiner();

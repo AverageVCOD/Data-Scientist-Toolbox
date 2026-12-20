@@ -128,7 +128,7 @@ def preparation():
     cle = (donnees.signature(), etat.get("a_verifier", 0))
     if _PREP.get("cle") != cle:
         _PREP.update(cle=cle, val=_preparation(etat))
-    return _PREP["val"]
+    return {**_PREP["val"], "gigo": bool(prefs.lire_config()["gigo"])}
 
 
 def _preparation(etat):

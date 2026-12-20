@@ -108,10 +108,20 @@
       <div><h1>${document.body.dataset.title}</h1><p>${document.body.dataset.sub}</p></div>
       <div class="top-r">
         <button type="button" class="btn sm menuBtn" id="menuBtn" aria-label="Ouvrir le menu">☰ Menu</button>
+        <button type="button" class="theme" id="tailleBtn" aria-label="Changer la taille du texte" title="Taille du texte">Aa</button>
         <button type="button" class="theme" id="themeBtn" aria-label="Passer en mode nuit" title="Mode nuit / mode clair">☾</button>
         <label class="switch"><input type="checkbox" id="simpleSw" ${simple ? 'checked' : ''}><span></span><b id="simpleLib">${simple ? 'Mode simple' : 'Mode avancé'}</b></label>
       </div>
     </header>`);
+
+  /* Taille du texte : 4 niveaux, gardés d'une page à l'autre (le zoom du navigateur marche aussi) */
+  const TAILLES = [0.9, 1, 1.15, 1.3];
+  const appliqueTaille = () => { main.style.zoom = TAILLES[Math.min(3, Math.max(0, +get('dst.taille', '1')))]; };
+  appliqueTaille();
+  document.getElementById('tailleBtn').onclick = () => {
+    set('dst.taille', String((+get('dst.taille', '1') + 1) % TAILLES.length)); appliqueTaille();
+    document.getElementById('tailleBtn').title = `Taille du texte : ${Math.round(100 * TAILLES[+get('dst.taille', '1')])} %`;
+  };
 
   /* Petit écran : le menu de gauche est caché ; ce bouton l'ouvre par-dessus la page. */
   const side = document.querySelector('.side');
@@ -133,9 +143,25 @@
   const initPlus = racine => (racine.querySelectorAll ? racine.querySelectorAll('details.plus:not([data-init])') : []).forEach(d => {
     d.dataset.init = '1'; d.open = !document.body.classList.contains('simple');
   });
-  initPlus(document);
-  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches('details.plus')) initPlus(n.parentNode); else initPlus(n); } })))
-    .observe(document.body, { childList: true, subtree: true });
+  /* Longs tableaux à lire (plus de 15 lignes, sans champ ni bouton à utiliser) : repliés en mode simple pour ne pas effrayer, ouverts en mode avancé.
+     Un tableau rouvert par l'utilisateur le reste quand la page le redessine (tri, filtre). */
+  const ouverts = new Set();
+  const cleTable = t => { const h = t.closest('[id]'); return (h ? h.id : '') + '#' + [...(h || document.body).querySelectorAll('table')].indexOf(t); };
+  const replierTables = racine => (racine.querySelectorAll ? racine.querySelectorAll('main table:not([data-fixe])') : []).forEach(t => {
+    if (t.closest('details.plus, details.tablong') || t.rows.length <= 15 || t.querySelector('input, select, textarea, button')) return;
+    const d = document.createElement('details'); d.className = 'plus tablong';
+    const cle = cleTable(t), n = t.rows.length - 1;
+    d.innerHTML = `<summary>Afficher le tableau (${n} lignes)</summary>`;
+    t.replaceWith(d); d.appendChild(t);
+    d.dataset.init = '1'; d.open = !document.body.classList.contains('simple') || ouverts.has(cle);
+    d.firstChild.addEventListener('click', () => setTimeout(() => { if (d.open) ouverts.add(cle); else ouverts.delete(cle); }));
+  });
+  initPlus(document); replierTables(document);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+    if (n.nodeType !== 1) return;
+    if (n.matches('details.plus')) initPlus(n.parentNode); else initPlus(n);
+    replierTables(n.matches('table') ? n.parentNode : n);
+  }))).observe(document.body, { childList: true, subtree: true });
   document.getElementById('simpleSw').onchange = e => {
     document.querySelectorAll('details.plus').forEach(d => { d.open = !e.target.checked; });
     document.body.classList.toggle('simple', e.target.checked);
@@ -343,7 +369,7 @@
     try { data = await rep.json(); } catch (e) {}
     if (rep.status === 423 && data && data.gigo) {
       bandeauGigo(data.detail);
-      throw new Error('Analyse bloquée par le mode GIGO : voir le message en haut de la page.');
+      throw new Error(data.detail);
     }
     if (!rep.ok) throw new Error((data && data.detail) || `Le serveur a répondu une erreur (${rep.status}).`);
     if (options && options.method && options.method !== 'GET') window.dispatchEvent(new Event('dst-change'));
@@ -358,7 +384,10 @@
       const liste = l => l.map(x => `<a href="${x.href}">${esc(x.texte)}</a> <span class="muted">(${esc(x.page)})</span>`).join(' · ');
       const b = document.createElement('div'); b.id = 'pretBandeau';
       b.className = p.pret ? 'tip bonbox' : 'alert'; b.setAttribute('role', 'status');
-      b.innerHTML = (p.pret ? '<b>✓ Prêt à analyser.</b> Aucun point bloquant.' : `<b>Pas encore prêt à analyser</b> : ${liste(p.bloquants)}.`)
+      const effet = !p.gigo ? ' Le mode GIGO est désactivé : les analyses restent possibles, mais leurs résultats seront moins fiables.'
+        : p.bloquants.every(x => x.code === 'doublons') ? ' Tant que ce point n\'est pas réglé, toutes les analyses sont bloquées, sauf l\'Analyse de texte.'
+        : ' Tant que ces points ne sont pas réglés, <b>toutes les analyses sont bloquées</b> (mode GIGO).';
+      b.innerHTML = (p.pret ? '<b>✓ Prêt à analyser.</b> Aucun point bloquant.' : `<b>Pas encore prêt à analyser</b> : ${liste(p.bloquants)}.${effet}`)
         + (p.conseils.length ? `<div class="small" style="margin-top:6px">À regarder, sans bloquer : ${liste(p.conseils)}.</div>` : '');
       document.querySelector('main > header.top').insertAdjacentElement('afterend', b);
     }).catch(() => {});
@@ -378,20 +407,34 @@
   }
 
   /* Mode GIGO : le message du serveur, avec des liens vers l'Accueil et vers l'interrupteur */
+  /* le dernier bouton cliqué : c'est sous lui que le refus du mode GIGO s'affiche */
+  let dernierBouton = null;
+  document.addEventListener('click', e => { dernierBouton = e.target.closest ? e.target.closest('button') : null; }, true);
+
   function bandeauGigo(texte) {
+    const lier = t => esc(t).replace('page Import', '<a href="importer.html">page Import</a>')
+      .replace('Vérification et nettoyage', '<a href="verification.html">Vérification et nettoyage</a>')
+      .replace('paramètres', '<a href="parametres.html#gigo">paramètres</a>');
     let b = document.getElementById('gigoBandeau');
     if (!b) {
       b = document.createElement('div'); b.id = 'gigoBandeau'; b.className = 'alert'; b.setAttribute('role', 'alert');
       document.querySelector('main > header.top').insertAdjacentElement('afterend', b);
     }
-    b.innerHTML = esc(texte).replace('page Import', '<a href="importer.html">page Import</a>')
-      .replace('Vérification et nettoyage', '<a href="verification.html">Vérification et nettoyage</a>')
-      .replace('paramètres', '<a href="parametres.html#gigo">paramètres</a>');
+    b.innerHTML = lier(texte);
+    /* le même message juste sous le bouton cliqué, visible sans remonter la page */
+    document.getElementById('gigoPres')?.remove();
+    const bouton = dernierBouton;
+    if (bouton && bouton.isConnected) {
+      const p = document.createElement('div'); p.id = 'gigoPres'; p.className = 'alert small'; p.setAttribute('role', 'alert');
+      p.style.marginTop = '8px'; p.innerHTML = lier(texte);
+      bouton.insertAdjacentElement('afterend', p);
+      p.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
   }
 
   /* Réglages de l'utilisateur, lus une fois ; types affichés avec leur nom technique s'il le veut */
   const TYPES_TECH = { 'quantitative continue': 'réel (float)', 'quantitative discrète': 'entier (int)',
-    'qualitative nominale': 'catégorie (category)', 'qualitative ordinale': 'catégorie ordonnée (ordered)',
+    'qualitative nominale': 'catégorie (category)', 'qualitative ordinale': 'liste ordonnée (enum)',
     'date': 'date (datetime)', 'texte': 'texte (string)', 'identifiant': 'identifiant (id)' };
   let technique = false;
   const reglages = fetch('/api/parametres').then(r => r.json()).then(d => { technique = !!d.valeurs.types_techniques; return d.valeurs; })

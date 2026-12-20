@@ -14,3 +14,16 @@ def test_pas_d_ancienne_fonction_decouper():
     import exportr
     assert "decouper <- function" not in exportr.UTILITAIRES
     assert "dst_paquets" in exportr.UTILITAIRES
+
+
+def test_en_tete_du_code_r_explique_comment_l_executer():
+    """Le code R exporté dit comment l'exécuter (RStudio, ou Rscript avec un miroir)."""
+    import exportr
+    assert "rstudio-desktop" in exportr.UTILITAIRES and "options(repos" in exportr.UTILITAIRES
+
+
+def test_holt_winters_du_code_r_accepte_les_saisons_longues():
+    """`hw()` de forecast refuse plus de 24 périodes par saison (« Frequency too high »)."""
+    import exportr_modeles
+    assert "hw(" not in exportr_modeles.PREVISION_R["hw"]
+    assert "HoltWinters(" in exportr_modeles.PREVISION_R["hw"]

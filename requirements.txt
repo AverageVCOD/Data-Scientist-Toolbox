@@ -1,4 +1,5 @@
-fastapi
-uvicorn
-psutil
-numpy
+# Versions testées avec DST V1 : on accepte les mises à jour mineures, jamais un changement majeur
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+psutil>=5.9,<8
+numpy>=2.0,<3

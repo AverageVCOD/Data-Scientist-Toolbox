@@ -70,7 +70,7 @@
         const apres = '';
         const raisons = siens.filter(p => idsDe(i).includes(p.id)).map(p => p.texte);
         const off = horsJeu(i) ? (indis.find(x => x.id === idsDe(i)[0]) || {}).texte : '';
-        return `${entete}${apres}<span class="chip ${raisons.length ? 'warn' : ''} ${off ? 'off' : ''}" ${raisons.length || off ? `title="${esc(off || raisons.join(' '))}"` : ''}>${esc(nomItem(i))}${i.v && !i.href && !(i.sous || []).some(s => s.href) ? ` <i class="tag">${esc(i.v)}</i>` : ''}</span>`;
+        return `${entete}${apres}<span class="chip ${raisons.length ? 'warn' : ''} ${off ? 'off' : ''} ${i.v && !i.href && !(i.sous || []).some(s => s.href) ? 'adv' : ''}" ${raisons.length || off ? `title="${esc(off || raisons.join(' '))}"` : ''}>${esc(nomItem(i))}${i.v && !i.href && !(i.sous || []).some(s => s.href) ? ` <i class="tag">${esc(i.v)}</i>` : ''}</span>`;
       }).join('');
       return `<div class="card bloc ${etat}"><h2>${esc(bl.nom)}</h2><p class="muted small">${esc(bl.desc)}</p>
         <div class="chips">${chips}</div>${bilan}</div>`;
@@ -318,7 +318,10 @@
     if (!actif && timer) { clearInterval(timer); timer = null; }
     if (etaitEnCours && !actif) {                   // la file d'opérations vient de se terminer
       const fin = jobs[0];
-      if (fin && fin.etat === 'terminée') note(/^Mise à jour/.test(fin.libelle) ? 'DST est mis à jour. Clique sur « Redémarrer DST » pour utiliser la nouvelle version.' : fin.libelle + ' : terminé.', 'tip');
+      if (fin && fin.etat === 'terminée' && /^Mise à jour/.test(fin.libelle)) {
+        let v = ''; try { v = (await api('/api/maj?frais=true')).version; } catch (e) { /* version non lue : le message reste utile */ }
+        note(`DST est mis à jour${v ? ` (nouvelle version : ${v})` : ''}. Il tourne encore avec l'ancienne : relance DST avec le bouton « Redémarrer DST » pour utiliser la nouvelle version.`, 'tip');
+      } else if (fin && fin.etat === 'terminée') note(fin.libelle + ' : terminé.', 'tip');
       else if (fin && fin.etat === 'échec') note(fin.conseil || 'L\'opération a échoué.');
       else note('');
     }
@@ -373,12 +376,12 @@
       + `<div class="proj"><input class="in" id="nomNouveau" aria-label="Nom du nouveau projet" placeholder="Nom du nouveau projet" maxlength="60" style="max-width:260px"><button class="btn sm primary" id="creer">+ Nouveau projet</button><button class="btn sm" id="importerZip" title="Ouvre un projet exporté par DST (fichier .zip)">Importer un projet (.zip)</button><input type="file" id="fichierZip" accept=".zip" hidden></div>`
       + `<div class="tip" style="margin-top:10px">${projets.some(p => p.actif && !p.fichier) ? 'Pas de fichier sous la main ?' : 'Jeux d\'exemple :'} Deux jeux fictifs, chacun ouvert dans un projet à part :
       <div style="margin-top:8px"><button class="btn sm primary" id="exemple" ${manque ? `disabled title="Installe d'abord les outils (bouton « Installer l'essentiel » en haut de la page)"` : ''}>Dinosaures</button>${raisonManque} 2 409 lignes, 45 colonnes. Fait pour essayer toutes les pages de DST ; il contient des erreurs à corriger exprès (le bouton « Astuce » du projet les explique).</div>
-      <div style="margin-top:8px"><button class="btn sm" id="exempleAvis" ${manque ? `disabled title="Installe d'abord les outils (bouton « Installer l'essentiel » en haut de la page)"` : ''}>Avis de lecteurs</button>${raisonManque} 360 avis de livres écrits par des lycéens ou des critiques (colonnes : genre, profil, note, avis). Fait pour l'analyse de texte : comparer le style des deux profils.</div></div>`
+      <div style="margin-top:8px"><button class="btn sm" id="exempleArticles" ${manque ? `disabled title="Installe d'abord les outils (bouton « Installer l'essentiel » en haut de la page)"` : ''}>Articles d'archéologues</button>${raisonManque} 630 courts articles sur des spécimens de Dinosaures, rédigés par Claude (colonnes : id_fossile, revue, type_revue, texte…). Fait pour l'analyse de texte (comparer le style grand public et scientifique) et pour s'exercer aux jointures avec Dinosaures.</div></div>`
       + '<p class="muted small" style="margin:8px 0 0">Un projet regroupe un jeu de données et tout ce que tu en fais (corrections, modèles, résultats). Passer d\'un projet à l\'autre retrouve chacun dans l\'état où tu l\'as laissé.</p>';
     const champ = $('nomEdit'); if (champ) { champ.focus(); champ.select(); }
     $('creer').onclick = () => agir('nouveau', { nom: $('nomNouveau').value }, 'importer.html');
     if ($('exemple')) $('exemple').onclick = () => agir('exemple', {}, 'importer.html');
-    if ($('exempleAvis')) $('exempleAvis').onclick = () => agir('exemple', { jeu: 'avis' }, 'importer.html');
+    if ($('exempleArticles')) $('exempleArticles').onclick = () => agir('exemple', { jeu: 'articles' }, 'importer.html');
     $('importerZip').onclick = () => { $('fichierZip').value = ''; $('fichierZip').click(); };
     $('fichierZip').onchange = async () => {
       const f = $('fichierZip').files[0]; if (!f) return;

@@ -23,6 +23,7 @@ from typing import Optional
 
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
@@ -43,7 +44,7 @@ import multiples
 import multivarie
 import projets
 import ressources
-from texte_annotation import COMPLETES, MODELES
+from texte_annotation import MODELES
 import reglages as prefs
 import regression
 import sante
@@ -94,6 +95,12 @@ OUTILS = [
     _outil("openpyxl", "openpyxl", "openpyxl", "Ouvrir les fichiers Excel", False,
            ["Importer un fichier .xlsx"],
            "Tu pourras importer des CSV, mais pas des fichiers Excel.", cat="donnees"),
+    _outil("pyreadstat", "pyreadstat", "pyreadstat", "Ouvrir les fichiers SPSS (.sav)", False,
+           ["Importer un fichier .sav"],
+           "Tu pourras importer des CSV et Excel, mais pas des fichiers SPSS.", cat="donnees"),
+    _outil("pyarrow", "pyarrow", "pyarrow", "Ouvrir les fichiers Parquet", False,
+           ["Importer un fichier .parquet"],
+           "Tu pourras importer des CSV et Excel, mais pas des fichiers Parquet.", cat="donnees"),
     _outil("torch", "torch", "PyTorch", "Réseaux de neurones (environ 200 Mo)", False,
            ["Le MLP (réseau de neurones), seul modèle qui s'entraîne avec PyTorch",
             "Le dessin du réseau qui apprend"],
@@ -123,10 +130,9 @@ def _outils_langues():
     """Un outil par langue de spaCy (fr et en d'abord) : modèle téléchargé sur demande."""
     sortie = []
     for code, (module, nom) in MODELES.items():
-        complet = code in COMPLETES
         sortie.append(_outil(
             module, module.replace("_", "-"), f"Modèle de langue : {nom.lower()}",
-            f"Ce que spaCy sait de cette langue (environ {'15' if complet else '15 à 30'} Mo)",
+            "Ce que spaCy sait de cette langue (environ 15 Mo)",
             False, [f"L'analyse de texte en {nom.lower()}"],
             f"Les textes en {nom.lower()} ne peuvent pas être analysés.",
             "https://github.com/explosion/spacy-models/releases/download/"
@@ -159,6 +165,15 @@ CONSEILS = [
 ]
 
 app = FastAPI(title="Data Science Toolbox")
+
+
+@app.exception_handler(RequestValidationError)
+async def requete_invalide(_requete: Request, erreur: RequestValidationError):
+    """Une requête mal formée : un message en français, jamais le jargon de l'outil."""
+    champs = ", ".join(sorted({str(e["loc"][-1]) for e in erreur.errors() if e.get("loc")}))
+    return JSONResponse({"detail": "La demande est incomplète ou invalide"
+                                   + (f" (à vérifier : {champs})." if champs else ".")},
+                        status_code=422)
 _taches = {}  # id -> (fiche, processus)
 _verrou = threading.Lock()
 _cache_r = {"t": 0.0, "v": None}
@@ -658,8 +673,9 @@ def api_desinstaller_r():
 
 # ------------------------------------------------------------- mise à jour de DST
 @app.get("/api/maj")
-def api_maj():
-    return miseajour.etat()
+def api_maj(frais: bool = False):
+    """`frais` : relit la version dans git au lieu de la mémoire de 20 s (après une mise à jour)."""
+    return miseajour.etat(force=frais)
 
 
 @app.get("/api/maj/nouveautes")
@@ -802,8 +818,8 @@ async def api_fichier(request: Request, nom: str = "", mode: str = "remplacer"):
     ext = Path(nom).suffix.lower()
     if ext not in prefs.EXTENSIONS:
         raise HTTPException(400, "Ce format n'est pas pris en charge. Formats acceptés : .csv, "
-                                 ".txt, .tsv, .xlsx. Pour un ancien fichier Excel (.xls), "
-                                 "enregistre-le en .xlsx ou en .csv.")
+                                 ".txt, .tsv, .xlsx, .sav (SPSS), .dta (Stata), .parquet. Pour un "
+                                 "ancien fichier Excel (.xls), enregistre-le en .xlsx ou .csv.")
     plafond = prefs.taille_max_octets()
     limite = f"{plafond / 1e9:g}".replace(".", ",")
     trop_gros = (f"Ce fichier dépasse la taille maximale de {limite} Go. "
@@ -1501,8 +1517,10 @@ def api_exploitation_donnees():
 
 
 @app.get("/api/projets/export")
-def api_projet_export(id: str):
+def api_projet_export(id: str = ""):
     """Le projet dans un .zip (téléchargé par le navigateur)."""
+    if not id:
+        raise HTTPException(422, "Il manque l'identifiant du projet à exporter.")
     fichier = Path(tempfile.mkstemp(suffix=".zip")[1])
     try:
         nom = projets.exporter(id, fichier)
@@ -1528,12 +1546,13 @@ async def api_projet_importer(request: Request):
 
 
 EXEMPLES = {"dinosaures": ("Dinosaures (exemple)", "dinosaures.csv"),
-            "avis": ("Avis de lecteurs (exemple de textes)", "avis_lecteurs.csv")}
+            "articles": ("Articles d'archéologues (exemple de textes)",
+                         "articles_archeologues.csv")}
 
 
 @app.post("/api/projets/exemple")
 def api_projet_exemple(corps: dict = Body(default={})):
-    """Crée un projet avec un jeu d'exemple fourni avec DST : « dinosaures » ou « avis »."""
+    """Crée un projet avec un jeu d'exemple fourni avec DST : « dinosaures » ou « articles »."""
     nom, fichier = EXEMPLES.get(corps.get("jeu"), EXEMPLES["dinosaures"])
     exemple = ROOT / "exemples" / fichier
     if not exemple.exists():
