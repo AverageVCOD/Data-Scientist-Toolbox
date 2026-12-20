@@ -42,7 +42,8 @@ def trouver_rscript():
     chemin = shutil.which("Rscript")
     if chemin:
         return chemin
-    modeles = [r"C:\Program Files\R\R-*\bin\Rscript.exe", r"C:\Program Files\R\R-*\bin\x64\Rscript.exe",
+    modeles = [r"C:\Program Files\R\R-*\bin\Rscript.exe",
+               r"C:\Program Files\R\R-*\bin\x64\Rscript.exe",
                "/usr/local/bin/Rscript", "/Library/Frameworks/R.framework/Resources/bin/Rscript"]
     for m in modeles:
         trouves = sorted(glob.glob(m))
@@ -63,7 +64,8 @@ def preparer():
     shutil.copy(RACINE / "README.md", copie / "README.md")
     sys.path.insert(0, str(copie / "moteur"))
     import server
-    client = TestClient(server.app, base_url="http://127.0.0.1:8000")
+    client = TestClient(server.app, base_url="http://127.0.0.1:8000",
+                        raise_server_exceptions=False)
     client.post("/api/projets/exemple")
     client.post("/api/parametres", json={"gigo": False})
     ignores = []
@@ -71,7 +73,12 @@ def preparer():
         rep = client.post("/api/exploitation/ajouter",
                           json={"lot": [{"type": type_, "params": params, "elements": None}]})
         if rep.status_code != 200:
-            ignores.append((nom, rep.json().get("detail", rep.text)))
+            try:
+                raison = rep.json().get("detail", rep.text)
+            except ValueError:
+                raison = ("erreur interne de DST (lance plutôt ce script avec le Python du "
+                          "dossier .venv, où DST et ses outils sont installés)")
+            ignores.append((nom, raison))
     return client, copie, ignores
 
 
@@ -109,12 +116,13 @@ def main():
     for f in fichiers:
         if f.suffix.lower() in (".rmd", ".r"):
             blocs += blocs_r(f)
-    pilote = ['pdf(NULL)', 'options(warn = 1)']
+    pilote = ["pdf(NULL)", "options(warn = 1)"]
     for i, (nom, code) in enumerate(blocs):
         (travail / f"bloc_{i}.R").write_text(code, encoding="utf-8")
         pilote.append(f'r <- try(source("bloc_{i}.R", echo = FALSE), silent = TRUE)')
         pilote.append(f'cat(if (inherits(r, "try-error")) paste0("ERREUR\\t{i}\\t", '
-                      'gsub("\\n", " ", as.character(r))) else "OK\\t' + str(i) + '", "\\n", sep = "")')
+                      'gsub("\\n", " ", as.character(r))) else "OK\\t' + str(i) + '", '
+                      '"\\n", sep = "")')
     (travail / "pilote.R").write_text("\n".join(pilote), encoding="utf-8")
     print(f"R : {rscript}\nDossier de travail : {travail}\nExécution de {len(blocs)} bloc(s)…\n")
     r = subprocess.run([rscript, "--vanilla", "pilote.R"], cwd=travail, capture_output=True,
@@ -124,7 +132,8 @@ def main():
         m = re.match(r"(OK|ERREUR)\t(\d+)(?:\t(.*))?", ligne)
         if m:
             nom = blocs[int(m.group(2))][0]
-            lignes.append(f"[{m.group(1)}] {nom}" + (f" : {m.group(3)[:300]}" if m.group(3) else ""))
+            detail = f" : {m.group(3)[:300]}" if m.group(3) else ""
+            lignes.append(f"[{m.group(1)}] {nom}{detail}")
     for nom, raison in ignores:
         lignes.append(f"[NON GÉNÉRÉ] {nom} : {raison}")
     avert = [x for x in r.stderr.splitlines() if x.startswith("Warning") or "Avis" in x]

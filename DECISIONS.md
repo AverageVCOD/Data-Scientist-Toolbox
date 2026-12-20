@@ -322,6 +322,7 @@
 | T273 | Graphiques | Palette : les contours de la carte avec relief (`#8a8880`) étaient recolorés comme un groupe ; ils sont désormais neutres. Test statique ajouté. | 20/12 |
 | T274 | Série temporelle | Repères masquables : ligne zéro, zone d'incertitude de la prévision, séparation passé/prévision, seuils de l'autocorrélation ; repris dans le code R (`PI = FALSE`, `ci = 0`). | 20/12 |
 | T275 | Tests | Batterie renforcée : `test_pages_web.py` (JavaScript de chaque page valide avec Node, balises `<g>` équilibrées, aides ayant un texte, liens du menu, règles de formes et de palette), `test_tsne.py`, tests du code R de la carte, des repères masqués. Nouveau script `tests/verifier_code_r.py` (hors pytest) qui fait exécuter par R le code généré : à lancer sur un PC où R est installé. | 20/12 |
+| T276 | t-SNE, tests | Retour de l'utilisateur (20/12, 04:17) : lancé dans un Python sans scikit-learn, le t-SNE plantait avec une erreur interne. Corrigé : la route vérifie l'outil (message « Mon ordinateur ») et la génération du code R renvoie la même phrase. `verifier_code_r.py` ne s'arrête plus sur une analyse non générée : elle est listée « NON GÉNÉRÉ » avec sa raison, et les autres blocs sont exécutés par R. Test ajouté avec scikit-learn simulé absent. À corriger si faux : je n'avais testé qu'avec scikit-learn installé. | 20/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.

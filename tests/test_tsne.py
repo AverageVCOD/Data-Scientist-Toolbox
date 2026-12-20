@@ -67,3 +67,17 @@ def test_tsne_code_r(client, dinosaures):
     rep = client.post("/api/exploitation/ajouter", json={"lot": [
         {"type": "tsne", "params": {"variables": v, "perplexite": 20}, "elements": ["carte"]}]})
     assert rep.status_code == 200, rep.text
+
+
+def test_tsne_sans_scikit_learn_message_lisible(client, dinosaures, monkeypatch):
+    """Sans l'outil scikit-learn : une phrase claire (pas une erreur interne), page et code R."""
+    import sys
+    import pytest
+    import exportr_stats
+    from donnees import ErreurImport
+    monkeypatch.setitem(sys.modules, "sklearn", None)
+    monkeypatch.setitem(sys.modules, "sklearn.manifold", None)
+    rep = client.post("/api/multivarie/tsne", json={"variables": _variables(client)})
+    assert rep.status_code == 422 and "scikit-learn" in rep.json()["detail"]
+    with pytest.raises(ErreurImport, match="scikit-learn"):
+        exportr_stats.tsne(_variables(client), None, None)

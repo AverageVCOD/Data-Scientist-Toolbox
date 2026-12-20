@@ -327,7 +327,11 @@ def tsne(variables, colorer=None, perplexite=None):
     Les variables sont centrées-réduites. Au-delà de `tsne_max` lignes, un tirage au hasard (même
     graine) est utilisé : la méthode devient lente sur beaucoup de lignes.
     """
-    from sklearn.manifold import TSNE
+    try:
+        from sklearn.manifold import TSNE
+    except ImportError:
+        raise ErreurImport("Le t-SNE a besoin de l'outil « scikit-learn », qui n'est pas installé. "
+                           "Ouvre l'Accueil, onglet « Mon ordinateur », puis installe-le.")
     df, types, _, ordres = univarie.jeu_actif()
     variables = _choisir(df, types, ordres, variables, "quanti", 2)
     ok = df[variables].notna().all(axis=1)

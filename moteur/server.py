@@ -875,6 +875,7 @@ def api_acp(corps: dict = Body(default={})):
 
 @app.post("/api/multivarie/tsne")
 def api_tsne(corps: dict = Body(default={})):
+    _exiger({"pandas", "numpy", "sklearn", "scipy"})
     return _importe(multivarie.tsne, corps.get("variables"), corps.get("colorer"),
                     corps.get("perplexite"))
 
