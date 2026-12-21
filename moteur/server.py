@@ -35,6 +35,7 @@ import clustering
 import groupes
 import donnees
 import exploitation
+import ouvrir_r
 import fuites
 import miseajour
 import graphiques
@@ -306,6 +307,11 @@ def api_disque():
 @app.get("/api/ressources")
 def api_ressources():
     return _ressources()
+
+
+@app.get("/api/ressources/regions-liste")
+def api_regions_liste():
+    return ressources.liste_regions()
 
 
 @app.get("/api/ressources/fichier/{ident}")
@@ -1295,7 +1301,8 @@ async def api_carte(corps: dict = Body(default={})):
             else {"pandas", "numpy"})
     _champs(corps, "lat", "lon")
     return await run_in_threadpool(_importe, carte.points, corps.get("lat"), corps.get("lon"),
-                                   corps.get("couleur") or None, corps.get("taille") or None)
+                                   corps.get("couleur") or None, corps.get("taille") or None,
+                                   corps.get("zone") or None)
 
 
 # ------------------------------------------------------------------ analyse de texte
@@ -1541,6 +1548,16 @@ def _envoyer(fabrique):
 @app.get("/api/exploitation/telecharger")
 def api_exploitation_telecharger():
     return _envoyer(exploitation.telecharger)
+
+
+@app.get("/api/exploitation/ouvrir")
+def api_exploitation_ouvrir_options():
+    return ouvrir_r.options()
+
+
+@app.post("/api/exploitation/ouvrir")
+def api_exploitation_ouvrir(corps: dict = Body(default={})):
+    return {"message": _exploit(ouvrir_r.ouvrir, corps.get("avec"))}
 
 
 @app.get("/api/exploitation/donnees")

@@ -27,6 +27,14 @@ def test_propose_la_jointure_sur_la_cle_commune(client, dinosaures):
     interne = ap["lignes"]
     ext = client.post("/api/projet/ajout/apercu", json={**p["propose"], "garder": "outer"}).json()
     assert ext["lignes"] > interne          # l'externe garde aussi les lignes sans correspondance
+    url = "/api/projet/ajout/apercu"
+    gauche = client.post(url, json={**p["propose"], "garder": "left"}).json()
+    droite = client.post(url, json={**p["propose"], "garder": "right"}).json()
+    # gauche : tout le jeu actuel ; droite : tout le fichier ajouté ; externe : au moins les deux
+    assert gauche["info"]["lignes"][0] <= gauche["lignes"]
+    assert droite["info"]["lignes"][1] <= droite["lignes"]
+    assert interne <= gauche["lignes"] <= ext["lignes"]
+    assert interne <= droite["lignes"] <= ext["lignes"]
     choix = {**p["propose"], "garder": "inner"}
     etat = client.post("/api/projet/ajout/appliquer", json=choix).json()
     noms = [c["nom"] for c in etat["colonnes"]]
@@ -121,6 +129,9 @@ def test_tableau_tri_taille_et_ligne(client):
     assert d["lignes"][0]["valeurs"][0] == 40
     p = client.post("/api/tableau", json={"taille": "25 %"}).json()
     assert len(p["lignes"]) == 10 and p["voulu"] == 10
+    # le pourcentage se compte sur le jeu entier, même quand un filtre réduit le résultat
+    pf = client.post("/api/tableau", json={"taille": "25 %", "filtres": {"mesure": ">30"}}).json()
+    assert pf["voulu"] == 10 and pf["total"] < pf["total_jeu"]
     assert client.post("/api/tableau", json={"taille": "30000"}).status_code == 422
     f = client.post("/api/tableau", json={"taille": "100", "filtres": {"mesure": ">30"}}).json()
     assert f["total"] == 10 and all(r["valeurs"][0] > 30 for r in f["lignes"])
@@ -146,3 +157,17 @@ def test_ecritures_proches_rapprochent_les_fautes_de_frappe(client, dinosaures):
                          ("Tyrannosaurus  rex", "Tyrannosaurus rex")):
         assert cles[faute] == cles[juste], faute
     assert cles["Allosaurus"] != cles["Ankylosaurus"]     # deux vraies espèces restent séparées
+
+
+def test_code_r_ne_met_pas_en_facteur_une_colonne_absorbee(client):
+    a = "".join(f"{'chat' if i % 2 else 'chien'};;{i}\n" for i in range(20))
+    b = "".join(f";{'oiseau' if i % 2 else 'poisson'};{i}\n" for i in range(20))
+    _projet(client, "essai facteurs", "espece;espece_ajout;n\n" + a + b)
+    rep = client.post(OPERATION, json={"op": "fusionner", "col": "espece", "avec": "espece_ajout"})
+    assert rep.status_code == 200, rep.text
+    lot = [{"type": "univarie", "params": {"variable": "n"}}]
+    assert client.post("/api/exploitation/ajouter", json={"lot": lot}).status_code == 200
+    code = client.get("/api/exploitation/apercu").text
+    assert "espece_ajout" in code and 'df[[\\"espece_ajout\\"]] <- NULL' in code
+    liste = code.split("Types finaux")[1].split("factor(df[[v]])")[0]
+    assert "espece" in liste and "espece_ajout" not in liste

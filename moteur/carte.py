@@ -228,7 +228,10 @@ def _couleurs(df, ligne, couleur, types, ordres, calcul=None):
         if t is not None:
             vc[str(t)] = vc.get(str(t), 0) + 1
     ordre = sorted(vc, key=lambda m: (-vc[m], m))
-    garde = ordre[:lim('max_modalites_carte')]
+    maxi = lim('max_modalites_carte')
+    if len(ordre) == maxi + 1:       # « Autres » ne contiendrait qu'une modalité : autant la nommer
+        maxi += 1
+    garde = ordre[:maxi]
     reste = ordre[len(garde):]
     pos = {m: i for i, m in enumerate(garde)}
     idx = np.array([-1 if t is None else pos.get(str(t), len(garde)) for t in texte])
@@ -242,14 +245,21 @@ def _couleurs(df, ligne, couleur, types, ordres, calcul=None):
 
 
 def _tailles(df, ligne, taille, types, ordres):
-    """Taille relative (0 à 1) de chaque point, d'après une variable numérique."""
+    """Taille relative (0 à 1) de chaque point, d'après une variable numérique, et la légende
+    de taille : trois repères (le plus petit, le milieu, le plus grand) avec leur taille."""
     x = _colonne(df, taille, types, ordres, "La taille").loc[ligne].to_numpy()
     valides = ~np.isnan(x)
     if not valides.any():
-        return np.zeros(len(x)), len(x)
+        return np.zeros(len(x)), len(x), []
     bas, haut = np.quantile(x[valides], [0.02, 0.98])
     t = np.zeros(len(x)) if haut == bas else np.clip((x - bas) / (haut - bas), 0, 1)
-    return np.where(valides, t, 0.0), int((~valides).sum())
+    if haut == bas:
+        repere = [{"valeur": float(bas), "t": 0.0, "borne": ""}]
+    else:
+        repere = [{"valeur": float(bas), "t": 0.0, "borne": "≤"},
+                  {"valeur": float((bas + haut) / 2), "t": 0.5, "borne": ""},
+                  {"valeur": float(haut), "t": 1.0, "borne": "≥"}]
+    return np.where(valides, t, 0.0), int((~valides).sum()), repere
 
 
 def cadre_auto(x, y):
@@ -262,6 +272,17 @@ def cadre_auto(x, y):
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     return [round(max(-180.0, cx - lx / 2 - mx), 3), round(max(-90.0, cy - ly / 2 - my), 3),
             round(min(180.0, cx + lx / 2 + mx), 3), round(min(90.0, cy + ly / 2 + my), 3)]
+
+
+def cadre_dense(x, y):
+    """La fenêtre qui entoure le gros des points : on laisse de côté les 5 % les plus extrêmes
+    de chaque côté (quelques points lointains ne dictent plus l'échelle). Peu de points : le cadre
+    habituel."""
+    if len(x) < 20:
+        return cadre_auto(x, y)
+    xs, ys = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    return cadre_auto([np.percentile(xs, 5), np.percentile(xs, 95)],
+                      [np.percentile(ys, 5), np.percentile(ys, 95)])
 
 
 def retenus(lat, lon):
@@ -281,8 +302,31 @@ def retenus(lat, lon):
         "inverses": int(inverse.sum())}
 
 
-def points(lat, lon, couleur=None, taille=None):
+def _zone(zone):
+    """La zone demandée (ouest, sud, est, nord), ou None."""
+    if not zone:
+        return None
+    try:
+        x0, y0, x1, y1 = (float(v) for v in zone)
+    except (TypeError, ValueError):
+        raise ErreurImport("La zone demandée n'est pas valide : recharge la page.") from None
+    if not all(np.isfinite([x0, y0, x1, y1])) or x0 >= x1 or y0 >= y1:
+        raise ErreurImport("La zone demandée n'est pas valide : recharge la page.")
+    return [x0, y0, x1, y1]
+
+
+def points(lat, lon, couleur=None, taille=None, zone=None):
+    """Les points de la carte. Avec une zone (ouest, sud, est, nord), la carte, la légende, les
+    classes et l'échelle de taille ne reposent que sur les points de la zone : c'est un filtre
+    de la carte seule, les analyses des autres pages gardent toutes les lignes."""
     df, types, ordres, la, lo, bons, ecartes = retenus(lat, lon)
+    zone, hors_zone = _zone(zone), 0
+    if zone:
+        dedans = bons & lo.between(zone[0], zone[2]) & la.between(zone[1], zone[3])
+        if not dedans.any():
+            raise ErreurImport("Aucun point dans la zone affichée : élargis la vue, ou clique sur "
+                               "« Recalcul avec toutes les valeurs ».")
+        hors_zone, bons = int(bons.sum() - dedans.sum()), dedans
     ligne = df.index[bons.to_numpy()]
     n_bons = len(ligne)
     echantillon = n_bons > lim('max_points_carte')
@@ -295,10 +339,11 @@ def points(lat, lon, couleur=None, taille=None):
         calcul = noms_calcules(couleur[1:], ligne, df, lat, lon)
         nom_couleur = next(c["nom"] for c in CALCULEES if c["id"] == couleur)
     idx, legende, manquants, detail = _couleurs(df, ligne, couleur, types, ordres, calcul)
-    t, sans_taille = _tailles(df, ligne, taille, types, ordres) if taille else \
-        (np.full(len(ligne), 0.4), 0)
+    t, sans_taille, repere = _tailles(df, ligne, taille, types, ordres) if taille else \
+        (np.full(len(ligne), 0.4), 0, [])
     lats, lons = la.loc[ligne].round(5).tolist(), lo.loc[ligne].round(5).tolist()
     cadre = cadre_auto(lo[bons].tolist(), la[bons].tolist())
+    cadre_serre = cadre_dense(lo[bons].tolist(), la[bons].tolist())
     avis = []
     if ecartes["inverses"] and ecartes["inverses"] >= ecartes["hors_plage"] / 2:
         avis.append("Beaucoup de lignes ont une latitude hors de −90 à 90 mais une longitude "
@@ -315,4 +360,5 @@ def points(lat, lon, couleur=None, taille=None):
             "l": [int(i) + 1 for i in ligne], "gris": GRIS, "palette": PALETTE,
             "t": [round(v, 3) for v in t],
             "legende": legende, "manquants": manquants, "sans_taille": sans_taille,
-            "detail": detail, "cadre": cadre, "avis": avis}
+            "legende_taille": repere, "zone": zone, "hors_zone": hors_zone,
+            "detail": detail, "cadre": cadre, "cadre_dense": cadre_serre, "avis": avis}

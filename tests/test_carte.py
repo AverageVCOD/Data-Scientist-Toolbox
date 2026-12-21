@@ -26,6 +26,17 @@ def test_points_dinosaures_tous_valides(client, dinosaures):
     assert max(r["x"]) <= 180 and min(r["y"]) >= -90
 
 
+def test_legende_de_taille(client, dinosaures):
+    base = {"lat": "latitude", "lon": "longitude"}
+    assert client.post("/api/carte", json=base).json()["legende_taille"] == []
+    r = client.post("/api/carte", json={**base, "taille": "longueur_m"}).json()
+    repere = r["legende_taille"]
+    assert [e["t"] for e in repere] == [0.0, 0.5, 1.0]
+    assert [e["borne"] for e in repere] == ["≤", "", "≥"]
+    assert repere[0]["valeur"] < repere[1]["valeur"] < repere[2]["valeur"]
+    assert min(r["t"]) == 0 and max(r["t"]) == 1
+
+
 def test_demande_incomplete_ou_mauvaise(client, dinosaures):
     assert client.post("/api/carte", json={"lat": "latitude"}).status_code == 400
     r = client.post("/api/carte", json={"lat": "latitude", "lon": "latitude"})
@@ -82,6 +93,28 @@ def test_cadre_auto_entoure_les_points():
     x0, y0, x1, y1 = carte.cadre_auto([2.0, 3.0], [48.0, 49.0])
     assert x0 < 2.0 and x1 > 3.0 and y0 < 48.0 and y1 > 49.0
     assert carte.cadre_auto([], []) == [-180.0, -60.0, 180.0, 85.0]
+
+
+def test_recalcul_sur_la_zone_visible(client, dinosaures):
+    import exploitation
+    base = {"lat": "latitude", "lon": "longitude", "couleur": "continent", "taille": "longueur_m"}
+    tout = client.post("/api/carte", json=base).json()
+    zone = [-130, 20, -60, 60]
+    r = client.post("/api/carte", json={**base, "zone": zone}).json()
+    assert 0 < r["n_affiches"] < tout["n_affiches"]
+    assert r["hors_zone"] == tout["n_bons"] - r["n_bons"] > 0
+    assert all(zone[0] <= x <= zone[2] and zone[1] <= y <= zone[3] for x, y in zip(r["x"], r["y"]))
+    assert sum(e["n"] for e in r["legende"]) < sum(e["n"] for e in tout["legende"])
+    assert r["legende_taille"] != tout["legende_taille"] and tout["zone"] is None
+    assert r["n_total"] == tout["n_total"] == len(dinosaures)      # le jeu garde toutes ses lignes
+    p = {**base, "zone": zone}
+    code = exploitation.generer("carte", p, None)["code"]
+    assert "d$lon >= -130.0 & d$lon <= -60.0 & d$lat >= 20.0 & d$lat <= 60.0" in code
+    assert "d$lon >= -130.0" not in exploitation.generer("carte", base, None)["code"]
+    for mauvaise in ([1, 2, 3], [10, 0, 5, 20], ["a", "b", "c", "d"]):
+        assert client.post("/api/carte", json={**base, "zone": mauvaise}).status_code == 422
+    vide = client.post("/api/carte", json={**base, "zone": [-179, -89, -178, -88]})
+    assert vide.status_code == 422 and "Aucun point" in vide.json()["detail"]
 
 
 def test_code_r_carte_et_retouche(client, dinosaures):
@@ -178,3 +211,29 @@ def test_code_r_respecte_les_infos_masquees(client, dinosaures):
         assert "qqline" not in exportr_stats.univarie_variable("longueur_m")["code"]
     finally:
         graphiques.ecrire(cle, None)
+
+
+def test_cadre_dense_ignore_les_points_lointains():
+    import carte
+    x = [2.0 + i * 0.01 for i in range(100)] + [150.0]
+    y = [48.0 + i * 0.01 for i in range(100)] + [-30.0]
+    large, serre = carte.cadre_auto(x, y), carte.cadre_dense(x, y)
+    assert large[2] > 140 and serre[2] < 10 and serre[3] < 60
+    assert carte.cadre_dense(x[:5], y[:5]) == carte.cadre_auto(x[:5], y[:5])
+
+
+def test_liste_des_regions_d_un_pays(monkeypatch, tmp_path):
+    import json
+    import ressources
+    carre = {"type": "Polygon", "c": [[[6.3, 49.1], [7.4, 49.1], [7.4, 49.6], [6.3, 49.6]]]}
+    f = tmp_path / "regions.json"
+    f.write_text(json.dumps([{"n": "Sarre", "o": "Saarland", "p": "Germany", "g": carre},
+                             {"n": "Moselle", "p": "France", "g": carre}]), encoding="utf-8")
+    monkeypatch.setattr(ressources, "installee", lambda i: True)
+    monkeypatch.setattr(ressources, "chemin", lambda i: f)
+    ressources._cache_regions.clear()
+    liste = ressources.liste_regions()
+    assert liste["DE"][0]["n"] == "Sarre" and liste["DE"][0]["o"] == "Saarland"
+    assert liste["FR"][0]["boite"] == [6.3, 49.1, 7.4, 49.6]
+    monkeypatch.setattr(ressources, "installee", lambda i: False)
+    assert ressources.liste_regions() == {}

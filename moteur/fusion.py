@@ -192,7 +192,7 @@ def _empiler(proj, avant, apres, nom, pd):
 
 def _jointure(options, avant, apres, pd):
     mode, garder = options["mode"], options.get("garder", "inner")
-    if garder not in ("inner", "outer"):
+    if garder not in ("inner", "outer", "left", "right"):
         raise ErreurImport("Choisis de garder ou non les lignes sans correspondance.")
     if mode == "using":
         kg = kd = list(options.get("cles") or [])

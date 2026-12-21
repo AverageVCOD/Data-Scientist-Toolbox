@@ -27,3 +27,16 @@ def test_holt_winters_du_code_r_accepte_les_saisons_longues():
     import exportr_modeles
     assert "hw(" not in exportr_modeles.PREVISION_R["hw"]
     assert "HoltWinters(" in exportr_modeles.PREVISION_R["hw"]
+
+
+def test_ouvrir_dans_rstudio_ecrit_les_fichiers(client, dinosaures):
+    from pathlib import Path
+    opt = client.get("/api/exploitation/ouvrir").json()
+    assert set(opt) == {"rstudio", "windows", "dossier"}
+    # hors Windows ou sans RStudio : une erreur claire, mais les fichiers sont déjà écrits
+    rep = client.post("/api/exploitation/ouvrir", json={"avec": "rstudio"})
+    if not opt["rstudio"]:
+        assert rep.status_code == 422 and "RStudio" in rep.json()["detail"]
+    dossiers = [d for d in (Path(opt["dossier"])).iterdir() if d.is_dir()]
+    assert dossiers and any(dossiers[0].rglob("*.R*"))
+    assert client.post("/api/exploitation/ouvrir", json={"avec": "autre"}).status_code == 422

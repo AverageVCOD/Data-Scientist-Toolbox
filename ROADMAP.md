@@ -130,8 +130,7 @@ Fait : désinstallation sans orphelins, 21 langues, formes ciblées, infos masqu
 - **Code R des jointures et des empilements** : aujourd'hui le code relit le fichier fusionné (H52) ; à écrire : relire les deux fichiers et refaire la jointure (`merge()`), exception à S30 ouverte. À vérifier aussi avec `tests/verifier_code_r.py` : la fusion de deux colonnes (T309).
 - **Tableau** : sélection de cellules, copie vers Excel, colonnes masquables, tri sur plusieurs colonnes : non faits.
 - **Régions du monde** : un contour déjà téléchargé en 50m doit être supprimé puis retéléchargé (T302) ; une vérification automatique de la version du fichier est à ajouter.
-- **Page développeur** : à tester chez le propriétaire : le push contre GitHub (identifiants Windows), le zip « Download ZIP » sans les fichiers de développement (H56). Pas d'actions de conflit (pull, rebase) : la page donne la commande à taper.
-- **Carte** : symboles de la dyschromatopsie et taille selon une variable : non reproduit (T317), en attente des étapes exactes.
+- **Page développeur** : à tester chez le propriétaire : le push contre GitHub (identifiants Windows), Pas d'actions de conflit (pull, rebase) : la page donne la commande à taper.
 - **Bouton « Ça ne marche pas »** : seulement s'il reste compact.
 - **Intégration continue (GitHub Actions)** : abandonnée pour l'instant ; les contrôles tournent avec `pytest tests`.
 - **Installateur Windows** : refusé. Signer le `.bat` : méthode à étudier.

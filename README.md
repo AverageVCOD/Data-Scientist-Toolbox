@@ -36,11 +36,41 @@ Les nouveautés sont publiées sur GitHub ; **« Ce qui a changé dans cette ver
 | `lancer.bat` | Lance DST |
 | `moteur/` | Le programme (Python) |
 | `web/` | L'interface (ce que tu vois dans le navigateur) |
-| `tests/` | Les tests automatiques (pour ceux qui modifient DST) |
 | `exemples/` | Deux jeux de données fictifs pour essayer (dinosaures et articles d'archéologues) |
-| `DECISIONS.md` | Le journal daté des décisions et des modifications |
-| `ROADMAP.md` | Ce qui est fait et ce qui est prévu |
-| `CONTEXTE_PROJET.md` | La vision et les principes du projet |
+
+Les fichiers de développement (`tests/`, `DECISIONS.md`, `ROADMAP.md`, `CONTEXTE_PROJET.md`) sont sur la page GitHub du projet mais pas dans le ZIP : voir la partie suivante.
+
+## Vous voulez vous approprier DST ? Faites-vous plaisir
+DST est écrit pour être lu et modifié : du Python simple côté serveur, des pages HTML et JavaScript sans framework ni étape de compilation côté interface. Tout reste en français.
+
+**Récupérer tout le projet** (le ZIP est allégé) : `git clone https://github.com/AverageVCOD/Data-Scientist-Toolbox.git`, ou le bouton **Code** de la page GitHub, puis **Open with GitHub Desktop**.
+
+**Ce qu'il faut installer** : Python 3.10 ou plus, git, et les outils de développement : `pip install -r requirements-dev.txt` (ajoute `pytest` et `httpx` à ce que DST utilise déjà). Un éditeur de code suffit (Visual Studio Code par exemple). Aucun autre outil.
+
+**Lancer DST pendant que tu modifies** : `lancer.bat`, ou à la main depuis le dossier du projet :
+`python -m uvicorn server:app --app-dir moteur --host 127.0.0.1 --port 8000 --reload`
+puis ouvre http://127.0.0.1:8000. Avec `--reload`, une modification du Python relance le serveur ; une modification de `web/` se voit en rechargeant la page.
+
+**Vérifier que rien n'est cassé** : `python -m pytest tests -q`. Les tests s'exécutent sur une copie de DST et n'abîment pas ton dossier `espace`.
+
+**S'y retrouver**
+| Où | Ce qu'on y trouve |
+|---|---|
+| `moteur/server.py` | Les routes de l'application (une par action de l'interface) |
+| `moteur/*.py` | Un module par domaine : `univarie`, `bivarie`, `regression`, `serie`, `carte`, `texte`, `fusion`, `tableau`… |
+| `moteur/exportr*.py` | La génération du code R : tout résultat ou réglage de l'interface doit s'y retrouver |
+| `moteur/reglages.py` | Les limites et seuils réglables dans Paramètres |
+| `web/layout.js` et `web/style.css` | Le menu, la mise en page et les composants partagés |
+| `web/graphes.js` | Les graphiques : téléchargement, « Modifier le graphique », formes pour le daltonisme |
+| `web/lexique.json`, `web/cours.json` | Le lexique et les cours intégrés |
+| `DECISIONS.md` | Le journal daté, les règles du projet (S1, S2…) et les décisions (T…) : à lire avant de changer un comportement |
+| `ROADMAP.md`, `CONTEXTE_PROJET.md` | Ce qui reste à faire, la vision et les principes |
+
+**Les règles à garder en tête** (elles sont vérifiées par `tests/test_regles.py`) : lignes Python de 100 caractères au plus, texte lisible (12 px au moins), aucune donnée qui quitte l'ordinateur sans clic explicite, des messages d'erreur en français et jamais de chiffre inventé.
+
+**Travailler proprement avec git** : `main` ne reçoit que des versions qui marchent, le travail courant va sur une branche `dev`, et un gros chantier risqué sur une branche `feature/…` fusionnée dans `dev` quand elle est finie.
+
+**Garder des fichiers pour toi** : tout ce que tu ajoutes dans `.gitignore` reste sur ton ordinateur et n'est jamais envoyé sur GitHub (c'est ce que fait l'auteur pour ses propres outils).
 
 ## Limites actuelles
 - Windows uniquement (Linux et macOS : pas encore).
@@ -51,18 +81,20 @@ Les nouveautés sont publiées sur GitHub ; **« Ce qui a changé dans cette ver
 Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée prochainement.
 
 ## Changelog depuis le dernier push
-*(Cette section s'accumule lot après lot et se vide après chaque push : elle décrit ce qui a changé depuis la dernière version envoyée sur GitHub.)*
+*(Cette section s'accumule lot après lot ; elle est vidée quand l'auteur dit avoir poussé : elle décrit ce qui a changé depuis la dernière version envoyée sur GitHub.)*
 
-### Lot du 21/12
-- **Vérification et nettoyage** : le bouton cliqué affiche « En cours… » pendant l'opération ; un bouton grisé sans ce texte n'a rien à appliquer.
-- **Dépôt** : les fichiers de développement (tests, DECISIONS, ROADMAP, CONTEXTE) ne sont plus dans le zip « Download ZIP » de GitHub.
-
-### Lot du 20/12
-- **Jeu d'exemple « Articles d'archéologues »** : 630 textes fictifs (au lieu de 170), qui couvrent plus de 600 spécimens de Dinosaures ; bouton « Astuce » pour les deux jeux, en style hachuré discret.
-- **Import, ajouter un fichier** : DST propose d'empiler (mêmes colonnes), de joindre sur la colonne commune (USING) ou de joindre deux colonnes de noms différents (ON) ; jointure interne par défaut, externe en option ; aperçu du résultat et avertissements non bloquants. Le texte « Fichiers empilés » a un bouton « C'est compris ».
-- **Import, nouvel onglet « Tableau »** : une ligne face à l'ensemble (les n° de ligne de la Vérification y renvoient) et un tableau type tableur (tri par clic, nombre de lignes en valeur ou en %, recherche, filtres, vides hachurés).
-- **Vérification et nettoyage** : nouvel onglet « Fusionner deux colonnes » (taille_cm et taille_m) avec choix de la colonne qui prime et avertissements ; « Regrouper les écritures proches » au-dessus du tableau, et il rapproche aussi les fautes de frappe (Tyrannnosaurus) ; plus de double clic possible sur une étape (page et serveur).
-- **Mon ordinateur** : « Utile pour… » ne se replie plus pendant un téléchargement ; titres de catégorie plus visibles ; le message « Il manque l'outil pandas » donne la vraie cause, et DST dit de le relancer après une installation.
-- **Carte** : « Régions du monde » couvre 253 pays (fichier plus détaillé : supprime l'ancien puis retélécharge-le dans Mon ordinateur).
-- **Types** : nominale affichée « facteur (factor) ».
-- **Documentation** : DECISIONS.md (T299 à T310, retours reçus au §7), ROADMAP.md §11.
+### Lot du 21/12 (suite)
+- **Carte** : légende de taille (trois repères petit, milieu, grand) sous la légende de couleur quand une variable donne la taille des points.
+- **Carte** : bouton « Recalculer avec les points à l'écran » (puis « Recalcul avec toutes les valeurs ») : la carte, sa légende, ses couleurs et ses tailles ne reposent que sur les points visibles ; les analyses des autres pages gardent toutes les lignes. Le code R exporté filtre la même zone.
+- **Import, onglet « Tableau »** : un filtre ou une recherche s'applique avec Entrée ou en cliquant ailleurs, au lieu de recharger à chaque lettre (on ne perd plus la zone de texte).
+- **Tableaux repliables** : plus de double tableau à dérouler (par exemple dans Séries temporelles).
+- **Boutons figés pendant un calcul** : une bulle « Changement en cours… » explique pourquoi rien ne répond (case « Utiliser le jeu modifié », par exemple).
+- **Code R** : après « Fusionner deux colonnes », le script ne tente plus de transformer en facteur la colonne absorbée (erreur « le tableau de remplacement a 0 ligne »).
+- **Cours** : six cours de Eirini VOTSI (Big Data et les six V, régression linéaire simple et multiple, Ridge, Lasso, validation croisée) dans l'aide « ? » et le lexique, avec son nom à la place de la mention « temporaire ».
+- **Carte, « Cadrer sur »** : sous un pays, une seconde liste pour cadrer sur une de ses régions (niveau « Régions du monde » téléchargé), noms en français ; et un cadrage « Là où il y a le plus de points ».
+- **Code R** : le bouton Télécharger se déroule : « Télécharger et ouvrir dans RStudio », ou ouvrir le dossier des fichiers.
+- **Cases à cocher** : supprimer plusieurs colonnes presque identiques d'un coup (Vérification, Doublons) ; installer ou désinstaller plusieurs outils d'un coup (Mon ordinateur), la sélection survit aux rafraîchissements.
+- **Import, onglet « Tableau »** : un pourcentage de lignes se compte sur tout le jeu (10 % du jeu = 240 lignes), même avec un filtre.
+- **Carte** : « Autres » prend le vrai nom quand il ne cache qu'une modalité ; le recalcul sur les points à l'écran garde la vue.
+- **Ajouter un fichier** : jointures « toutes les lignes du jeu actuel » (left) et « toutes les lignes du fichier ajouté » (right).
+- **README** : nouvelle partie « Vous voulez vous approprier DST ? Faites-vous plaisir » (outils, lancement, tests, repères dans le code).

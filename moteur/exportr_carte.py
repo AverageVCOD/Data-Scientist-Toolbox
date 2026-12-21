@@ -108,7 +108,8 @@ def carte_r(params, elements=None):
         raise ErreurImport("Choisis la latitude et la longitude avant d'ajouter la carte.")
     if not _choisis(elements, [e[0] for e in ELEMENTS_CARTE]):
         raise ErreurImport("Coche au moins un élément à ajouter.")
-    res = carte.points(p["lat"], p["lon"], p.get("couleur") or None, p.get("taille") or None)
+    res = carte.points(p["lat"], p["lon"], p.get("couleur") or None, p.get("taille") or None,
+                       p.get("zone") or None)
     sp = _retouche("carte", TITRE)
     m = sp.get("masquer", {})
     titre = '""' if m.get("titre") else rs(sp["titre"]) if "titre" in sp else rs(TITRE)
@@ -126,6 +127,11 @@ def carte_r(params, elements=None):
             "# comme dans DST : lignes sans coordonnée, hors plage ou à (0 ; 0) écartées",
             "d <- d[!is.na(d$lon) & !is.na(d$lat) & abs(d$lat) <= 90 & abs(d$lon) <= 180 &",
             "       !(d$lat == 0 & d$lon == 0), ]"]
+    if res["zone"]:
+        zx0, zy0, zx1, zy1 = res["zone"]
+        code += ["# « Recalculer avec les points à l'écran » : seuls les points de la zone "
+                 f"comptent ({res['hors_zone']} hors zone)",
+                 f"d <- d[d$lon >= {zx0} & d$lon <= {zx1} & d$lat >= {zy0} & d$lat <= {zy1}, ]"]
     if res["echantillon"]:
         code.append(f"# DST n'en dessine que {res['n_affiches']} (tirage au hasard, limite "
                     "réglable) ; ce code les dessine toutes.")

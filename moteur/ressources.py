@@ -102,8 +102,12 @@ def contours(brut, d):
             continue
         nom = pr.get("name_fr") or pr.get("nom") or pr.get("name") or pr.get("NAME") or "?"
         pays = pr.get("admin") or pr.get("ADMIN") or ""
-        sortie.append({"n": nom, "p": pays, "g": {"type": g["type"],
-                                                   "c": _arrondi(g["coordinates"], d)}})
+        autre = pr.get("name_local") or pr.get("name") or ""
+        entree = {"n": nom, "p": pays, "g": {"type": g["type"],
+                                              "c": _arrondi(g["coordinates"], d)}}
+        if autre and autre != nom:      # le nom d'origine, affiché entre parenthèses
+            entree["o"] = autre
+        sortie.append(entree)
     return sortie
 
 
@@ -144,6 +148,52 @@ def telecharger(ident, url=None):
     print(f"Successfully installed {r['nom']} ({final.stat().st_size // 1024} Ko)", flush=True)
 
 
+_cache_regions = {}
+
+
+def _boite_principale(g):
+    """(ouest, sud, est, nord) du plus grand morceau d'une géométrie."""
+    polys = [g["c"]] if g["type"] == "Polygon" else g["c"]
+    meilleure, aire = None, -1.0
+    for rings in polys:
+        xs, ys = [p[0] for p in rings[0]], [p[1] for p in rings[0]]
+        b = (min(xs), min(ys), max(xs), max(ys))
+        if (b[2] - b[0]) * (b[3] - b[1]) > aire:
+            meilleure, aire = b, (b[2] - b[0]) * (b[3] - b[1])
+    return [round(v, 3) for v in meilleure]
+
+
+def _iso_par_nom_anglais():
+    """{nom anglais du pays: code à 2 lettres}, d'après le fond de pays embarqué."""
+    topo = json.loads((Path(__file__).resolve().parent.parent / "web"
+                       / "carte-monde50.json").read_text(encoding="utf-8"))
+    geoms = next(iter(topo["objects"].values()))["geometries"]
+    return {g["properties"]["n"]: g["properties"]["i"] for g in geoms
+            if g.get("properties", {}).get("i")}
+
+
+def liste_regions():
+    """{code pays: [{n, o, boite}]} pour cadrer la carte sur une région. Léger : pas de contours.
+    Vide si le niveau « Régions du monde » n'est pas téléchargé."""
+    if not installee("regions"):
+        return {}
+    f = chemin("regions")
+    cle = f.stat().st_mtime
+    if _cache_regions.get("cle") == cle:
+        return _cache_regions["liste"]
+    iso = _iso_par_nom_anglais()
+    liste = {}
+    for e in json.loads(f.read_text(encoding="utf-8")):
+        code = iso.get(e.get("p"))
+        if code:
+            liste.setdefault(code, []).append(
+                {"n": e["n"], "o": e.get("o", ""), "boite": _boite_principale(e["g"])})
+    for v in liste.values():
+        v.sort(key=lambda r: r["n"].casefold())
+    _cache_regions.update(cle=cle, liste=liste)
+    return liste
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in PAR_ID:
         raise SystemExit("Ressource inconnue.")
@@ -151,3 +201,4 @@ if __name__ == "__main__":
         telecharger(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
     except OSError as e:
         raise SystemExit(f"Le téléchargement a échoué ({e}). Vérifie ta connexion internet.")
+
