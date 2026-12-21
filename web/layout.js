@@ -301,10 +301,10 @@
     const cle = b.dataset.cle, cr = cours[cle];
     const titre = (mot ? mot.terme : (cr && cr.titre) || cle).replace(/[<>&]/g, '');
     const defin = mot ? `<p>${esc(mot.def)}</p>${cr ? '' : `<p class="small"><a href="comprendre.html#lex-${mot.id}">Voir dans le lexique</a></p>`}` : '';
-    const detail = cr ? `<div class="cours-temp">TEMPORAIRE - GÉNÉRÉ PAR CLAUDE</div><div class="cours">${cr.html}</div>` : (mot ? '' : '<p class="muted">Le cours sur cette notion sera ajouté ici prochainement.</p>');
+    const detail = cr ? (cr.auteur ? `<p class="small muted" style="margin:10px 0 4px">Cours de ${esc(cr.auteur)}.</p>` : '<div class="cours-temp">TEMPORAIRE - GÉNÉRÉ PAR CLAUDE</div>') + `<div class="cours">${cr.html}</div>` : (mot ? '' : '<p class="muted">Le cours sur cette notion sera ajouté ici prochainement.</p>');
     let d = document.getElementById('aideDlg');
     if (!d) { d = document.createElement('dialog'); d.id = 'aideDlg'; d.className = 'aide'; document.body.appendChild(d); }
-    d.innerHTML = (cr ? '<span class="claude-tag">Claude</span>' : '') + `<h2>${titre}</h2>` + defin + detail
+    d.innerHTML = (cr ? (cr.auteur ? `<span class="claude-tag prof">${esc(cr.auteur)}</span>` : '<span class="claude-tag">Claude</span>') : '') + `<h2>${titre}</h2>` + defin + detail
       + '<form method="dialog" style="margin-top:16px;text-align:right"><button class="btn sm">Fermer</button></form>';
     d.showModal();
   });

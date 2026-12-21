@@ -283,6 +283,7 @@ svg.figclic{cursor:crosshair}svg .figsurvol{filter:drop-shadow(0 0 3px #242424)}
 .chip.off{opacity:.45;text-decoration:line-through}
 dialog.aide{max-width:720px;width:calc(100% - 32px);max-height:88vh;overflow:auto}
 .claude-tag{float:right;font-size:12px;font-weight:700;letter-spacing:.04em;color:#fff;background:#586880;border-radius:999px;padding:2px 12px}
+.claude-tag.prof{background:#e9872c}
 .cours-temp{margin:12px 0 8px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#bd681b;background:#fff4e9;border:1px dashed #e9872c;border-radius:8px;padding:5px 10px;text-align:center}
 .cours h4{margin:14px 0 4px;font-size:14px}.cours p,.cours li{font-size:14px;line-height:1.55}
 .cours .formule{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--formule);border-radius:8px;padding:8px 12px;margin:6px 0;overflow-x:auto;white-space:pre}

@@ -372,7 +372,8 @@ def importer(mode_propre=False, decoupage=False):
     lignes_types, finaux, avec_heure = _types_colonnes(proj, resume, brut)
     ops = donnees._operations_actives()
     ids = [n for n, t, _f in finaux if t == "identifiant"]
-    retirees = {e["col"] for e in ops if e["op"] == "supprimer"}
+    retirees = {e["col"] for e in ops if e["op"] == "supprimer"} \
+        | {e["avec"] for e in ops if e["op"] == "fusionner"}      # la colonne absorbée disparaît
     code = [UTILITAIRES]
     if decoupage:
         code += [DECOUPE_R]

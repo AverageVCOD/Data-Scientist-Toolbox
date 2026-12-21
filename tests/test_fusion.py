@@ -157,3 +157,17 @@ def test_ecritures_proches_rapprochent_les_fautes_de_frappe(client, dinosaures):
                          ("Tyrannosaurus  rex", "Tyrannosaurus rex")):
         assert cles[faute] == cles[juste], faute
     assert cles["Allosaurus"] != cles["Ankylosaurus"]     # deux vraies espèces restent séparées
+
+
+def test_code_r_ne_met_pas_en_facteur_une_colonne_absorbee(client):
+    a = "".join(f"{'chat' if i % 2 else 'chien'};;{i}\n" for i in range(20))
+    b = "".join(f";{'oiseau' if i % 2 else 'poisson'};{i}\n" for i in range(20))
+    _projet(client, "essai facteurs", "espece;espece_ajout;n\n" + a + b)
+    rep = client.post(OPERATION, json={"op": "fusionner", "col": "espece", "avec": "espece_ajout"})
+    assert rep.status_code == 200, rep.text
+    lot = [{"type": "univarie", "params": {"variable": "n"}}]
+    assert client.post("/api/exploitation/ajouter", json={"lot": lot}).status_code == 200
+    code = client.get("/api/exploitation/apercu").text
+    assert "espece_ajout" in code and 'df[[\\"espece_ajout\\"]] <- NULL' in code
+    liste = code.split("Types finaux")[1].split("factor(df[[v]])")[0]
+    assert "espece" in liste and "espece_ajout" not in liste

@@ -89,6 +89,8 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 - **Import, onglet « Tableau »** : un filtre ou une recherche s'applique avec Entrée ou en cliquant ailleurs, au lieu de recharger à chaque lettre (on ne perd plus la zone de texte).
 - **Tableaux repliables** : plus de double tableau à dérouler (par exemple dans Séries temporelles).
 - **Boutons figés pendant un calcul** : une bulle « Changement en cours… » explique pourquoi rien ne répond (case « Utiliser le jeu modifié », par exemple).
+- **Code R** : après « Fusionner deux colonnes », le script ne tente plus de transformer en facteur la colonne absorbée (erreur « le tableau de remplacement a 0 ligne »).
+- **Cours** : six cours de Eirini VOTSI (Big Data et les six V, régression linéaire simple et multiple, Ridge, Lasso, validation croisée) dans l'aide « ? » et le lexique, avec son nom à la place de la mention « temporaire ».
 - **Carte, « Cadrer sur »** : sous un pays, une seconde liste pour cadrer sur une de ses régions (niveau « Régions du monde » téléchargé), noms en français ; et un cadrage « Là où il y a le plus de points ».
 - **Code R** : le bouton Télécharger se déroule : « Télécharger et ouvrir dans RStudio », ou ouvrir le dossier des fichiers.
 - **Cases à cocher** : supprimer plusieurs colonnes presque identiques d'un coup (Vérification, Doublons) ; installer ou désinstaller plusieurs outils d'un coup (Mon ordinateur), la sélection survit aux rafraîchissements.
