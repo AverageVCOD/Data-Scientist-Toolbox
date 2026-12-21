@@ -3,3 +3,10 @@
 *.bat text eol=crlf
 *.png binary
 *.zip binary
+
+# Fichiers de développement : dans le dépôt GitHub, mais pas dans le zip « Code > Download ZIP »
+tests/ export-ignore
+requirements-dev.txt export-ignore
+DECISIONS.md export-ignore
+ROADMAP.md export-ignore
+CONTEXTE_PROJET.md export-ignore

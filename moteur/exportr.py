@@ -1,8 +1,8 @@
 """Génération du code R : chaque fonction renvoie un bloc {titre, section, code}.
 
 Le code reproduit ce que DST a fait, avec des fonctions R courantes et des commentaires en
-français. Il n'est jamais exécuté par DST : voir DECISIONS.md (H26 et suivantes) pour ce qui
-peut différer des résultats affichés dans l'application.
+français. Il n'est jamais exécuté par DST : voir DECISIONS.md dans le dépôt GitHub (H26 et
+suivantes) pour ce qui peut différer des résultats affichés dans l'application.
 """
 import re
 import textwrap

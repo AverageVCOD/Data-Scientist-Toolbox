@@ -76,7 +76,7 @@ def commandes_relier():
 
 
 def nouveautes():
-    """La section « Changelog depuis le dernier commit » du README du dossier (ce qui a changé dans
+    """La section « Changelog depuis le dernier push » du README du dossier (ce qui a changé dans
     la version installée), en lignes de texte ; liste vide si elle n'existe pas."""
     try:
         lignes = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()

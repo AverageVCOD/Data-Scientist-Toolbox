@@ -891,4 +891,4 @@ Le principal héritage de VERIA est la logique de création, de réutilisation e
 ## Règles de livraison permanentes (S29 à S31, voir DECISIONS.md)
 - Toute ligne de décision porte sa date (colonne Date, 5 barres verticales par ligne).
 - Tout changement qui touche un résultat, un graphique ou un réglage est reproduit dans le code R exporté.
-- `README.md` se termine par un « Changelog depuis le dernier commit » qui écrase le précédent.
+- `README.md` se termine par un « Changelog depuis le dernier push » qui s'accumule jusqu'au push, puis se vide.

@@ -5,7 +5,7 @@
 - `CONTEXTE_PROJET.md` : **ce que DST est aujourd'hui et ce qu'il veut devenir** (une page à lire en premier), puis la vision, le périmètre, les principes et les versions. Il est corrigé dans la foulée de chaque décision datée (S23).
 - `DECISIONS.md` (ce fichier) : règles de travail de Claude, décisions **datées**, hypothèses à corriger, retours reçus et leur statut (§7), journal et changelog complet.
 - `ROADMAP.md` : plan de réalisation proposé, éléments reportés ou refusés.
-- `README.md` : pour l'utilisateur ; se termine par le changelog depuis le dernier commit (S31) ; renvoie vers « Ce qui a changé » dans DST.
+- `README.md` : pour l'utilisateur ; se termine par le changelog depuis le dernier push (S31) ; renvoie vers « Ce qui a changé » dans DST.
 - `archive/` : historique du détecteur Veria, **jamais chargé** par l'application.
 
 ## 1. Règles de travail pour Claude
@@ -26,11 +26,13 @@
 | S28 | Relecture par un LLM extérieur | Un LLM chargé de juger DST ne lit ni `CONTEXTE_PROJET.md` ni `DECISIONS.md` : il juge comme un utilisateur, sans savoir ce qui était voulu (19/12) **Exception : la relecture finale « point de vue développeur » reçoit `DECISIONS.md` et `CONTEXTE_PROJET.md`** pour vérifier que le code reste cohérent avec les décisions (20/12). |
 | S29 | Dates | **Chaque ligne de la table des décisions porte sa date** (colonne Date, jj/mm). Avant d'envoyer un zip : vérifier que chaque ligne `T…` a bien 5 barres verticales (pas de `\|` dans le texte) et une date. Le propriétaire ne doit plus avoir à le redemander. Une seule date par ligne (la dernière modification). Vérifié par `tests/test_regles.py`. |
 | S30 | Parité R | **Tout changement qui modifie un résultat, un graphique ou un réglage de l'app est reproduit dans le code R exporté** (ex. : retouche manuelle d'un graphique, contour des barres, découpage, import et nettoyage). Pas de livraison sans la vérification « et en R ? ». |
-| S31 | Changelog | À la fin de `README.md`, « Changelog depuis le dernier commit » résume les changements **entre deux commits** ; chaque version **écrase** la précédente. Le « dernier commit » est celui que **l'utilisateur annonce** ; il dit aussi quand il veut un zip et quand il commit. Le changelog complet vit dans `DECISIONS.md` (20/12) |
+| S31 | Changelog | À la fin de `README.md`, « Changelog depuis le dernier push » **s'accumule** lot après lot : Claude y ajoute les points du lot (sous un sous-titre daté) sans rien effacer. Il part d'un coup avec le push ; ensuite le propriétaire le vide avec le bouton de la page développeur (ou Claude le supprime sur sa demande) et il repart de zéro. Le changelog complet vit dans `DECISIONS.md`. Remplace la règle du 20/12 (« écrase le précédent ») (21/12) |
 | S32 | Transparence | Avant de coder, Claude dit ce qu'il compte faire ; il ne cache rien (ni un point d'un retour qu'il écarte, ni une limite, ni un doute) et signale ce qu'il n'a pas pu faire (20/12) |
 | S33 | Retours reçus | Chaque point d'un relecteur ou de l'utilisateur est noté au §7 avec son statut (fait, reporté, refusé) et sa raison : rien ne se perd (20/12) |
 | S34 | Un lot, pas de morceaux | Quand l'utilisateur demande un lot, tout est fait d'un seul tenant ; Claude n'envoie ni zip ni modification au compte-gouttes. Le zip est envoyé quand l'utilisateur le demande (S3) (20/12) |
 | S35 | Pas de nouveau .md | Les fichiers `.md` du projet sont `README`, `CONTEXTE_PROJET`, `DECISIONS` et `ROADMAP` : pas de `CONTRIBUTING.md` ni autre. Les règles automatisables sont vérifiées par `tests/test_regles.py` (20/12) |
+| S36 | Branches | `main` = lots validés (ce que les gens téléchargent) ; `dev` = travail courant, où l'on commite chaque zip ; `feature/…` seulement pour un gros chantier risqué. Fusion `dev` dans `main` puis push à la demande du propriétaire (21/12) |
+| S37 | Page développeur | `web/dev.html` et `moteur/dev.py` sont dans `.gitignore` ; DST les charge seulement s'ils existent. Rien de public ne doit en dépendre (`tests/test_dev.py` est sauté sans eux) ; aucune commande destructrice (reset, push --force, suppression de branche) n'y est proposée (21/12) |
 
 ## 2. Principes de conception (détail : CONTEXTE §2 et §18)
 | # | Sujet | Règle |
@@ -362,6 +364,13 @@
 | T308 | Import | Ajouter un fichier : DST propose d'empiler (au moins 80 % de colonnes communes, réglable), sinon une jointure USING sur la colonne commune, sinon une jointure ON entre deux colonnes choisies ; interne par défaut, externe en option ; aperçu du résultat et avertissements non bloquants (types, casse, clés vides ou répétées, lignes perdues, colonnes qui se ressemblent). Le texte « Fichiers empilés » reçoit un bouton « C'est compris » (mémorisé) | 20/12 |
 | T309 | Vérification | Nouvel onglet « Fusionner deux colonnes » : convertir d'abord l'unité, puis fusionner ; fusion naturelle si une seule des deux est remplie par ligne, sinon choix de la colonne qui prime ; avertissements (ordres de grandeur, écart typique, lignes vides). Code R exporté (S30) | 20/12 |
 | T310 | Import | Nouvel onglet « Tableau » : fiche d'une ligne face à l'ensemble (place, atypique, rare) et tableau type tableur (tri ▲▼, nombre de lignes en valeur ou en %, défaut dans Paramètres, recherche, filtres par colonne, vides hachurés, en-tête et n° figés). Les n° de ligne de la Vérification y renvoient | 20/12 |
+| T311 | Dépôt | Branches `main` et `dev` (S36). Les boutons de la page développeur agissent sur `dev` ; la fusion se fait avec `--no-ff` pour que l'arbre montre chaque lot | 21/12 |
+| T312 | Dépôt | `.gitattributes` : `tests/`, `requirements-dev.txt`, `DECISIONS.md`, `ROADMAP.md` et `CONTEXTE_PROJET.md` sont exclus du zip « Code > Download ZIP » (ils restent dans le dépôt). Les messages du code R exporté disent « DECISIONS.md dans le dépôt GitHub » | 21/12 |
+| T313 | Développeur | Page développeur locale (S37) : arbre git des N derniers commits (8 par défaut, vide = tout, 500 au plus), **dessiné comme un graphique de DST** (horizontal par défaut, vertical au choix ; titre, couleurs, formes, téléchargement SVG et PNG) avec le message au clic ; bloc d'incohérences (fichier ni suivi ni ignoré, suivi alors qu'ignoré, nom de secret, archive, gros fichier, suppression, mauvaise branche) et `git status` ; boutons `add -A`, `commit -m`, fusion `dev` dans `main`, `push --all origin`. Pas de terminal (`GIT_TERMINAL_PROMPT=0`), délai de 60 s, push refusé si un nom ressemble à un secret | 21/12 |
+| T314 | Développeur | Le lien « Développeur » n'apparaît dans le menu que si le serveur trouve la page (`/api/dev/present`) ; la page propose de créer `dev` si elle n'existe pas ; message de commit repris du changelog ; bouton « Vider le changelog » après le push | 21/12 |
+| T315 | Changelog | Le README s'intitule « Changelog depuis le dernier push » et s'accumule (S31) ; le bloc « Ce qui a changé » de l'application lit toujours cette section | 21/12 |
+| T316 | Vérification | Le bouton cliqué affiche « En cours… » pendant l'opération ; un bouton grisé sans ce texte n'a simplement rien à appliquer. Même libellé sur la page développeur | 21/12 |
+| T317 | Carte | Symboles de la dyschromatopsie et taille selon une variable : **non reproduit** (essais avec couleur de catégorie ou de nombre, formes cochées ou réglées globalement, curseur de taille). Test ajouté à `carte.js` ; le propriétaire est invité à décrire son cas | 21/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
@@ -425,6 +434,9 @@
 - H53 (à corriger si faux) : **fautes de frappe** : deux écritures sont « proches » à partir de 85 % de ressemblance (difflib), à condition que la plus fréquente le soit au moins 3 fois plus que l'autre et que la valeur ait plus de 5 caractères sans chiffre.
 - H54 (à corriger si faux) : **fusion de colonnes** : « valeurs trop différentes » = écart relatif typique supérieur à 20 % sur les lignes remplies des deux côtés, ou médianes dans un rapport supérieur à 3 ; les deux seuils sont réglables.
 - H55 (à corriger si faux) : **tableau** : il affiche le jeu modifié (opérations de la Vérification appliquées) avec le numéro de ligne du fichier ; un numéro retiré par une opération n'a pas de fiche.
+- H56 (à corriger si faux) : **`export-ignore`** : le zip « Download ZIP » de GitHub respecte `.gitattributes` ; **à vérifier une fois après le premier push** (je ne vois pas le zip généré par GitHub). Les gens qui utilisent la mise à jour par git de DST reçoivent tous les fichiers du dépôt.
+- H57 (à corriger si faux) : **push** : `git push --all origin` envoie toutes les branches locales (pas les étiquettes) ; l'authentification passe par le gestionnaire d'identifiants de Windows ; sans connexion préalable le push échoue au bout de 60 à 120 s avec un message. Non testé contre GitHub (testé contre un dépôt local).
+- H58 (à corriger si faux) : **incohérences** : un nom « suspect » = `.env`, `id_rsa`, `.pem`, `.key`, `.pfx`, `.p12`, ou un nom contenant « secret » ou « credential » ; un « gros » fichier dépasse 5 Mo.
 
 ## 5. Questions ouvertes
 - **Empilement mixte (régression + classification)** : **validé par l'utilisateur le 16/12**, non réalisé (V1.5) ; conception retenue (risque de fuite de données entre découpages).
@@ -483,6 +495,7 @@
 - 20/12 (nuit, suite) : formes ciblées (T271), t-SNE (T272), palette de la carte (T273), repères de la série (T274), tests et script R (T275). Reporté : relecture externe, licence (V3 ou plus tard), accessibilité de l'application (V3 ou 3.5).
 - 20/12 (après-midi) : relecture dc60bb9 (7,5/10) et retours du propriétaire traités en un seul lot (T280 à T296) ; table des retours et de leur statut au §7. **Cette livraison est la V1.**
 - 20/12 (soir) : retours du 19:54 traités en un lot (T301 à T310) : Mon ordinateur, régions du monde, double clic, factor, pandas, fautes de frappe, Astuce Articles, ajout de fichier (empiler ou joindre), fusion de colonnes, page Tableau. Table des retours au §7.
+- 21/12 (nuit) : branches main et dev, `.gitattributes`, page développeur locale (arbre, incohérences, boutons git), changelog cumulatif, libellé « En cours… » (T311 à T317). Table des retours au §7.
 
 ## 7. Retours reçus (relecteur dc60bb9, 7,5/10, et propriétaire) et leur statut
 *Règle S33 : aucun point ne se perd. Les numéros sont ceux du relecteur ; « D » = qualité du dépôt, « Tech » = technique.*
@@ -538,3 +551,13 @@
 | Propriétaire | « Regrouper par valeur proche » au-dessus de la première ligne | Fait (T306) |
 | Propriétaire | Jeu Dinosaures : « Tyrannnosaurus rex » resté en erreur | Fait (T306) : le regroupement rapproche les fautes de frappe ; le jeu nettoyé les corrigeait déjà |
 | Propriétaire | Astuce pour le jeu Articles, boutons Astuce moins en avant | Fait (T307) |
+| Propriétaire | « Branche dev » (reprise du 21/12) | Acceptée (T311, S36) : `main` + `dev`, branches `feature` pour les gros chantiers. J'avais d'abord compris à tort « branche pour exclure les fichiers de développement » ; cet objectif passe par `.gitattributes` (T312) |
+| Propriétaire | Que le téléchargement normal n'apporte pas les fichiers de développement | Fait (T312) ; à vérifier après le push (H56). Les tests partent sauf s'ils servent l'application (ils ne servent pas) |
+| Propriétaire | Page développeur invisible des autres (dans `.gitignore`) | Fait (T313, T314, S37) |
+| Propriétaire | Bloc 1 : arbre git, clic = message, N derniers commits (8 par défaut, vide = tout) | Fait (T313) |
+| Propriétaire | L'arbre doit être modifiable et téléchargeable comme un graphique, à l'horizontale par défaut | Fait (T313) : horizontal (le plus récent à droite) ou vertical (le plus récent en haut) |
+| Propriétaire | Bloc 2 : incohérences, résultat de `git status` | Fait (T313) |
+| Propriétaire | Boutons add -A, commit -m, merge dev/main, push | Fait (T313) ; push non testé contre GitHub (H57) |
+| Propriétaire | Changelog du README qui s'accumule et part au push | Fait (T315, S31) |
+| Propriétaire | Boutons grisés : afficher « En cours… » | Fait (T316) |
+| Propriétaire | Symboles de dyschromatopsie qui ne changent pas de taille dans la Carte | **Non reproduit** (T317) : à redemander avec les étapes exactes |

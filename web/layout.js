@@ -92,6 +92,12 @@
       </div>
     </aside>`);
 
+  /* la page développeur n'existe que chez le développeur : le lien n'apparaît que si le serveur la trouve */
+  fetch('/api/dev/present').then(r => r.json()).then(d => {
+    if (d.present) document.querySelector('.nav').insertAdjacentHTML('beforeend',
+      `<a href="dev.html" class="${key === 'dev' ? 'on' : ''}"><span class="n">&lt;/&gt;</span>Développeur</a>`);
+  }).catch(() => {});
+
   const actif = document.querySelector('.carte a.on');
   if (actif) actif.scrollIntoView({ block: 'nearest' });
 
