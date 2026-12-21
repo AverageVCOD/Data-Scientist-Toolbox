@@ -72,7 +72,8 @@ def tableau(corps):
                             key=cle)
     total = len(df)
     n, est_pct, _ = taille_tableau(corps.get("taille") or prefs.lire_config()["tableau_defaut"])
-    voulu = max(1, round(total * n / 100)) if est_pct else n
+    # un pourcentage se compte sur le jeu entier, pas sur le résultat d'un filtre
+    voulu = max(1, round(int(masque.size) * n / 100)) if est_pct else n
     plafond = lim("tableau_lignes_max")
     n_aff = min(voulu, plafond, max(total, 1))
     debut = max(0, int(corps.get("debut") or 0))

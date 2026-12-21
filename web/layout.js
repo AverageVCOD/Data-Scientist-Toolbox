@@ -486,5 +486,18 @@
   };
   /* Textes du serveur : le passage entouré de ‹‹ ›› n'est montré qu'en mode avancé */
   const txt = s => String(s).replace(/‹‹(.*?)››/gs, (m, t) => document.body.classList.contains('simple') ? '' : t);
-  window.DST = { confirmer, txt, perte, api, post, esc, fr, onglets, memo, sante, carte: CARTE, reglages, typeAff, get seuilNa() { return seuilNa; } };
+  /* Une page qui calcule fige ses boutons : une bulle l'explique (au bout d'un instant, pour ne pas clignoter sur les actions rapides). */
+  let delaiBulle = 0;
+  function occupe(on, texte) {
+    document.body.classList.toggle('occupe', on);
+    clearTimeout(delaiBulle);
+    const b = document.getElementById('bulleOccupe');
+    if (!on) { if (b) b.hidden = true; return; }
+    delaiBulle = setTimeout(() => {
+      let el = document.getElementById('bulleOccupe');
+      if (!el) { el = document.createElement('div'); el.id = 'bulleOccupe'; el.className = 'bulle-occupe'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+      el.textContent = texte || 'Changement en cours… les boutons se réactivent dans un instant.'; el.hidden = false;
+    }, 250);
+  }
+  window.DST = { confirmer, occupe, txt, perte, api, post, esc, fr, onglets, memo, sante, carte: CARTE, reglages, typeAff, get seuilNa() { return seuilNa; } };
 })();

@@ -133,8 +133,14 @@
       <p class="muted small" style="margin:8px 0 0">Pour les outils, seuls les fichiers propres de chaque paquet sont comptés (pas les bibliothèques qu'il a fait venir) : le total réel est un peu plus grand.</p>`;
   }
 
+  /* sélection multiple d'outils : gardée ici (et pas dans l'affichage), car la liste se redessine à chaque rafraîchissement */
+  const sel = new Set();
+  const genre = o => o.etat === 'ok' ? 'des' : 'ins';
   function drawTools() {
     const run = enCours() || env.occupe;
+    for (const id of [...sel]) if (!env.outils.some(o => o.id === id)) sel.delete(id);
+    const premierGenre = sel.size ? genre(env.outils.find(o => o.id === [...sel][0])) : null;
+    for (const id of [...sel]) if (genre(env.outils.find(o => o.id === id)) !== premierGenre) sel.delete(id);
     const etatOutil = o => o.etat === 'ok' ? pill('ok', 'Installé' + (o.version ? ' · ' + o.version : ''))
       : o.etat === 'incomplet' ? pill('bad', 'Installation incomplète')
       : pill(o.requis ? 'warn' : '', o.requis ? 'Manquant' : 'Facultatif');
@@ -142,7 +148,9 @@
     const carteOutil = (o, sous) => {
       const acts = (o.etat === 'ok' ? '' : `<button class="btn sm" data-install="${esc(o.id)}" ${run ? 'disabled' : ''}>${o.etat === 'incomplet' ? 'Réparer' : 'Installer'}</button>`)
         + (o.etat === 'absent' ? '' : `<button class="btn sm" data-uninstall="${esc(o.id)}" ${run ? 'disabled' : ''}>Désinstaller</button>`);
-      return `<div class="tool" id="outil-${esc(o.id)}" style="flex-wrap:wrap"><div style="flex:1;min-width:180px"><span style="font-weight:600;font-size:13px">${esc(o.nom)}</span><div class="muted small">${esc(o.role)}</div></div>${etatOutil(o)}${acts}
+      const autre = premierGenre && genre(o) !== premierGenre;
+      const coche = `<input type="checkbox" data-sel="${esc(o.id)}" ${sel.has(o.id) ? 'checked' : ''} ${run || autre ? 'disabled' : ''} aria-label="Sélectionner ${esc(o.nom)}" title="${autre ? 'On ne mélange pas outils à installer et outils à désinstaller' : 'Sélectionner pour agir sur plusieurs outils à la fois'}" style="margin-right:8px">`;
+      return `<div class="tool" id="outil-${esc(o.id)}" style="flex-wrap:wrap">${coche}<div style="flex:1;min-width:180px"><span style="font-weight:600;font-size:13px">${esc(o.nom)}</span><div class="muted small">${esc(o.role)}</div></div>${etatOutil(o)}${acts}
         <details class="util" data-util="${esc(o.id)}" ${utilOuverts.has(o.id) ? 'open' : ''} style="width:100%"><summary class="small" style="cursor:pointer;color:var(--orange-dark);font-weight:650">Utile pour…</summary>
           <ul class="small muted" style="margin:6px 0 0;padding-left:18px">${o.utile.map(u => `<li>${esc(u)}</li>`).join('')}</ul>
           <p class="small" style="margin:6px 0 0"><b>Sans lui :</b> ${esc(o.sans)}</p>
@@ -160,7 +168,11 @@
     const taille = o => o >= 1e9 ? fr(o / 1e9, 1) + ' Go' : o >= 1e6 ? fr(o / 1e6, 0) + ' Mo' : fr(Math.max(1, o / 1e3), 0) + ' Ko';
     const memeOuvert = new Set([...document.querySelectorAll('#tools details.cat[open]')].map(d => d.dataset.cat));
     const premier = !$('tools').dataset.fait; $('tools').dataset.fait = '1';
-    $('tools').innerHTML = env.categories.map(c => {
+    const barre = !sel.size ? '' : `<div class="tip" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;position:sticky;top:0;z-index:2"><b>${sel.size} outil${sel.size > 1 ? 's' : ''} sélectionné${sel.size > 1 ? 's' : ''}</b>
+      ${premierGenre === 'ins' ? `<button class="btn sm primary" data-selact="install" ${run ? 'disabled' : ''}>Installer la sélection</button>` : `<button class="btn sm" data-selact="uninstall" ${run ? 'disabled' : ''}>Désinstaller la sélection</button>`}
+      <button class="btn sm" data-selact="clear">Tout décocher</button>
+      <span class="small muted">${premierGenre === 'ins' ? 'Les outils déjà installés sont grisés tant que tu en as coché à installer.' : 'Les outils à installer sont grisés tant que tu en as coché à désinstaller.'}</span></div>`;
+    $('tools').innerHTML = barre + env.categories.map(c => {
       const outils = env.outils.filter(o => o.cat === c.id), res = c.id === 'carte' ? env.ressources : [];
       if (!outils.length && !res.length) return '';
       const langues = outils.filter(o => o.langue), simples = outils.filter(o => !o.langue);
@@ -336,14 +348,24 @@
     await refreshJobs();
   }
   const installer = ids => lancer('/api/env/installer', ids ? { ids } : {});
-  const desinstaller = (ids, quoi) => { if (confirm(`Désinstaller ${quoi} ? Tes données et tes modèles ne sont pas touchés.`)) lancer('/api/env/desinstaller', { ids }); };
+  const desinstaller = (ids, quoi) => { if (!confirm(`Désinstaller ${quoi} ? Tes données et tes modèles ne sont pas touchés.`)) return false; lancer('/api/env/desinstaller', { ids }); return true; };
   const installerR = () => lancer('/api/env/installer-r');
+
+  document.addEventListener('change', e => {
+    const c = e.target.closest('[data-sel]'); if (!c) return;
+    if (c.checked) sel.add(c.dataset.sel); else sel.delete(c.dataset.sel);
+    drawTools();
+    const retour = document.querySelector(`[data-sel="${CSS.escape(c.dataset.sel)}"]`); if (retour) retour.focus();
+  });
 
   /* ---------------- clics sur les boutons créés dynamiquement */
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.resDl) lancer('/api/ressources/telecharger', { id: b.dataset.resDl });
     else if (b.dataset.resSup) { if (confirm('Supprimer cette ressource ? Tu pourras la retélécharger.')) post('/api/ressources/supprimer', { id: b.dataset.resSup }).then(loadEnv).catch(err => note(err.message)); }
+    else if (b.dataset.selact === 'install') { installer([...sel]); sel.clear(); drawTools(); }
+    else if (b.dataset.selact === 'uninstall') { if (desinstaller([...sel], `${sel.size} outil${sel.size > 1 ? 's' : ''}`)) { sel.clear(); drawTools(); } }
+    else if (b.dataset.selact === 'clear') { sel.clear(); drawTools(); }
     else if (b.dataset.install) installer([b.dataset.install]);
     else if (b.dataset.uninstall) desinstaller([b.dataset.uninstall], 'cet outil');
     else if (b.dataset.go) document.querySelector(`#tabs button[data-t="${b.dataset.go}"]`).click();

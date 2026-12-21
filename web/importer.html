@@ -203,8 +203,10 @@
     const opt = (cols, val, attr) => cols.map(c => `<option value="${esc(c)}" ${c === val ? 'selected' : ''}>${esc(c)}</option>`).join('');
     const cles = o.cles || [];
     const choixGarder = o.mode === 'empiler' ? '' : `<div style="margin:10px 0 0"><b class="small">Lignes sans correspondance</b>
-      <label class="row small" style="gap:8px"><input type="radio" name="garder" value="inner" ${o.garder !== 'outer' ? 'checked' : ''}> On ne garde que les lignes qui ont une correspondance dans l'autre jeu (jointure interne<span class="adv">, inner join</span>)</label>
-      <label class="row small" style="gap:8px"><input type="radio" name="garder" value="outer" ${o.garder === 'outer' ? 'checked' : ''}> On garde aussi les lignes sans correspondance, avec des valeurs manquantes (jointure externe<span class="adv">, outer join</span>)</label></div>`;
+      <label class="row small" style="gap:8px"><input type="radio" name="garder" value="inner" ${!['outer', 'left', 'right'].includes(o.garder) ? 'checked' : ''}> On ne garde que les lignes qui ont une correspondance dans l'autre jeu (jointure interne<span class="adv">, inner join</span>)</label>
+      <label class="row small" style="gap:8px"><input type="radio" name="garder" value="left" ${o.garder === 'left' ? 'checked' : ''}> On garde toutes les lignes du jeu actuel, et on y ajoute ce que le fichier apporte quand il y a correspondance<span class="adv"> (left join)</span></label>
+      <label class="row small" style="gap:8px"><input type="radio" name="garder" value="right" ${o.garder === 'right' ? 'checked' : ''}> On garde toutes les lignes du fichier ajouté, et on y ajoute ce que le jeu actuel apporte quand il y a correspondance<span class="adv"> (right join)</span></label>
+      <label class="row small" style="gap:8px"><input type="radio" name="garder" value="outer" ${o.garder === 'outer' ? 'checked' : ''}> On garde toutes les lignes des deux jeux, avec des valeurs manquantes là où il n'y a pas de correspondance (jointure externe<span class="adv">, outer join</span>)</label></div>`;
     const resultat = !ap || ap.lignes == null ? '' : `<p style="margin:12px 0 0"><b>Résultat :</b> ${fr(ap.lignes)} lignes, ${fr(ap.colonnes)} colonnes.</p>`;
     const avert = ap && ap.avertissements && ap.avertissements.length
       ? `<div class="alert" style="margin:10px 0 0"><b>À vérifier</b> (rien n'est bloqué) :<ul style="margin:6px 0 0;padding-left:18px">${ap.avertissements.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>` : '';
@@ -263,6 +265,7 @@
     }
     const a = d.total ? d.debut + 1 : 0, b = d.debut + d.lignes.length;
     $('tabInfo').textContent = `Lignes ${fr(a)} à ${fr(b)} sur ${fr(d.total)}` + (d.total < d.total_jeu ? ` (filtré : ${fr(d.total_jeu)} au total)` : '')
+      + (String($('tabTaille').value).includes('%') ? ` · ${$('tabTaille').value.replace(/\s*%/, ' %')} du jeu = ${fr(d.voulu)} ligne${d.voulu > 1 ? 's' : ''}` : '')
       + (d.tronque ? ` · affichage limité à ${fr(d.plafond)} lignes à la fois (réglable dans Paramètres, Limites et seuils)` : '');
     $('tabPrec').disabled = d.debut <= 0; $('tabSuiv').disabled = b >= d.total;
     window.DST.memo('tableau.taille', $('tabTaille').value);
@@ -340,7 +343,7 @@
         + (f.absentes_nouveau.length || f.absentes_ancien.length ? '<br>Les colonnes sont associées par leur nom exact : si deux colonnes se ressemblent mais ne portent pas le même nom, elles restent séparées (« Fusionner deux colonnes », dans Vérification et nettoyage, les réunit).' : '');
     } else if (f) {
       const cle = f.mode === 'using' ? f.cles.map(c => `« ${esc(c)} »`).join(' + ') : `« ${esc(f.gauche)} » = « ${esc(f.droite)} »`;
-      corps = `<b>Jeux joints :</b> ${f.sources.map(esc).join(' + ')} (${f.lignes.map(x => fr(x)).join(' et ')} lignes au départ) sur ${cle}, jointure ${f.garder === 'outer' ? 'externe : les lignes sans correspondance sont gardées' : 'interne : seules les lignes avec correspondance sont gardées'}.`
+      corps = `<b>Jeux joints :</b> ${f.sources.map(esc).join(' + ')} (${f.lignes.map(x => fr(x)).join(' et ')} lignes au départ) sur ${cle}, jointure ${({ outer: 'externe : les lignes sans correspondance sont gardées des deux côtés', left: 'à gauche : toutes les lignes du jeu actuel sont gardées', right: 'à droite : toutes les lignes du fichier ajouté sont gardées' })[f.garder] || 'interne : seules les lignes avec correspondance sont gardées'}.`
         + (f.mode === 'using' ? '<br>Les colonnes qui portent le même nom dans les deux jeux (hors clé) sont suffixées « _base » et « _ajout ».' : '');
     }
     if (f && f.avertissements && f.avertissements.length) corps += `<br><b>À vérifier :</b> ${f.avertissements.map(esc).join(' ')}`;

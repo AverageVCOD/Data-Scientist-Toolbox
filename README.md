@@ -88,4 +88,9 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 - **Carte** : bouton « Recalculer avec les points à l'écran » (puis « Recalcul avec toutes les valeurs ») : la carte, sa légende, ses couleurs et ses tailles ne reposent que sur les points visibles ; les analyses des autres pages gardent toutes les lignes. Le code R exporté filtre la même zone.
 - **Import, onglet « Tableau »** : un filtre ou une recherche s'applique avec Entrée ou en cliquant ailleurs, au lieu de recharger à chaque lettre (on ne perd plus la zone de texte).
 - **Tableaux repliables** : plus de double tableau à dérouler (par exemple dans Séries temporelles).
+- **Boutons figés pendant un calcul** : une bulle « Changement en cours… » explique pourquoi rien ne répond (case « Utiliser le jeu modifié », par exemple).
+- **Cases à cocher** : supprimer plusieurs colonnes presque identiques d'un coup (Vérification, Doublons) ; installer ou désinstaller plusieurs outils d'un coup (Mon ordinateur), la sélection survit aux rafraîchissements.
+- **Import, onglet « Tableau »** : un pourcentage de lignes se compte sur tout le jeu (10 % du jeu = 240 lignes), même avec un filtre.
+- **Carte** : « Autres » prend le vrai nom quand il ne cache qu'une modalité ; le recalcul sur les points à l'écran garde la vue.
+- **Ajouter un fichier** : jointures « toutes les lignes du jeu actuel » (left) et « toutes les lignes du fichier ajouté » (right).
 - **README** : nouvelle partie « Vous voulez vous approprier DST ? Faites-vous plaisir » (outils, lancement, tests, repères dans le code).

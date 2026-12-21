@@ -228,7 +228,10 @@ def _couleurs(df, ligne, couleur, types, ordres, calcul=None):
         if t is not None:
             vc[str(t)] = vc.get(str(t), 0) + 1
     ordre = sorted(vc, key=lambda m: (-vc[m], m))
-    garde = ordre[:lim('max_modalites_carte')]
+    maxi = lim('max_modalites_carte')
+    if len(ordre) == maxi + 1:       # « Autres » ne contiendrait qu'une modalité : autant la nommer
+        maxi += 1
+    garde = ordre[:maxi]
     reste = ordre[len(garde):]
     pos = {m: i for i, m in enumerate(garde)}
     idx = np.array([-1 if t is None else pos.get(str(t), len(garde)) for t in texte])

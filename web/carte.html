@@ -326,7 +326,8 @@
     $('zoneBtn').disabled = !on && !(res && vue);
     $('zoneNote').textContent = on ? `Carte, légende, couleurs et tailles ne reposent que sur les points de la zone choisie${res ? ` (${fr(res.hors_zone)} points hors zone laissés de côté)` : ''}. Tes analyses des autres pages gardent toutes les lignes.` : '';
   }
-  $('zoneBtn').onclick = () => { exploit.zone = exploit.zone ? null : boite().map(v => +v.toFixed(4)); deplace = false; calculer(); };
+  let vueGardee = null;       /* le recalcul ne change pas ce que tu regardes, quel que soit « Cadrer sur » */
+  $('zoneBtn').onclick = () => { const b = boite(); exploit.zone = exploit.zone ? null : b.map(v => +v.toFixed(4)); vueGardee = b; deplace = false; calculer(); };
   let jeton = 0;
   async function calculer() {
     note(''); infos();
@@ -345,7 +346,7 @@
         + '<p class="small muted" style="margin:6px 0 0">Les points sont semi-transparents : une zone plus foncée veut dire que plusieurs points se superposent. Zoome pour les séparer.</p>';
       rebrancher();
       window.DST.exploitation.bouton($('exploit'), { type: 'carte', params: exploit });
-      bilan(); majLargeur(); deplace = false; cadrer(boiteChoisie()); dessiner(); majZone();
+      bilan(); majLargeur(); deplace = false; cadrer(vueGardee || boiteChoisie()); vueGardee = null; dessiner(); majZone();
     } catch (e) { if (mien === jeton) { res = null; note(e.message); majZone(); } }
   }
   function rebrancher() { /* les zones sont recréées avec le résultat : on y rattache la souris */

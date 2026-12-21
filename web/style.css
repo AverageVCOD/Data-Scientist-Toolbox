@@ -316,6 +316,8 @@ dialog.popup{max-width:460px;width:calc(100% - 32px);border:1px solid var(--line
 dialog.popup::backdrop{background:rgba(0,0,0,.45)}
 .fig.carte{max-width:none}
 body.occupe button, body.occupe select { pointer-events: none; opacity: .55; }
+.bulle-occupe{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:80;background:#2b2f33;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+.bulle-occupe[hidden]{display:none}
 .btn.astuce{background:repeating-linear-gradient(135deg,#fff3e6,#fff3e6 6px,#ffe7cc 6px,#ffe7cc 12px);border:1px dashed #e9872c;color:var(--orange-dark)}
 .btn.astuce:hover{background:#ffe7cc}
 td.vide{background:repeating-linear-gradient(135deg,var(--white),var(--white) 4px,var(--orange-pale) 4px,var(--orange-pale) 8px)}

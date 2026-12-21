@@ -193,10 +193,12 @@
 
   /* Un seul envoi à la fois : pendant l'envoi les boutons sont figés, et le serveur refuse une étape
      envoyée par une page qui n'a pas vu la précédente (double clic, impatience). */
+  /* colonnes cochées dans « presque identiques » : gardées ici, car la liste se redessine après chaque action */
+  const proches = new Set();
   let occupe = false;
   async function envoyer(chemin, corps) {
     if (occupe) return false;
-    occupe = true; document.body.classList.add('occupe'); note('');
+    occupe = true; window.DST.occupe(true); note('');
     /* le bouton cliqué annonce « En cours… » : un bouton grisé sans ce texte, c'est qu'il n'y a rien à appliquer */
     const clic = document.activeElement && document.activeElement.closest ? document.activeElement.closest('button') : null;
     const libelle = clic ? clic.innerHTML : '';
@@ -204,7 +206,7 @@
     if (chemin === '/api/verification/operation' && diag && diag.operations) corps = { ...corps, attendu: diag.operations.etapes.length };
     try { diag = await post(chemin, corps); }
     catch (e) { note(e.message); try { diag = await api('/api/verification'); dessiner(); } catch (e2) { /* page inchangée */ } return false; }
-    finally { occupe = false; document.body.classList.remove('occupe'); if (clic && clic.isConnected) clic.innerHTML = libelle; }
+    finally { occupe = false; window.DST.occupe(false); if (clic && clic.isConnected) clic.innerHTML = libelle; }
     dessiner();
     return true;
   }
@@ -306,10 +308,15 @@
       + '<p class="muted small" style="margin-top:8px">« Extrême » : au-delà de 3 fois l\'écart interquartile, un cas plus rare qu\'une simple valeur atypique.</p>'
       : '<p class="muted">Aucune valeur atypique selon cette règle.</p>';
     document.querySelectorAll('details.atyp[open]').forEach(d => chargerAtyp(d));
+    const presentes = new Set(diag.proches.flatMap(p => [p.a, p.b]));
+    for (const c of [...proches]) if (!presentes.has(c)) proches.delete(c);
+    const caseP = c => `<label><input type="checkbox" data-pc="${esc(c)}" ${proches.has(c) ? 'checked' : ''} aria-label="Cocher ${esc(c)} pour la supprimer"> <b>${esc(c)}</b></label>`;
     $('listeProches').innerHTML = diag.proches.length ? '<table class="tbl"><tr><th>Colonne</th><th>Colonne</th><th>Valeurs identiques</th><th></th></tr>'
-      + diag.proches.map(p => `<tr><td><b>${esc(p.a)}</b></td><td><b>${esc(p.b)}</b></td><td>${fr(p.pct, 1)} %${p.pct === 100 ? ' <span class="pill warn">identiques</span>' : ''}</td>
+      + diag.proches.map(p => `<tr><td>${caseP(p.a)}</td><td>${caseP(p.b)}</td><td>${fr(p.pct, 1)} %${p.pct === 100 ? ' <span class="pill warn">identiques</span>' : ''}</td>
         <td><button class="btn sm" data-supprimer="${esc(p.b)}">Supprimer « ${esc(p.b)} »</button> <button class="btn sm" data-supprimer="${esc(p.a)}">Supprimer « ${esc(p.a)} »</button></td></tr>`).join('') + '</table>'
+      + '<div class="row" style="margin-top:8px;gap:8px"><button class="btn primary" id="supprimerPC"></button><span class="muted small">Coche des colonnes ci-dessus pour en supprimer plusieurs d\'un coup.</span></div>'
       : '<p class="muted">Aucune paire de colonnes ne se ressemble à 90 % ou plus.</p>';
+    majProches();
     const d = diag.doublons, deja = diag.operations.etapes.some(e => e.op === 'doublons');
     $('listeDoub').innerHTML = !d.n ? '<p class="muted">Aucune ligne en double.</p>'
       : `<p><b>${fr(d.n)}</b> ligne(s) en double (${fr(100 * d.n / diag.lignes, 1)} % du jeu).</p>
@@ -406,6 +413,22 @@
     $('tblR').querySelectorAll('input').forEach(i => { i.value = gardee[vals.find(v => v.valeur === i.dataset.ancien).cle]; });
     majR();
   };
+  function majProches() {
+    const b = $('supprimerPC'); if (!b) return;
+    b.disabled = !proches.size;
+    b.textContent = proches.size ? `Supprimer les ${proches.size} colonne${proches.size > 1 ? 's' : ''} cochée${proches.size > 1 ? 's' : ''}` : 'Supprimer les colonnes cochées';
+  }
+  $('listeProches').onchange = e => {
+    const c = e.target.closest('[data-pc]'); if (!c) return;
+    if (c.checked) proches.add(c.dataset.pc); else proches.delete(c.dataset.pc);
+    document.querySelectorAll('[data-pc]').forEach(x => { if (x.dataset.pc === c.dataset.pc) x.checked = c.checked; });   // la même colonne peut figurer dans plusieurs paires
+    majProches();
+  };
+  $('listeProches').addEventListener('click', async e => {
+    if (!e.target.closest('#supprimerPC')) return;
+    for (const col of [...proches]) { if (!await envoyer('/api/verification/operation', { op: 'supprimer', col })) break; proches.delete(col); }
+    majProches();
+  });
   $('listeSupp').onchange = majSupp;
   $('cocherS').onclick = () => { document.querySelectorAll('[data-supp]').forEach(b => { b.checked = b.dataset.rep === '1'; }); majSupp(); };
   $('appliquerR').onclick = () => envoyer('/api/verification/operation', { op: 'remplacer', col: $('colR').value, table: table() });

@@ -376,6 +376,11 @@
 | T320 | Interface | Un tableau déjà placé dans un bloc repliable de la page n'est plus replié une seconde fois (série temporelle : deux tableaux à dérouler) | 21/12 |
 | T321 | Import | Le filtre par colonne et la recherche du tableau s'appliquent avec Entrée ou en quittant la zone ; après Entrée on reste dans la zone | 21/12 |
 | T322 | README | Partie « Vous voulez vous approprier DST ? Faites-vous plaisir » ; le tableau du contenu du dossier ne cite plus les fichiers absents du ZIP ; changelog vidé de ce que le propriétaire a poussé le 21/12 | 21/12 |
+| T323 | Interface | Quand une page fige ses boutons pendant un calcul (Vérification et nettoyage, page développeur), une bulle en bas de l'écran dit « Changement en cours… » (après 250 ms, pour ne pas clignoter) ; `DST.occupe(on, texte)` dans layout.js. Cause du retour : la case « Utiliser le jeu modifié » figeait toute la page sans explication | 21/12 |
+| T324 | Interface | Cases à cocher pour agir sur plusieurs éléments : colonnes presque identiques (Vérification, « Doublons ») avec « Supprimer les N colonnes cochées », et outils de « Mon ordinateur » avec « Installer / Désinstaller la sélection » ; la sélection est gardée en mémoire de page, donc elle survit aux rafraîchissements ; on ne mélange pas outils à installer et à désinstaller (les autres sont grisés) | 21/12 |
+| T325 | Import | Le pourcentage de lignes du tableau se compte sur le jeu entier (pas sur le résultat d'un filtre) ; l'info affiche « 10 % du jeu = 240 lignes » | 21/12 |
+| T326 | Carte | Si « Autres » ne regrouperait qu'une modalité, elle garde son vrai nom ; le recalcul sur les points à l'écran (et le retour) garde la vue actuelle, quel que soit « Cadrer sur » | 21/12 |
+| T327 | Import | Jointure : en plus de interne et externe, deux choix en mots simples, « garder toutes les lignes du jeu actuel » (left) et « toutes les lignes du fichier ajouté » (right) ; le code R des jointures lit toujours le fichier fusionné (H52) | 21/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
@@ -574,5 +579,8 @@
 | Propriétaire | Le filtre du tableau fait perdre la zone de texte | Fait (T321), selon sa proposition : Entrée ou clic ailleurs |
 | Propriétaire | Remettre le changelog à zéro sauf le non poussé ; il dira quand il pousse | Fait (S31, H59) |
 | Propriétaire | Partie « Vous voulez vous approprier DST ? » dans le README | Fait (T322) |
+| Propriétaire | Case « Utiliser le jeu modifié » : toutes les pages grisées sans explication ; une bulle « changement en cours » | Fait (T323) |
+| Propriétaire | Cases à cocher : supprimer plusieurs colonnes, installer ou désinstaller plusieurs outils (sélection gardée au rafraîchissement) | Fait (T324) |
+| Propriétaire | Pourcentage du tableau = % de tout le jeu ; point « Autres » devenu Pays-Bas ; recalcul qui garde la vue ; cadrage fin (France > Lorraine) et zone dense ; forme de la carte ; jointure left/right ; pourquoi 2 clés | Fait : pourcentage (T325), « Autres » et vue gardée (T326), left/right (T327) ; lot 2 en cours : cadrage fin, zone dense ; forme de la carte reportée (gestion des dimensions dans « Modifier le graphique ») ; 2 clés : une seule par défaut, plusieurs en mode avancé (à corriger si faux) |
 | Propriétaire | Légende par taille sur la Carte, comme sur son exemple (sous la légende de couleur) | Fait (T318) |
 | Propriétaire | Vérification du zip GitHub : les fichiers de développement n'y sont plus | Confirmé par lui : H56 vérifiée |

@@ -27,6 +27,14 @@ def test_propose_la_jointure_sur_la_cle_commune(client, dinosaures):
     interne = ap["lignes"]
     ext = client.post("/api/projet/ajout/apercu", json={**p["propose"], "garder": "outer"}).json()
     assert ext["lignes"] > interne          # l'externe garde aussi les lignes sans correspondance
+    url = "/api/projet/ajout/apercu"
+    gauche = client.post(url, json={**p["propose"], "garder": "left"}).json()
+    droite = client.post(url, json={**p["propose"], "garder": "right"}).json()
+    # gauche : tout le jeu actuel ; droite : tout le fichier ajouté ; externe : au moins les deux
+    assert gauche["info"]["lignes"][0] <= gauche["lignes"]
+    assert droite["info"]["lignes"][1] <= droite["lignes"]
+    assert interne <= gauche["lignes"] <= ext["lignes"]
+    assert interne <= droite["lignes"] <= ext["lignes"]
     choix = {**p["propose"], "garder": "inner"}
     etat = client.post("/api/projet/ajout/appliquer", json=choix).json()
     noms = [c["nom"] for c in etat["colonnes"]]
@@ -121,6 +129,9 @@ def test_tableau_tri_taille_et_ligne(client):
     assert d["lignes"][0]["valeurs"][0] == 40
     p = client.post("/api/tableau", json={"taille": "25 %"}).json()
     assert len(p["lignes"]) == 10 and p["voulu"] == 10
+    # le pourcentage se compte sur le jeu entier, même quand un filtre réduit le résultat
+    pf = client.post("/api/tableau", json={"taille": "25 %", "filtres": {"mesure": ">30"}}).json()
+    assert pf["voulu"] == 10 and pf["total"] < pf["total_jeu"]
     assert client.post("/api/tableau", json={"taille": "30000"}).status_code == 422
     f = client.post("/api/tableau", json={"taille": "100", "filtres": {"mesure": ">30"}}).json()
     assert f["total"] == 10 and all(r["valeurs"][0] > 30 for r in f["lignes"])
