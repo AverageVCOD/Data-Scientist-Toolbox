@@ -57,15 +57,19 @@ def _pandas():
         except ImportError:
             # chargement simultané par le préchauffage : on laisse l'autre finir, puis on réessaie
             time.sleep(2)
+            importlib.invalidate_caches()
             import pandas as pd
     except ImportError as e:
         if importlib.util.find_spec("pandas") is None:
             raise ErreurImport("Il manque l'outil pandas. Sur l'Accueil, clique sur « Installer "
                                "l'essentiel » (ou « Tout installer » dans « Mon ordinateur »).")
         raise ErreurImport("L'outil pandas est installé mais ne se charge pas (" + str(e)[:200]
-                           + "). Ce n'est pas une absence : une autre bibliothèque (souvent numpy) "
-                           "n'est pas à la bonne version. Sur l'Accueil, « Mon ordinateur », "
-                           "réinstalle pandas et numpy, puis ferme et relance DST.")
+                           + "). Si tu viens de l'installer, de le désinstaller ou de le "
+                           "réinstaller, "
+                           "ferme et relance DST : un outil changé pendant que DST tourne n'est vu "
+                           "qu'au redémarrage. Si ça persiste, une autre bibliothèque (souvent "
+                           "numpy) n'est pas à la bonne version : réinstalle pandas et numpy dans "
+                           "« Mon ordinateur », puis relance DST.")
     return pd
 
 
@@ -88,7 +92,8 @@ PARAMETRES_DEFAUT = {"taille_max_go": 10, "format_date": "JJ/MM/AAAA",
                      "signature_r": True, "forcer_graphiques": False, "graphiques_formes": False,
                      "cah_max_lignes": 5000,
                      "decimales_max": 4, "description_r": "legere",
-                     "forcer_types": False, "types_techniques": False, "groupes_max": 12}
+                     "forcer_types": False, "types_techniques": False, "groupes_max": 12,
+                     "tableau_defaut": "100"}
 
 
 # --------------------------------------------------------------------- limites et seuils
@@ -111,6 +116,24 @@ LIMITES = [
     ("max_valeurs_remplacer", "Données", "Valeurs distinctes à remplacer ou regrouper (max)",
      "Au-delà, la colonne n'est plus proposée dans « Remplacer des valeurs » "
      "(un identifiant n'a pas de valeurs à regrouper).", 200, 30, 5000, True),
+    ("fusion_ecart_pct", "Données", "Fusion de colonnes : écart jugé trop grand (%)",
+     "Quand on fusionne deux colonnes remplies sur les mêmes lignes, DST avertit si l'écart "
+     "typique entre les deux dépasse ce pourcentage (la conversion d'unité est-elle faite ?).",
+     20, 1, 100, True),
+    ("fusion_facteur", "Données", "Fusion de colonnes : ordres de grandeur trop différents",
+     "DST avertit si la valeur typique d'une colonne est plus de ce nombre de fois celle de "
+     "l'autre "
+     "(par exemple des mètres face à des centimètres).", 3, 2, 1000, True),
+    ("tableau_lignes_max", "Données", "Tableau : lignes affichées au maximum",
+     "Au-delà, le tableau de la page Import n'affiche plus que ce nombre de lignes à la fois "
+     "(un navigateur ralentit avec trop de cellules).", 2000, 100, 20000, True),
+    ("empilement_min_pct", "Données", "Empiler deux fichiers à partir de (% de colonnes communes)",
+     "Quand on ajoute un fichier : si au moins cette part des colonnes a le même nom des deux "
+     "côtés, "
+     "DST propose d'empiler les lignes ; sinon il propose une jointure.", 80, 50, 100, True),
+    ("proximite_ecriture_pct", "Données", "Deux écritures « proches » à partir de (%)",
+     "Ressemblance minimale pour que « Regrouper les écritures proches » rapproche une faute de "
+     "frappe (Tyrannnosaurus) d'une valeur bien plus fréquente (Tyrannosaurus).", 85, 70, 99, True),
     ("similarite_min_pct", "Données", "Deux colonnes « se ressemblent » à partir de (%)",
      "Part de lignes ayant la même valeur dans les deux colonnes (Vérification).", 90, 50, 100,
      True),
@@ -282,6 +305,24 @@ def lire_config():
     return config
 
 
+def taille_tableau(texte):
+    """Taille du tableau (page Import) : « 100 » lignes ou « 15 % » des lignes.
+    Renvoie (nombre, est un pourcentage, texte normalisé) ; refuse ce qui n'a pas de sens."""
+    brut = str(texte).strip().replace(" ", "").replace("\u202f", "").replace(",", ".")
+    pct = brut.endswith("%")
+    try:
+        v = float(brut.rstrip("%"))
+    except ValueError:
+        raise ErreurImport("Écris un nombre de lignes (100) ou un pourcentage (15 %).")
+    if pct and not 0 < v <= 100:
+        raise ErreurImport("Un pourcentage de lignes est compris entre 0 et 100.")
+    if not pct and not 1 <= v <= limite("tableau_lignes_max"):
+        raise ErreurImport("Un nombre de lignes est compris entre 1 et "
+                           f"{limite('tableau_lignes_max')} (réglable dans « Limites et seuils »).")
+    v = round(v, 2) if pct else int(v)
+    return v, pct, (f"{v:g} %" if pct else str(v))
+
+
 def _nombre(valeur, nom, bas, haut):
     try:
         v = float(valeur)
@@ -307,6 +348,8 @@ def ecrire_config(corps):
             valeur = int(_nombre(valeur, "Essais Optuna", 2, 100))
         elif cle == "axes_max":
             valeur = int(_nombre(valeur, "Nombre d'axes", 2, 50))
+        elif cle == "tableau_defaut":
+            valeur = taille_tableau(valeur)[2]
         elif cle == "groupes_max":
             valeur = int(_nombre(valeur, "Nombre de groupes comparés", 3, 100))
         elif cle in LIMITES_DEFAUT:

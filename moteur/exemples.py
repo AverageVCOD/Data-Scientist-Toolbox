@@ -33,7 +33,7 @@ def dinosaures_propre(brut, sortie):
     # nombres écrits avec une unité : « 12,5m », « 21 640 € »
     df["profondeur_fouille_m"] = _nombre(df.pop("profondeur_fouille"), pd)
     df["cout_fouille_eur"] = _nombre(df.pop("cout_fouille").astype("string")
-                                     .str.replace(r"[\s\u202f\u00a0]", "", regex=True), pd)
+                                     .str.replace("[\\s\u202f\u00a0]", "", regex=True), pd)
     df["age_millions_annees"] = _nombre(df["age_millions_annees"], pd)
     # libellés : mêmes catégories écrites différemment, puis fautes de frappe sur les espèces
     for c in ("alimentation", "continent"):

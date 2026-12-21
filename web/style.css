@@ -315,3 +315,18 @@ html[data-theme=dark] .bloc.fixe,html[data-theme=dark] .bloc{background:var(--wh
 dialog.popup{max-width:460px;width:calc(100% - 32px);border:1px solid var(--line2);border-radius:12px;background:var(--white);color:var(--ink);padding:18px 20px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 dialog.popup::backdrop{background:rgba(0,0,0,.45)}
 .fig.carte{max-width:none}
+body.occupe button, body.occupe select { pointer-events: none; opacity: .55; }
+.btn.astuce{background:repeating-linear-gradient(135deg,#fff3e6,#fff3e6 6px,#ffe7cc 6px,#ffe7cc 12px);border:1px dashed #e9872c;color:var(--orange-dark)}
+.btn.astuce:hover{background:#ffe7cc}
+td.vide{background:repeating-linear-gradient(135deg,var(--white),var(--white) 4px,var(--orange-pale) 4px,var(--orange-pale) 8px)}
+.grille{max-height:68vh;overflow:auto}
+.grille thead th{position:sticky;top:0;background:var(--white);z-index:2}
+.grille thead tr:nth-child(2) th{top:34px;z-index:2}
+.grille th.n,.grille td.n{position:sticky;left:0;background:var(--white);z-index:1;text-align:right;color:var(--mut)}
+.grille td.n{cursor:pointer;text-decoration:underline dotted}
+.grille thead th.n{z-index:3}
+.grille th.tri{cursor:pointer;user-select:none;white-space:nowrap}
+.grille th.tri:hover{color:var(--orange-dark)}
+.grille th.flt input{width:100%;min-width:70px;font-size:12px;padding:3px 6px}
+.grille td.num{text-align:right}
+.grille td{white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}

@@ -1,0 +1,65 @@
+{
+ "titre": "Le jeu de données Articles d'archéologues",
+ "resume": "630 courts articles fictifs sur des spécimens du jeu Dinosaures, écrits par une IA (Claude) pour s'entraîner : analyse de texte (style grand public contre style scientifique) et jointure avec Dinosaures. Les espèces et les sites sont réels, mais les articles, les auteurs et les chiffres sont inventés.",
+ "colonnes": [
+  {
+   "nom": "id_article",
+   "desc": "Identifiant de l'article (ART-0001…)."
+  },
+  {
+   "nom": "id_fossile",
+   "desc": "Le spécimen dont parle l'article : la clé de jointure avec Dinosaures (même nom dans les deux jeux)."
+  },
+  {
+   "nom": "espece",
+   "desc": "Espèce du spécimen (présente aussi dans Dinosaures : DST ajoute un suffixe aux colonnes qui portent le même nom des deux côtés)."
+  },
+  {
+   "nom": "titre",
+   "desc": "Titre de l'article."
+  },
+  {
+   "nom": "auteur",
+   "desc": "Auteur ; c'est le découvreur du spécimen pour environ 6 articles sur 10."
+  },
+  {
+   "nom": "revue",
+   "desc": "Revue de publication (trois revues grand public, trois scientifiques)."
+  },
+  {
+   "nom": "type_revue",
+   "desc": "« grand public » ou « scientifique » : le groupe à comparer dans l'analyse de texte."
+  },
+  {
+   "nom": "annee",
+   "desc": "Année de publication."
+  },
+  {
+   "nom": "nb_citations",
+   "desc": "Nombre de citations (parfois vide)."
+  },
+  {
+   "nom": "texte",
+   "desc": "Le texte de l'article, à analyser."
+  }
+ ],
+ "nettoyage": [
+  {
+   "titre": "Analyser le texte",
+   "texte": "Va dans Analyse de texte, choisis la colonne « texte » et le groupe « type_revue » : tu compares le style des revues grand public et scientifiques (longueur des phrases, richesse du vocabulaire, mots de liaison)."
+  },
+  {
+   "titre": "Joindre avec Dinosaures",
+   "texte": "Ouvre le jeu Dinosaures dans un autre projet, puis ajoute ce fichier depuis l'Import : DST repère la colonne commune id_fossile et propose une jointure. Compare une jointure intérieure (seuls les spécimens présents des deux côtés) et une jointure externe (on garde aussi les lignes sans correspondance)."
+  },
+  {
+   "titre": "Repérer les cas particuliers",
+   "texte": "Dix articles parlent d'un spécimen qui n'existe pas dans Dinosaures (FOS-90xx), certaines espèces n'ont aucun article, et quelques spécimens en ont deux : de quoi voir la différence entre jointure gauche, intérieure et anti-jointure."
+  },
+  {
+   "titre": "Nettoyer les petites imperfections",
+   "texte": "Quelques imperfections sont volontaires : des citations vides, une revue écrite en minuscules ou avec un espace en trop, un espace au début d'un titre. « Regrouper les écritures proches » (Vérification et nettoyage) les rassemble."
+  }
+ ],
+ "avertissement": "Ces pistes sont des suggestions : décider quoi garder ou corriger fait partie du travail de data scientist."
+}

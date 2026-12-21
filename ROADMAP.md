@@ -127,6 +127,9 @@ Fait : désinstallation sans orphelins, 21 langues, formes ciblées, infos masqu
 - **V2.5** : « Premiers pas » guidé ; **journal de méthodes** (pour rédiger le compte rendu d'un travail) ; (le fichier de session pour le professeur est refusé).
 - **Validation croisée à k plis** (acceptée, pas faite dans la V1) : à ajouter côté entraînement, avec son code R, sans toucher au calcul existant.
 - **Code R des intervalles de confiance et de l'analyse de sensibilité** : à écrire (exception à S30 ouverte, H47 et H48).
+- **Code R des jointures et des empilements** : aujourd'hui le code relit le fichier fusionné (H52) ; à écrire : relire les deux fichiers et refaire la jointure (`merge()`), exception à S30 ouverte. À vérifier aussi avec `tests/verifier_code_r.py` : la fusion de deux colonnes (T309).
+- **Tableau** : sélection de cellules, copie vers Excel, colonnes masquables, tri sur plusieurs colonnes : non faits.
+- **Régions du monde** : un contour déjà téléchargé en 50m doit être supprimé puis retéléchargé (T302) ; une vérification automatique de la version du fichier est à ajouter.
 - **Bouton « Ça ne marche pas »** : seulement s'il reste compact.
 - **Intégration continue (GitHub Actions)** : abandonnée pour l'instant ; les contrôles tournent avec `pytest tests`.
 - **Installateur Windows** : refusé. Signer le `.bat` : méthode à étudier.

@@ -54,16 +54,11 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 *(Cette section est remplacée à chaque livraison : elle ne décrit que ce qui a changé depuis le dernier commit.)*
 
 **V1 (accès anticipé)**
-- **Nouveau jeu d'exemple « Articles d'archéologues »** (630 textes fictifs liés aux dinosaures par `id_fossile`) : analyse de texte, jointures. Il remplace « Avis de lecteurs ».
-- **Message « Il manque l'outil pandas » corrigé** : il s'affichait aussi quand pandas était installé mais ne se chargeait pas (conflit avec le préchauffage ou avec numpy). Le message donne maintenant la vraie cause, et un nouvel essai est fait avant d'abandonner.
-- **Texte** : fenêtre du vocabulaire glissant à 50 mots avec un avertissement sur les textes courts ; nouvelle mesure MTLD ; une seule taille de téléchargement par langue.
-- **Bivariée** : « Ce que tu peux écrire » (phrase de conclusion à copier), intervalles de confiance des tailles d'effet et analyse de sensibilité (mode avancé).
-- **Import** : fichiers SPSS (.sav), Stata (.dta) et Parquet.
-- **Multivarié** : le t-SNE démarre sans variable cochée ; changer la couleur ne recalcule ni le t-SNE, ni l'ACP, ni l'AFCM.
-- **Mode GIGO** : le refus s'affiche sous le bouton cliqué ; le bandeau « Pas encore prêt » dit quelles analyses sont bloquées.
-- **Mode simple** : les longs tableaux sont repliés ; les éléments pas encore construits ne s'affichent plus sur l'Accueil.
-- **Carte** : points plus transparents, avec une note. **Interface** : bouton « Aa » pour la taille du texte.
-- **Mise à jour** : après une mise à jour, DST dit de le relancer et montre la nouvelle version.
-- **Sécurité et qualité** : caches de texte en JSON (plus de pickle) ; erreurs de validation en français ; versions des paquets bornées ; `tests/test_regles.py` vérifie les règles du projet ; code mort retiré.
-- **Code R** (depuis le dernier commit) : note RStudio ou Rscript avec choix d'un miroir ; Holt-Winters avec `HoltWinters()` ; `tests/verifier_code_r.py` plus sûr.
-- **Documentation** : DECISIONS.md (T277 à T300, retours reçus au §7), CONTEXTE_PROJET.md réécrit en tête (version 2.0), ROADMAP.md §11.
+- **Jeu d'exemple « Articles d'archéologues »** : 630 textes fictifs (au lieu de 170), qui couvrent plus de 600 spécimens de Dinosaures ; bouton « Astuce » pour les deux jeux, en style hachuré discret.
+- **Import, ajouter un fichier** : DST propose d'empiler (mêmes colonnes), de joindre sur la colonne commune (USING) ou de joindre deux colonnes de noms différents (ON) ; jointure interne par défaut, externe en option ; aperçu du résultat et avertissements non bloquants. Le texte « Fichiers empilés » a un bouton « C'est compris ».
+- **Import, nouvel onglet « Tableau »** : une ligne face à l'ensemble (les n° de ligne de la Vérification y renvoient) et un tableau type tableur (tri par clic, nombre de lignes en valeur ou en %, recherche, filtres, vides hachurés).
+- **Vérification et nettoyage** : nouvel onglet « Fusionner deux colonnes » (taille_cm et taille_m) avec choix de la colonne qui prime et avertissements ; « Regrouper les écritures proches » au-dessus du tableau, et il rapproche aussi les fautes de frappe (Tyrannnosaurus) ; plus de double clic possible sur une étape (page et serveur).
+- **Mon ordinateur** : « Utile pour… » ne se replie plus pendant un téléchargement ; titres de catégorie plus visibles ; le message « Il manque l'outil pandas » donne la vraie cause, et DST dit de le relancer après une installation.
+- **Carte** : « Régions du monde » couvre 253 pays (fichier plus détaillé : supprime l'ancien puis retélécharge-le dans Mon ordinateur).
+- **Types** : nominale affichée « facteur (factor) ».
+- **Documentation** : DECISIONS.md (T299 à T310, retours reçus au §7), ROADMAP.md §11.

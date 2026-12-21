@@ -40,10 +40,12 @@ import miseajour
 import graphiques
 import modeles
 import exemples
+import fusion
 import multiples
 import multivarie
 import projets
 import ressources
+import tableau
 from texte_annotation import MODELES
 import reglages as prefs
 import regression
@@ -841,10 +843,35 @@ async def api_fichier(request: Request, nom: str = "", mode: str = "remplacer"):
         temporaire.unlink(missing_ok=True)
         raise HTTPException(400, "Le fichier est vide.")
     try:
-        action = donnees.fusionner if mode == "ajouter" else donnees.importer
+        action = fusion.preparer if mode == "ajouter" else donnees.importer
         return await run_in_threadpool(_importe, action, temporaire, nom, ext)
     finally:
         temporaire.unlink(missing_ok=True)
+
+
+@app.post("/api/projet/ajout/apercu")
+def api_ajout_apercu(corps: dict = Body(default={})):
+    return _importe(fusion.apercu, corps)
+
+
+@app.post("/api/projet/ajout/appliquer")
+def api_ajout_appliquer(corps: dict = Body(default={})):
+    return _importe(fusion.appliquer, corps)
+
+
+@app.delete("/api/projet/ajout")
+def api_ajout_annuler():
+    return fusion.annuler()
+
+
+@app.post("/api/tableau")
+def api_tableau(corps: dict = Body(default={})):
+    return _importe(tableau.tableau, corps)
+
+
+@app.get("/api/tableau/ligne")
+def api_tableau_ligne(n: int):
+    return _importe(tableau.ligne, n)
 
 
 @app.post("/api/projet/reglages")
@@ -936,6 +963,11 @@ def api_export(nom: str = "jeu_de_donnees_dst"):
 def api_operation(corps: dict = Body(default={})):
     _importe(donnees.ajouter_operation, corps)
     return _importe(donnees.diagnostic)
+
+
+@app.get("/api/verification/fusion-colonnes")
+def api_fusion_colonnes(a: str, b: str):
+    return _importe(donnees.diagnostic_fusion, a, b)
 
 
 @app.post("/api/verification/retirer")

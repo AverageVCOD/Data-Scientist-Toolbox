@@ -9,7 +9,7 @@
 
 DST est un outil de data science **local** (aucune donnée ne quitte l'ordinateur), **individuel**, **pour Windows**, en français, qui va du fichier de données à l'analyse commentée et au code R. Il s'ouvre dans le navigateur (`127.0.0.1`), le calcul est en Python.
 
-- **Données** : import CSV, TXT, TSV, Excel, SPSS (.sav), Stata (.dta) et Parquet ; vérification et nettoyage (valeurs manquantes, doublons, atypiques, remplacer, fusionner, jointures) ; découpage entraînement / validation / test.
+- **Données** : import CSV, TXT, TSV, Excel, SPSS (.sav), Stata (.dta) et Parquet ; ajout d'un fichier à un jeu (empiler, jointure USING ou ON, interne ou externe) ; tableau type tableur et fiche d'une ligne ; vérification et nettoyage (valeurs manquantes, doublons, atypiques, remplacer, regrouper les écritures proches, fusionner deux colonnes) ; découpage entraînement / validation / test.
 - **Analyse descriptive** : univariée et bivariée (le test est choisi d'après les données, avec l'arbre de décision, la taille d'effet, son intervalle de confiance, l'analyse de sensibilité et une phrase de conclusion calculée) ; ACP, AFCM, t-SNE, corrélations.
 - **Analyses spécialisées** : séries temporelles, carte (points), analyse de texte (21 langues).
 - **Modèles** : régression (linéaire, Ridge, Lasso, MLP), classification supervisée (régression logistique, MLP, CART, forêt aléatoire, boosting, Naive Bayes, KNN, SVM), clustering (K-means, CAH), architectures (empilement de modèles), avec Optuna facultatif.
@@ -234,7 +234,8 @@ Les principes d'entraînement et d'évaluation existants dans VERIA constituent 
 ## 4.1. V1 — socle initial
 
 - Import CSV, TXT, TSV, XLSX, SPSS, Stata et Parquet *(formats ajoutés le 20/12/2026)*.
-- Aperçu des données.
+- Aperçu des données, puis onglet « Tableau » (tri, recherche, filtres, une ligne face à l'ensemble) *(20/12/2026)*.
+- Ajout d'un fichier : DST propose d'empiler, de joindre sur la colonne commune (USING) ou sur deux colonnes de noms différents (ON) ; avertissements non bloquants *(20/12/2026)*.
 - Diagnostic initial de qualité.
 - Nombre de valeurs manquantes.
 - Détection ou signalement des outliers.

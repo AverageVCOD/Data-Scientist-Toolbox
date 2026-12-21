@@ -1,6 +1,7 @@
 """Projet courant : import, corrections, opérations de la Vérification et jeu de données
 modifié servi aux analyses. Voir aussi `reglages.py` (préférences) et `lecture.py`."""
 import hashlib
+from difflib import SequenceMatcher
 import json
 import shutil
 import threading
@@ -90,7 +91,8 @@ def etat():
         return {"vide": True, "formats": sorted(EXTENSIONS)}
     colonnes, noms = [], {}
     actives = _operations_actives()
-    retirees = {e["col"] for e in actives if e["op"] == "supprimer"}
+    retirees = {e["col"] for e in actives if e["op"] == "supprimer"} \
+        | {e["avec"] for e in actives if e["op"] == "fusionner"}
     converties = {e["col"] for e in actives if e["op"] == "nombre"}
     remplacees = {e["col"] for e in actives if e["op"] == "remplacer"}
     forcer = lire_config()["forcer_types"]
@@ -146,83 +148,6 @@ def importer(temporaire, nom, extension):
         _ecrire_json(nouveau / "projet.json", proj)
         _ecrire_json(nouveau / "resume.json", resume)
         _ecrire_json(nouveau / "pipeline.json", _pipeline(proj))
-    except Exception:
-        shutil.rmtree(nouveau, ignore_errors=True)
-        raise
-    shutil.rmtree(DOSSIER, ignore_errors=True)
-    nouveau.rename(DOSSIER)
-    return etat()
-
-
-def _lire_complet(source, genre, reg, libelle):
-    """Lit un fichier en entier (la fusion ne travaille pas sur un échantillon)."""
-    if _partiel(source.stat().st_size):
-        raise ErreurImport(f"« {libelle} » est trop volumineux pour être fusionné ici "
-                           "(la fusion lit les fichiers en entier).")
-    return lire(source, genre, reg)
-
-
-def _nom_source(colonnes):
-    nom = "source"
-    while nom in colonnes:
-        nom += "_fichier"
-    return nom
-
-
-def fusionner(temporaire, nom, extension):
-    """Empile les lignes du fichier reçu sous celles du jeu de données du projet.
-
-    Les colonnes sont associées par leur nom exact ; une colonne absente d'un des fichiers est
-    remplie de valeurs manquantes. Une colonne « source » garde l'origine de chaque ligne."""
-    proj, source = _lire_json(DOSSIER / "projet.json"), _source()
-    if not proj or not source:
-        raise ErreurImport("Importe d'abord un premier fichier : la fusion ajoute des lignes "
-                           "à un jeu de données existant.")
-    pd = _pandas()
-    genre = EXTENSIONS[extension]
-    ajout = DOSSIER.with_name("ajout" + extension)
-    shutil.move(str(temporaire), ajout)
-    try:
-        feuilles = feuilles_excel(ajout) if genre == "excel" else []
-        reg = detecter_csv(ajout) if genre == "csv" else \
-            {"sep": ",", "decimal": ".", "encodage": "utf-8", "entete": True,
-             "feuille": feuilles[0] if feuilles else None}
-        avant = _lire_complet(source, proj["genre"], proj["reglages"], proj["fichier"])
-        apres = _lire_complet(ajout, genre, reg, nom)
-    finally:
-        ajout.unlink(missing_ok=True)
-    avant_nom = Path(proj["fichier"]).name
-    nom = Path(nom).name[:120]
-    col = (proj.get("fusion") or {}).get("colonne") or \
-        _nom_source(set(avant.columns) | set(apres.columns))
-    if col not in avant.columns:
-        avant[col] = avant_nom
-    apres[col] = nom
-    absentes_apres = [c for c in avant.columns if c not in apres.columns]
-    absentes_avant = [c for c in apres.columns if c not in avant.columns]
-    fusion = pd.concat([avant, apres], ignore_index=True, sort=False)
-    fusion = fusion.convert_dtypes(convert_string=False)   # 9 et non 9.0 s'il y a des vides
-    nouveau = DOSSIER.with_name("projet.nouveau")
-    shutil.rmtree(nouveau, ignore_errors=True)
-    nouveau.mkdir(parents=True)
-    try:
-        fusion.to_csv(nouveau / "source.csv", sep=";", decimal=".", index=False, encoding="utf-8")
-        reg2 = {"sep": ";", "decimal": ".", "encodage": "utf-8", "entete": True}
-        sources = (proj.get("fusion") or {}).get("sources") or [avant_nom]
-        proj2 = {"fichier": f"{avant_nom} + {nom}"[:120],
-                 "taille": (nouveau / "source.csv").stat().st_size, "genre": "csv",
-                 "reglages": reg2, "feuilles": [], "fusion": {
-                     "colonne": col, "sources": sources + [nom],
-                     "lignes": [len(avant), len(apres)], "absentes_nouveau": absentes_apres,
-                     "absentes_ancien": absentes_avant},
-                 "colonnes": {k: v for k, v in proj["colonnes"].items() if k in fusion.columns}}
-        resume = _analyser(nouveau / "source.csv", "csv", reg2)
-        _ecrire_json(nouveau / "projet.json", proj2)
-        _ecrire_json(nouveau / "resume.json", resume)
-        _ecrire_json(nouveau / "pipeline.json", _pipeline(proj2))
-        for autre in DOSSIER.iterdir():
-            if autre.name == "operations.json":
-                shutil.copy(autre, nouveau / autre.name)
     except Exception:
         shutil.rmtree(nouveau, ignore_errors=True)
         raise
@@ -359,6 +284,12 @@ def _appliquer(df, types, e, pd):
         x = df[nom].astype(float)
         df[nom] = x - x.mean() if op == "centrer" else (x - x.mean()) / x.std()
         return df
+    if op == "fusionner":
+        autre = e["avec"]
+        haut, bas = (df[nom], df[autre]) if e.get("prime", "col") == "col" else (df[autre], df[nom])
+        df[nom] = haut.combine_first(bas)
+        types.pop(autre, None)
+        return df.drop(columns=[autre])
     if op == "retirer_na":
         return df[df[nom].notna()]
     if op == "valider":
@@ -425,6 +356,8 @@ def colonnes_actives():
         if e["op"] == "supprimer":
             cols = [c for c in cols if c["nom"] != e["col"]]
             continue
+        if e["op"] == "fusionner":
+            cols = [c for c in cols if c["nom"] != e["avec"]]
         for c in cols:
             if c["nom"] != e["col"]:
                 continue
@@ -433,9 +366,65 @@ def colonnes_actives():
             elif e["op"] == "remplacer":
                 c.update(type="qualitative nominale", numerique=False, ordre=None,
                          uniques=len(set(e["table"].values())))
+            elif e["op"] == "fusionner":
+                vides = int(jeu()[0][e["col"]].isna().sum())
+                c.update(na=vides, na_pct=round(100 * vides / max(c.get("lignes") or 1, 1), 1))
             else:
                 c.update(na=0, na_pct=0.0)
     return cols
+
+
+def _diagnostic_fusion(df, types, a, b):
+    """Ce que donnerait la fusion de deux colonnes : lignes complémentaires, conflits et
+    avertissements (jamais bloquants : le choix reste à l'utilisateur)."""
+    if a == b or a not in df.columns or b not in df.columns:
+        raise ErreurImport("Choisis deux colonnes différentes.")
+    if (types[a] == "numérique") != (types[b] == "numérique"):
+        raise ErreurImport("On ne fusionne que deux colonnes du même genre : deux nombres, ou deux "
+                           "colonnes de texte ou de catégories.")
+    sa, sb = df[a], df[b]
+    va, vb = sa.notna(), sb.notna()
+    deux = va & vb
+    if types[a] == "numérique":
+        diff = deux & ((sa.astype(float) - sb.astype(float)).abs() > 1e-9)
+    else:
+        diff = deux & (sa.map(_etiq) != sb.map(_etiq))
+    avert = []
+    seul_a, seul_b, aucune = int((va & ~vb).sum()), int((~va & vb).sum()), int((~va & ~vb).sum())
+    if deux.sum() and not diff.any():
+        avert.append(f"Les deux colonnes sont remplies sur {int(deux.sum())} ligne(s), toujours "
+                     "avec la même valeur : rien n'est perdu.")
+    if diff.any():
+        avert.append(f"Les deux colonnes sont remplies sur {int(diff.sum())} ligne(s) avec des "
+                     "valeurs différentes : une seule sera gardée, choisis laquelle prime.")
+    if aucune:
+        avert.append(f"{aucune} ligne(s) sont vides dans les deux colonnes : elles le restent.")
+    ecart = None
+    if types[a] == "numérique":
+        x, y = sa.astype(float), sb.astype(float)
+        ma, mb = x.dropna().median(), y.dropna().median()
+        facteur = lim('fusion_facteur')
+        if ma == ma and mb == mb and ma and mb and max(abs(ma / mb), abs(mb / ma)) > facteur:
+            avert.append(f"Les valeurs typiques sont très différentes (médiane {ma:.4g} contre "
+                         f"{mb:.4g}) : la conversion d'unité est-elle faite sur l'une des deux "
+                         "(onglet « Échelle et unités ») ?")
+        if diff.any():
+            grand = _pandas().concat([x[diff].abs(), y[diff].abs()], axis=1).max(axis=1)
+            rel = ((x[diff] - y[diff]).abs() / grand.where(grand > 0, 1e-12)).median()
+            ecart = round(float(rel) * 100, 1)
+            if ecart > lim('fusion_ecart_pct'):
+                avert.append(f"Sur les lignes remplies des deux côtés, les valeurs diffèrent de "
+                             f"{ecart:g} % en typique : le nettoyage est-il bien fait ?")
+    exemples = [{"ligne": int(i), "a": _etiq(sa[i]), "b": _etiq(sb[i])}
+                for i in diff[diff].index[:5]]
+    return {"a": a, "b": b, "seul_a": seul_a, "seul_b": seul_b, "deux": int(deux.sum()),
+            "conflits": int(diff.sum()), "aucune": aucune, "ecart_pct": ecart,
+            "exemples": exemples, "avertissements": avert}
+
+
+def diagnostic_fusion(a, b):
+    df, types, _ = jeu(garder_lignes=True)
+    return _diagnostic_fusion(df, types, a, b)
 
 
 def valeurs_colonne(nom):
@@ -450,7 +439,26 @@ def valeurs_colonne(nom):
                            "n'a pas de sens.")
     # « cle » : la valeur sans majuscules, accents ni espaces autour ; deux valeurs de même clé
     # sont probablement deux écritures d'une même modalité (Carnivore / carnivore)
-    return [{"valeur": v, "n": int(n), "cle": _cle(v)} for v, n in comptes.items()]
+    sortie = [{"valeur": v, "n": int(n), "cle": _cle(v)} for v, n in comptes.items()]
+    _rapprocher_fautes(sortie)
+    return sortie
+
+
+def _rapprocher_fautes(valeurs):
+    """Donne la clé d'une valeur bien plus fréquente à une écriture rare qui lui ressemble
+    (faute de frappe : Triceratop, Tyrannnosaurus). Les valeurs avec chiffres sont laissées."""
+    seuil = lim('proximite_ecriture_pct') / 100
+    ancres = []     # valeurs de la plus fréquente à la plus rare : on se rattache à une ancre
+    for v in valeurs:
+        c = v["cle"]
+        if len(c) < 6 or any(ch.isdigit() for ch in c):
+            continue
+        cible = next((a for a in ancres if a["n"] >= 3 * v["n"] and a["cle"] != c
+                      and SequenceMatcher(None, a["cle"], c).ratio() >= seuil), None)
+        if cible:
+            v["cle"] = cible["cle"]
+        else:
+            ancres.append(v)
 
 
 def _lire_valeur(texte, numerique, nom):
@@ -471,6 +479,11 @@ def _lire_valeur(texte, numerique, nom):
 def ajouter_operation(corps):
     """Ajoute une étape (supprimer, remplacer, combler, retirer des lignes, corriger une valeur)
     à la liste ; vérifie qu'elle a un sens."""
+    attendu = corps.get("attendu")      # étapes vues par la page : garde-fou du double clic
+    if attendu is not None and attendu != len(lire_operations()["etapes"]):
+        raise ErreurImport("Une étape vient d'être appliquée : la page se met à jour. Vérifie le "
+                           "résultat avant de recommencer, pour ne pas appliquer deux fois la "
+                           "même chose.")
     df, types, _ = jeu(garder_lignes=True)
     nom, op = corps.get("col"), corps.get("op")
     if op == "doublons":
@@ -557,6 +570,13 @@ def ajouter_operation(corps):
                                    "unité.")
             etape["force"] = True      # la confirmation est demandée par la page (pop-up)
         etape["unite"] = unite if part >= 0.8 else ""
+    elif op == "fusionner":
+        autre = corps.get("avec")
+        d = _diagnostic_fusion(df, types, nom, autre)
+        if d["conflits"] and corps.get("prime") not in ("col", "avec"):
+            raise ErreurImport(f"Les deux colonnes sont remplies sur {d['conflits']} ligne(s) avec "
+                               "des valeurs différentes : choisis laquelle prime.")
+        etape.update(avec=autre, prime=corps.get("prime") if d["conflits"] else "col")
     elif op != "supprimer":
         raise ErreurImport("Opération inconnue.")
     ops = lire_operations()
@@ -728,6 +748,7 @@ def lignes_atypiques(nom, limite=100):
 PHRASES_OPERATIONS = {"nombre": "converti en nombre", "echelle": "valeurs converties (échelle)",
                       "centrer": "valeurs centrées", "standardiser": "valeurs centrées-réduites",
                       "remplacer": "valeurs remplacées",
+                      "fusionner": "fusionnée avec une autre colonne",
                       "combler": "valeurs manquantes remplacées",
                       "retirer_na": "lignes sans valeur retirées",
                       "retirer_atypiques": "lignes atypiques retirées",

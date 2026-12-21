@@ -32,10 +32,11 @@
       <div class="row">
         <div><h2 id="nomFichier"></h2><div class="muted small" id="infoFichier"></div></div>
         <span class="sp"></span>
-        <button class="btn" id="ajouter" title="Empile les lignes d'un autre fichier sous celles-ci">Ajouter un fichier</button>
+        <button class="btn" id="ajouter" title="Ajoute un autre fichier à ce jeu : empilement ou jointure, DST propose le plus adapté">Ajouter un fichier</button>
         <button class="btn" id="changer">Changer de fichier</button>
         <button class="btn" id="retirer">Retirer</button>
       </div>
+      <div id="ajoutCard"></div>
       <div class="stats" id="stats"></div>
       <div id="fusionInfo"></div>
       <div id="partiel"></div>
@@ -46,6 +47,7 @@
     <div class="tabs" id="tabs" style="margin-top:12px">
       <button data-t="colonnes" class="on">Colonnes</button>
       <button data-t="apercu">Aperçu des données</button>
+      <button data-t="tableau">Tableau</button>
       <button data-t="lecture">Lecture du fichier</button>
     </div>
 
@@ -89,6 +91,31 @@
       </div>
     </section>
 
+    <section class="tabpane" id="p-tableau">
+      <div class="card" id="blocLigne">
+        <h2>Une ligne face à l'ensemble</h2>
+        <p class="muted small">Tape un numéro de ligne, ou clique un numéro dans le tableau plus bas (DST donne aussi des numéros de ligne pour les valeurs atypiques) : tu vois la ligne en entier et sa place parmi toutes les autres. Le numéro est celui de ton fichier.</p>
+        <div class="row"><label for="ligneN"><b>Ligne n°</b></label><input class="in" id="ligneN" type="number" min="1" style="width:110px">
+          <button class="btn primary" id="ligneVoir">Voir cette ligne</button>
+          <button class="btn sm" id="lignePrec" title="Ligne précédente" aria-label="Ligne précédente">◀</button>
+          <button class="btn sm" id="ligneSuiv" title="Ligne suivante" aria-label="Ligne suivante">▶</button></div>
+        <div id="ficheLigne" style="margin-top:12px"></div>
+      </div>
+      <div class="card" id="blocTableau">
+        <h2>Tout le tableau</h2>
+        <p class="muted small">Comme dans un tableur : clique le nom d'une colonne pour trier (un clic croissant ▲, deux clics décroissant ▼, trois clics retour à l'ordre du fichier). Les cases vides sont hachurées. Dans les cases sous les noms, tape un mot, ou pour un nombre « &gt;12 », « &lt;=5 », « 10..20 » (ou « vide » pour les valeurs manquantes).</p>
+        <div class="row" style="gap:10px">
+          <label for="tabTaille" class="small"><b>Lignes affichées</b></label><input class="in" id="tabTaille" style="width:90px" title="Un nombre de lignes (1200) ou un pourcentage (15 %)">
+          <span class="muted small">ou en % (15 %). Valeur par défaut : <a href="parametres.html">Paramètres</a>.</span>
+          <span class="sp"></span>
+          <input class="in" id="tabRecherche" type="search" placeholder="Chercher dans tout le tableau…" style="width:240px" aria-label="Chercher dans tout le tableau">
+          <button class="btn sm" id="tabRaz" title="Retire le tri, la recherche et les filtres">Tout effacer</button>
+        </div>
+        <div class="row small" style="margin:10px 0"><button class="btn sm" id="tabPrec" aria-label="Lignes précédentes">◀</button><span id="tabInfo" aria-live="polite"></span><button class="btn sm" id="tabSuiv" aria-label="Lignes suivantes">▶</button></div>
+        <div class="scroll grille" id="grilleZone"><table class="tbl" id="grille"></table></div>
+      </div>
+    </section>
+
     <section class="tabpane" id="p-lecture">
       <div class="card">
         <h2>Lecture du fichier</h2>
@@ -110,7 +137,7 @@
   const { api, post, esc, fr, typeAff } = window.DST;
   let etat = null;
 
-  window.DST.onglets('tabs');
+  window.DST.onglets('tabs', t => { if (t === 'tableau') ouvrirTableau(); });
   const note = (txt, cls) => { $('note').innerHTML = txt ? `<div class="${cls || 'alert'}">${esc(txt)}</div>` : ''; };
   const taille = o => o < 1e6 ? fr(o / 1e3, 0) + ' Ko' : o < 1e9 ? fr(o / 1e6, 1) + ' Mo' : fr(o / 1e9, 2) + ' Go';
 
@@ -129,7 +156,8 @@
     xhr.onload = () => {
       $('envoi').hidden = true;
       let d = null; try { d = JSON.parse(xhr.responseText); } catch (e) {}
-      if (xhr.status >= 200 && xhr.status < 300) { etat = d; aConfirmer = null; dessiner(); }
+      if (xhr.status >= 200 && xhr.status < 300 && d && d.proposition) { ouvrirAjout(d.proposition); }
+      else if (xhr.status >= 200 && xhr.status < 300) { etat = d; aConfirmer = null; dessiner(); }
       else { note((d && d.detail) || 'L\'import a échoué.'); dessiner(); }
     };
     xhr.onerror = () => { $('envoi').hidden = true; note('DST ne répond plus. Il a peut-être été fermé : relance lancer.bat.'); };
@@ -158,6 +186,134 @@
     try { etat = await api('/api/projet', { method: 'DELETE' }); aConfirmer = null; note(''); dessiner(); } catch (e) { note(e.message); }
   };
 
+  /* ---------------- ajouter un fichier : empiler ou joindre */
+  let ajout = null;       // { p: proposition du serveur, o: choix en cours, ap: aperçu du choix }
+  let aOccupe = false;
+  const ouvrirAjout = p => { ajout = { p, o: { ...p.propose }, ap: p.apercu }; dessinerAjout(); $('ajoutCard').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+  const options = () => { const o = { ...ajout.o }; if (o.mode !== 'using') delete o.cles; if (o.mode !== 'on') { delete o.gauche; delete o.droite; } return o; };
+  async function majApercu() {
+    if (!ajout) return;
+    try { ajout.ap = await post('/api/projet/ajout/apercu', options()); } catch (e) { ajout.ap = { lignes: null, avertissements: [e.message] }; }
+    dessinerAjout();
+  }
+  function dessinerAjout() {
+    const z = $('ajoutCard');
+    if (!ajout) { z.innerHTML = ''; return; }
+    const { p, o, ap } = ajout, reco = m => p.propose.mode === m ? ' <span class="pill ok">proposé</span>' : '';
+    const opt = (cols, val, attr) => cols.map(c => `<option value="${esc(c)}" ${c === val ? 'selected' : ''}>${esc(c)}</option>`).join('');
+    const cles = o.cles || [];
+    const choixGarder = o.mode === 'empiler' ? '' : `<div style="margin:10px 0 0"><b class="small">Lignes sans correspondance</b>
+      <label class="row small" style="gap:8px"><input type="radio" name="garder" value="inner" ${o.garder !== 'outer' ? 'checked' : ''}> On ne garde que les lignes qui ont une correspondance dans l'autre jeu (jointure interne<span class="adv">, inner join</span>)</label>
+      <label class="row small" style="gap:8px"><input type="radio" name="garder" value="outer" ${o.garder === 'outer' ? 'checked' : ''}> On garde aussi les lignes sans correspondance, avec des valeurs manquantes (jointure externe<span class="adv">, outer join</span>)</label></div>`;
+    const resultat = !ap || ap.lignes == null ? '' : `<p style="margin:12px 0 0"><b>Résultat :</b> ${fr(ap.lignes)} lignes, ${fr(ap.colonnes)} colonnes.</p>`;
+    const avert = ap && ap.avertissements && ap.avertissements.length
+      ? `<div class="alert" style="margin:10px 0 0"><b>À vérifier</b> (rien n'est bloqué) :<ul style="margin:6px 0 0;padding-left:18px">${ap.avertissements.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>` : '';
+    z.innerHTML = `<div class="card" style="border-color:var(--orange);margin:14px 0">
+      <h3 style="margin:0 0 4px">Ajouter « ${esc(p.nom)} » à ton jeu de données</h3>
+      <p class="muted small" style="margin:0 0 10px">Jeu actuel : ${fr(p.avant.lignes)} lignes, ${fr(p.avant.colonnes.length)} colonnes. Fichier à ajouter : ${fr(p.apres.lignes)} lignes, ${fr(p.apres.colonnes.length)} colonnes.
+        ${fr(p.communes.length)} colonne${p.communes.length > 1 ? 's ont' : ' a'} le même nom des deux côtés (${p.part_commune} % ; DST propose d'empiler à partir de ${p.seuil} %).</p>
+      <label class="row" style="gap:8px"><input type="radio" name="mode" value="empiler" ${o.mode === 'empiler' ? 'checked' : ''}> <b>Empiler</b>${reco('empiler')}</label>
+      <p class="muted small" style="margin:0 0 8px 26px">Les lignes du fichier se placent sous celles du jeu actuel ; les colonnes sont associées par leur nom exact. À choisir quand les deux fichiers décrivent la même chose (par exemple deux années).</p>
+      <label class="row" style="gap:8px"><input type="radio" name="mode" value="using" ${o.mode === 'using' ? 'checked' : ''} ${p.communes.length ? '' : 'disabled'}> <b>Joindre sur une colonne commune</b><span class="adv muted small">(USING)</span>${reco('using')}</label>
+      <div class="muted small" style="margin:0 0 8px 26px">Chaque ligne est associée à la ligne de l'autre jeu qui a la même valeur. ${p.communes.length ? 'Colonne(s) de jointure :' : 'Aucune colonne ne porte le même nom des deux côtés.'}
+        ${p.communes.map(c => `<label style="margin-right:12px;white-space:nowrap"><input type="checkbox" data-cle="${esc(c)}" ${cles.includes(c) ? 'checked' : ''} ${o.mode === 'using' ? '' : 'disabled'}> ${esc(c)}</label>`).join('')}</div>
+      <label class="row" style="gap:8px"><input type="radio" name="mode" value="on" ${o.mode === 'on' ? 'checked' : ''}> <b>Joindre avec deux colonnes de noms différents</b><span class="adv muted small">(ON)</span>${reco('on')}</label>
+      <div class="muted small" style="margin:0 0 8px 26px">Choisis la colonne du jeu actuel et celle du fichier ajouté qui contiennent la même information.
+        <div class="row" style="margin-top:6px;gap:8px"><select class="sel" id="surG" ${o.mode === 'on' ? '' : 'disabled'} aria-label="Colonne du jeu actuel"><option value="">— jeu actuel —</option>${opt(p.avant.colonnes, o.gauche)}</select>
+        =
+        <select class="sel" id="surD" ${o.mode === 'on' ? '' : 'disabled'} aria-label="Colonne du fichier ajouté"><option value="">— fichier ajouté —</option>${opt(p.apres.colonnes, o.droite)}</select></div></div>
+      ${choixGarder}${resultat}${avert}
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="ajoutOk" ${ap && ap.lignes ? '' : 'disabled'}>Ajouter</button><button class="btn" id="ajoutNon">Annuler</button></div></div>`;
+    z.querySelectorAll('input[name="mode"]').forEach(i => { i.onchange = () => {
+      o.mode = i.value;
+      if (o.mode === 'using' && !(o.cles || []).length) o.cles = p.communes.length ? [p.propose.cles && p.propose.cles[0] || p.communes[0]] : [];
+      majApercu(); }; });
+    z.querySelectorAll('[data-cle]').forEach(i => { i.onchange = () => { o.cles = [...z.querySelectorAll('[data-cle]:checked')].map(x => x.dataset.cle); majApercu(); }; });
+    if ($('surG')) { $('surG').onchange = () => { o.gauche = $('surG').value; majApercu(); }; $('surD').onchange = () => { o.droite = $('surD').value; majApercu(); }; }
+    z.querySelectorAll('input[name="garder"]').forEach(i => { i.onchange = () => { o.garder = i.value; majApercu(); }; });
+    $('ajoutNon').onclick = async () => { ajout = null; dessinerAjout(); try { await api('/api/projet/ajout', { method: 'DELETE' }); } catch (e) { /* rien en attente */ } };
+    $('ajoutOk').onclick = async () => {
+      if (aOccupe) return;
+      aOccupe = true; $('ajoutOk').disabled = true; $('ajoutNon').disabled = true; note('');
+      try { etat = await post('/api/projet/ajout/appliquer', options()); ajout = null; aConfirmer = null; dessinerAjout(); dessiner(); }
+      catch (e) { note(e.message); dessinerAjout(); }
+      finally { aOccupe = false; }
+    };
+  }
+
+  /* ---------------- tableau (façon tableur) et fiche d'une ligne */
+  const T = { tri: null, sens: null, debut: 0, filtres: {}, recherche: '', pret: false };
+  let jetonT = 0, delai = null;
+  const valeurCellule = (v, c) => v == null ? '' : typeof v === 'number' ? fr(v, c.type === 'numérique' ? c.dec : 0) : esc(v);
+  async function chargerTableau() {
+    const jeton = ++jetonT;
+    let d;
+    try { d = await post('/api/tableau', { taille: $('tabTaille').value, tri: T.tri, sens: T.sens, debut: T.debut, filtres: T.filtres, recherche: T.recherche }); }
+    catch (e) { if (jeton === jetonT) $('tabInfo').textContent = e.message; return; }
+    if (jeton !== jetonT) return;
+    T.debut = d.debut;
+    const fleche = n => T.tri === n ? (T.sens === 'asc' ? ' ▲' : ' ▼') : '';
+    const enTete = d.colonnes.map(c => `<th class="tri" data-tri="${esc(c.nom)}" aria-sort="${T.tri === c.nom ? (T.sens === 'asc' ? 'ascending' : 'descending') : 'none'}" title="Trier"><span>${esc(c.nom)}${fleche(c.nom)}</span></th>`).join('');
+    const filtres = d.colonnes.map(c => `<th class="flt"><input class="in" data-flt="${esc(c.nom)}" value="${esc(T.filtres[c.nom] || '')}" placeholder="${c.type === 'numérique' ? '>12, 10..20' : 'filtrer'}" aria-label="Filtrer ${esc(c.nom)}"></th>`).join('');
+    $('grille').innerHTML = `<thead><tr><th class="n">N°</th>${enTete}</tr><tr><th class="n"></th>${filtres}</tr></thead><tbody>`
+      + d.lignes.map(l => `<tr><td class="n" data-voir="${l.ligne}" title="Voir cette ligne en détail">${l.ligne}</td>${l.valeurs.map((v, i) => v == null ? '<td class="vide"></td>' : `<td${d.colonnes[i].type === 'numérique' ? ' class="num"' : ''}${typeof v === 'string' && v.length > 30 ? ` title="${esc(v)}"` : ''}>${valeurCellule(v, d.colonnes[i])}</td>`).join('')}</tr>`).join('') + '</tbody>';
+    const a = d.total ? d.debut + 1 : 0, b = d.debut + d.lignes.length;
+    $('tabInfo').textContent = `Lignes ${fr(a)} à ${fr(b)} sur ${fr(d.total)}` + (d.total < d.total_jeu ? ` (filtré : ${fr(d.total_jeu)} au total)` : '')
+      + (d.tronque ? ` · affichage limité à ${fr(d.plafond)} lignes à la fois (réglable dans Paramètres, Limites et seuils)` : '');
+    $('tabPrec').disabled = d.debut <= 0; $('tabSuiv').disabled = b >= d.total;
+    window.DST.memo('tableau.taille', $('tabTaille').value);
+  }
+  const relancerTableau = (attente) => { clearTimeout(delai); delai = setTimeout(() => { T.debut = 0; chargerTableau(); }, attente || 0); };
+  async function ouvrirTableau() {
+    if (T.pret) return;
+    T.pret = true;
+    const reg = await window.DST.reglages;
+    $('tabTaille').value = window.DST.memo('tableau.taille') || (reg && reg.tableau_defaut) || '100';
+    chargerTableau();
+  }
+  $('grille').addEventListener('click', e => {
+    const th = e.target.closest('th[data-tri]'), n = e.target.closest('[data-voir]');
+    if (th) {      // aucun clic : l'ordre du fichier ; un clic : croissant ; deux : décroissant ; trois : retour
+      const nom = th.dataset.tri;
+      if (T.tri !== nom) { T.tri = nom; T.sens = 'asc'; } else if (T.sens === 'asc') T.sens = 'desc'; else { T.tri = null; T.sens = null; }
+      T.debut = 0; chargerTableau();
+    }
+    if (n) { $('ligneN').value = n.dataset.voir; voirLigne(+n.dataset.voir); $('blocLigne').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
+  $('grille').addEventListener('input', e => { const i = e.target.closest('[data-flt]'); if (i) { T.filtres[i.dataset.flt] = i.value; relancerTableau(400); } });
+  $('tabTaille').onchange = () => { T.debut = 0; chargerTableau(); };
+  $('tabRecherche').oninput = () => { T.recherche = $('tabRecherche').value; relancerTableau(400); };
+  $('tabRaz').onclick = () => { T.tri = T.sens = null; T.filtres = {}; T.recherche = ''; $('tabRecherche').value = ''; T.debut = 0; chargerTableau(); };
+  const taillePage = () => document.querySelectorAll('#grille tbody tr').length || 1;
+  $('tabPrec').onclick = () => { T.debut = Math.max(0, T.debut - taillePage()); chargerTableau(); };
+  $('tabSuiv').onclick = () => { T.debut += taillePage(); chargerTableau(); };
+
+  async function voirLigne(n) {
+    if (!n) { $('ficheLigne').innerHTML = ''; return; }
+    let f;
+    try { f = await api('/api/tableau/ligne?n=' + encodeURIComponent(n)); } catch (e) { $('ficheLigne').innerHTML = `<div class="alert">${esc(e.message)}</div>`; return; }
+    const situation = c => c.valeur == null ? '<span class="muted">valeur manquante</span>'
+      : c.type === 'numérique' ? (c.atypique ? '<b style="color:var(--warn)">valeur atypique</b> · ' : '') + `plus grande ou égale à ${fr(c.position, 0)} % des lignes`
+      : c.frequence_pct != null ? `${fr(c.frequence_pct, 1)} % des lignes ont cette valeur${c.rare ? ' · <b style="color:var(--warn)">rare</b>' : ''}` : '';
+    const detail = c => c.type === 'numérique' && c.valeur != null
+      ? `<td class="num adv">${fr(c.mediane, c.dec + 1)}</td><td class="num adv">${c.z == null ? '—' : fr(c.z, 2)}</td>` : '<td class="adv"></td><td class="adv"></td>';
+    $('ficheLigne').innerHTML = `<p class="small" style="margin:0 0 8px"><b>Ligne ${fr(f.ligne)}</b> sur ${fr(f.total)} : ${fr(f.resume.manquantes)} valeur(s) manquante(s), ${fr(f.resume.atypiques)} valeur(s) atypique(s), ${fr(f.resume.rares)} valeur(s) rare(s).</p>
+      <div class="scroll" style="max-height:420px"><table class="tbl" data-fixe><thead><tr><th>Colonne</th><th>Valeur</th><th>Où elle se situe</th><th class="adv">Médiane de la colonne</th><th class="adv">Écart à la moyenne (en écarts-types)</th></tr></thead><tbody>`
+      + f.colonnes.map(c => `<tr><td><b>${esc(c.nom)}</b></td><td${c.valeur == null ? ' class="vide"' : c.type === 'numérique' ? ' class="num"' : ''}>${valeurCellule(c.valeur, c)}</td><td class="small">${situation(c)}</td>${detail(c)}</tr>`).join('') + '</tbody></table></div>';
+    $('lignePrec').disabled = f.precedente == null; $('ligneSuiv').disabled = f.suivante == null;
+    $('lignePrec').dataset.n = f.precedente || ''; $('ligneSuiv').dataset.n = f.suivante || '';
+  }
+  $('ligneVoir').onclick = () => voirLigne(+$('ligneN').value);
+  $('ligneN').onkeydown = e => { if (e.key === 'Enter') voirLigne(+$('ligneN').value); };
+  $('lignePrec').onclick = () => { $('ligneN').value = $('lignePrec').dataset.n; voirLigne(+$('ligneN').value); };
+  $('ligneSuiv').onclick = () => { $('ligneN').value = $('ligneSuiv').dataset.n; voirLigne(+$('ligneN').value); };
+  /* un lien venant d'ailleurs (importer.html?ligne=12#tableau) ouvre l'onglet et la ligne */
+  const versLigne = new URLSearchParams(location.search).get('ligne');
+  if (location.hash === '#tableau' || versLigne) {
+    document.querySelector('#tabs [data-t="tableau"]').click();
+    if (versLigne) { $('ligneN').value = versLigne; voirLigne(+versLigne); }
+  }
+
   /* ---------------- affichage */
   function dessinerStats() {
     const m = etat.manquants;
@@ -168,10 +324,22 @@
       <div class="stat ${etat.a_verifier ? 'warn' : ''}"><b>${etat.a_verifier}</b><span>colonne${etat.a_verifier > 1 ? 's' : ''} au type à confirmer</span></div>`;
     const f = etat.fusion;
     const liste = l => l.map(c => `« ${esc(c)} »`).join(', ');
-    $('fusionInfo').innerHTML = !f ? '' : `<div class="tip"><b>Fichiers empilés :</b> ${f.sources.map(esc).join(' + ')} (${f.lignes.map(x => fr(x)).join(' + ')} lignes dans les deux derniers). La colonne « ${esc(f.colonne)} » indique le fichier d'origine de chaque ligne.`
-      + (f.absentes_nouveau.length ? `<br>Absentes du dernier fichier ajouté (remplies de valeurs manquantes) : ${liste(f.absentes_nouveau)}.` : '')
-      + (f.absentes_ancien.length ? `<br>Nouvelles dans le dernier fichier (vides pour les lignes précédentes) : ${liste(f.absentes_ancien)}.` : '')
-      + (f.absentes_nouveau.length || f.absentes_ancien.length ? '<br>Les colonnes sont associées par leur nom exact : si deux colonnes se ressemblent mais ne portent pas le même nom, renomme-les dans l\'autre fichier avant de les empiler.' : '') + '</div>';
+    const sig = f ? f.sources.join('|') + '|' + f.lignes.join('+') + '|' + f.mode : '';
+    const compris = f && window.DST.memo('fusion.compris') === sig;
+    let corps = '';
+    if (f && f.mode === 'empiler') {
+      corps = `<b>Fichiers empilés :</b> ${f.sources.map(esc).join(' + ')} (${f.lignes.map(x => fr(x)).join(' + ')} lignes dans les deux derniers). La colonne « ${esc(f.colonne)} » indique le fichier d'origine de chaque ligne.`
+        + (f.absentes_nouveau.length ? `<br>Absentes du dernier fichier ajouté (remplies de valeurs manquantes) : ${liste(f.absentes_nouveau)}.` : '')
+        + (f.absentes_ancien.length ? `<br>Nouvelles dans le dernier fichier (vides pour les lignes précédentes) : ${liste(f.absentes_ancien)}.` : '')
+        + (f.absentes_nouveau.length || f.absentes_ancien.length ? '<br>Les colonnes sont associées par leur nom exact : si deux colonnes se ressemblent mais ne portent pas le même nom, elles restent séparées (« Fusionner deux colonnes », dans Vérification et nettoyage, les réunit).' : '');
+    } else if (f) {
+      const cle = f.mode === 'using' ? f.cles.map(c => `« ${esc(c)} »`).join(' + ') : `« ${esc(f.gauche)} » = « ${esc(f.droite)} »`;
+      corps = `<b>Jeux joints :</b> ${f.sources.map(esc).join(' + ')} (${f.lignes.map(x => fr(x)).join(' et ')} lignes au départ) sur ${cle}, jointure ${f.garder === 'outer' ? 'externe : les lignes sans correspondance sont gardées' : 'interne : seules les lignes avec correspondance sont gardées'}.`
+        + (f.mode === 'using' ? '<br>Les colonnes qui portent le même nom dans les deux jeux (hors clé) sont suffixées « _base » et « _ajout ».' : '');
+    }
+    if (f && f.avertissements && f.avertissements.length) corps += `<br><b>À vérifier :</b> ${f.avertissements.map(esc).join(' ')}`;
+    $('fusionInfo').innerHTML = !f || compris ? '' : `<div class="tip">${corps}<div style="margin-top:8px"><button class="btn sm" id="fusionCompris">C'est compris</button></div></div>`;
+    if ($('fusionCompris')) $('fusionCompris').onclick = () => { window.DST.memo('fusion.compris', sig); $('fusionInfo').innerHTML = ''; };
     $('partiel').innerHTML = etat.partiel
       ? `<div class="tip">Ce fichier est volumineux : l'analyse porte sur les ${fr(etat.lignes)} premières lignes (environ ${fr(etat.lignes_total)} au total).</div>` : '';
   }

@@ -50,12 +50,19 @@
     <input class="in" id="decimales_max" type="number" min="1" max="8" style="width:90px">
     <p class="muted small" style="margin-bottom:0">Quand une colonne en a davantage, DST l'indique : « affichage limité à N décimales ». Les calculs gardent toute la précision.</p>
   </div>
+  <div class="card">
+    <h2>Tableau de l'Import</h2>
+    <p class="muted small">Combien de lignes le tableau (page Import, onglet « Tableau ») affiche d'abord. Tu peux changer cette valeur sur la page.</p>
+    <label class="muted small" for="tableau_defaut">Lignes affichées par défaut</label>
+    <input class="in" id="tableau_defaut" style="width:110px" placeholder="100 ou 15 %">
+    <p class="muted small" style="margin-bottom:0">Un nombre de lignes (1200) ou un pourcentage du jeu (15 %) : « 1200 » et « 15 % » sont tous deux valables.</p>
+  </div>
   <div class="card adv">
     <h2>Types de colonnes</h2>
     <label class="small"><input type="checkbox" id="forcer_types"> Forcer les types</label>
     <p class="muted small">Par défaut, DST ne propose pas un type qui n'aurait pas de sens : un identifiant avec des doublons ou des valeurs manquantes, une mesure à 1 200 valeurs différentes en catégorie, du texte en nombre. Activé, tu peux tout choisir, à tes risques, et DST ne te demande plus confirmation avant de forcer une colonne en nombre (Vérification › Valeurs en nombres).</p>
     <label class="small"><input type="checkbox" id="types_techniques"> Afficher les types en noms techniques</label>
-    <p class="muted small" style="margin-bottom:0">Désactivé : « quantitative discrète », « quantitative continue ». Activé : « entier (int) », « réel (float) », « catégorie (category) »… pour faire le lien avec le code.</p>
+    <p class="muted small" style="margin-bottom:0">Désactivé : « quantitative discrète », « quantitative continue ». Activé : « entier (int) », « réel (float) », « facteur (factor) », « liste ordonnée (enum) »… pour faire le lien avec le code.</p>
   </div>
   <div class="card">
     <h2 data-aide="formats-dates">Dates et heures</h2>
@@ -149,7 +156,7 @@
   try { d = await api('/api/parametres'); } catch (e) { note(e.message); return; }
   const DESC_R = { aucune: 'Le code R seul, sans commentaire.', titre: 'Un titre (une ligne) avant chaque étape.', legere: 'Un titre, puis une phrase qui dit ce que fait l\'étape.', complete: 'Un titre, puis l\'explication de la méthode : à quoi elle sert, ses formules et son vocabulaire, pensée pour découvrir.' };
   const CHOIX = ['format_date', 'format_heure', 'lecture_dates', 'separateur', 'decimale'];
-  const NOMBRES = ['cah_max_lignes', 'decimales_max', 'taille_max_go', 'optuna_essais', 'optuna_secondes', 'axes_max', 'groupes_max'];
+  const NOMBRES = ['cah_max_lignes', 'decimales_max', 'taille_max_go', 'optuna_essais', 'optuna_secondes', 'axes_max', 'groupes_max', 'tableau_defaut'];
   const CASES = { signature_r: 'signature_r', graphiques_formes: 'graphiques_formes', forcer_graphiques: 'forcer_graphiques', masquer_inutiles: 'masquer_inutiles', gigo: 'gigo_actif', forcer_types: 'forcer_types', types_techniques: 'types_techniques', optuna: 'optuna' };
   (() => {
     const sel = $('theme'); let t = 'clair'; try { t = localStorage.getItem('dst.theme') || 'clair'; } catch (e) { /* facultatif */ }

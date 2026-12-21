@@ -291,6 +291,15 @@ def _operation(e, ids):
         suite = f" + ({b:g})" if b else ""
         return (f"{col(nom)} <- {col(nom)} * ({a:g}){suite}"
                 f"   # changement d'échelle : x × {a:g}" + (f" + {b:g}" if b else ""))
+    if op == "fusionner":
+        a, b = col(nom), col(e["avec"])
+        if e.get("prime", "col") == "col":
+            garde = (f"{a}[is.na({a})] <- {b}[is.na({a})]   "
+                     f"# « {nom} » prime ; « {e['avec']} » la complète")
+        else:
+            garde = (f"{a}[!is.na({b})] <- {b}[!is.na({b})]   "
+                     f"# « {e['avec']} » prime ; « {nom} » la complète")
+        return f"# Fusion de « {e['avec']} » dans « {nom} »\n{garde}\n{b} <- NULL"
     if op == "centrer":
         return f"{col(nom)} <- {col(nom)} - mean({col(nom)}, na.rm = TRUE)   # variable centrée"
     if op == "standardiser":

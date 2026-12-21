@@ -434,7 +434,7 @@
 
   /* Réglages de l'utilisateur, lus une fois ; types affichés avec leur nom technique s'il le veut */
   const TYPES_TECH = { 'quantitative continue': 'réel (float)', 'quantitative discrète': 'entier (int)',
-    'qualitative nominale': 'catégorie (category)', 'qualitative ordinale': 'liste ordonnée (enum)',
+    'qualitative nominale': 'facteur (factor)', 'qualitative ordinale': 'liste ordonnée (enum)',
     'date': 'date (datetime)', 'texte': 'texte (string)', 'identifiant': 'identifiant (id)' };
   let technique = false;
   const reglages = fetch('/api/parametres').then(r => r.json()).then(d => { technique = !!d.valeurs.types_techniques; return d.valeurs; })

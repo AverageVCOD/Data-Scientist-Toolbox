@@ -1,8 +1,0 @@
-AVIS DE LECTEURS (jeu d'exemple, FICTIF)
-
-360 avis de livres écrits à la machine pour essayer la page « Analyse de texte » de DST.
-Aucun avis n'est réel : les lycéens écrivent court et familièrement, les critiques écrivent long
-avec des connecteurs et des nuances, exprès, pour que les différences de style soient visibles.
-
-Colonnes : id_avis, genre (policier, romance, science-fiction), profil (lycéen, critique),
-note (de 1 à 5), avis (le texte à analyser).

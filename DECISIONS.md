@@ -352,6 +352,16 @@
 | T298 | Multivarié | ACP et AFCM comme le t-SNE : les axes sont gardés, **changer la couleur ne recalcule rien** (seuls les points sont recolorés, test pytest) | 20/12 |
 | T299 | Jeu d'exemple | « Articles d'archéologues » porté de 170 à 630 articles (610 spécimens distincts de Dinosaures couverts, environ un quart des 2 409 lignes ; 10 orphelins `FOS-90xx` gardés), à la demande de l'utilisateur. Les revues restent celles de T280 ; l'étiquette « fictif » est portée par le LISEZMOI et les boutons, jamais dans les textes | 20/12 |
 | T300 | Import | Message « Il manque l'outil pandas » affiché alors que pandas était installé : le message ne distinguait pas absence et échec de chargement. Désormais : absence → message d'installation ; installé mais qui ne se charge pas → cause réelle (souvent numpy) et conseil de réinstaller ; un nouvel essai après 2 s absorbe le conflit avec le préchauffage en arrière-plan | 20/12 |
+| T301 | Mon ordinateur | L'onglet « Utile pour… » ne se replie plus à chaque rafraîchissement (téléchargement en cours) : l'état ouvert/fermé est gardé ; titres de catégorie plus visibles (gras, 16 px, trait), noms d'outils plus discrets | 20/12 |
+| T302 | Carte | « Régions du monde » ne reconnaissait que 9 pays : le fichier Natural Earth 50m en contient peu. Passage au 10m (253 pays, environ 40 Mo à télécharger, 19 Mo conservés) ; un fichier déjà téléchargé doit être supprimé puis retéléchargé | 20/12 |
+| T303 | Vérification | Pas de double clic : boutons figés pendant l'envoi, et le serveur refuse une étape envoyée par une page qui n'a pas vu la précédente (message « deux fois la même chose », pour F→°C par exemple) | 20/12 |
+| T304 | Types | Nominale affichée « facteur (factor) » (et non « category ») ; ordinale « liste ordonnée (enum) » ; binaire non touchée (réponse du propriétaire) | 20/12 |
+| T305 | Import | Détection de pandas : après installation ou réinstallation pendant que DST tourne, le message dit de relancer DST ; l'Accueil le rappelle à la fin d'une installation | 20/12 |
+| T306 | Vérification | « Regrouper les écritures proches » passe au-dessus de la première ligne ; rapproche aussi les fautes de frappe (Tyrannnosaurus, Triceratop, Stegosaure) d'une valeur au moins 3 fois plus fréquente ; seuil réglable (85 %) ; les valeurs avec chiffres ne sont pas touchées | 20/12 |
+| T307 | Jeux d'exemple | Bouton « Astuce » aussi pour Articles d'archéologues (pistes de travail, sans remplacement) ; style hachuré orange clair, moins en avant que « Ouvrir » ; correction d'une expression régulière du jeu nettoyé que pyarrow refusait | 20/12 |
+| T308 | Import | Ajouter un fichier : DST propose d'empiler (au moins 80 % de colonnes communes, réglable), sinon une jointure USING sur la colonne commune, sinon une jointure ON entre deux colonnes choisies ; interne par défaut, externe en option ; aperçu du résultat et avertissements non bloquants (types, casse, clés vides ou répétées, lignes perdues, colonnes qui se ressemblent). Le texte « Fichiers empilés » reçoit un bouton « C'est compris » (mémorisé) | 20/12 |
+| T309 | Vérification | Nouvel onglet « Fusionner deux colonnes » : convertir d'abord l'unité, puis fusionner ; fusion naturelle si une seule des deux est remplie par ligne, sinon choix de la colonne qui prime ; avertissements (ordres de grandeur, écart typique, lignes vides). Code R exporté (S30) | 20/12 |
+| T310 | Import | Nouvel onglet « Tableau » : fiche d'une ligne face à l'ensemble (place, atypique, rare) et tableau type tableur (tri ▲▼, nombre de lignes en valeur ou en %, défaut dans Paramètres, recherche, filtres par colonne, vides hachurés, en-tête et n° figés). Les n° de ligne de la Vérification y renvoient | 20/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
@@ -411,6 +421,10 @@
 - H49 (à corriger si faux) : **versions figées** : `requirements.txt` borne chaque paquet à sa version majeure (ex. `numpy>=2.0,<3`) au lieu de figer au chiffre près, car les versions exactes testées ici (Python 3.13) peuvent ne pas exister pour le Python 3.11 de Windows. Non testé sur Windows.
 - H50 (à corriger si faux) : **MTLD** : seuil de 0,72 (valeur usuelle de McCarthy et Jarvis), moyenne de la lecture avant et arrière. Fenêtre du MATTR ramenée à 50 mots (au lieu de 100) parce que les textes d'exemple font environ 170 mots.
 - H51 (à corriger si faux) : **formats SPSS, Stata, Parquet** : les colonnes à étiquettes sont lues avec leurs étiquettes (pas leurs codes) ; le code R lit avec `haven` ou `arrow`. Le code R de ces lectures n'a pas été exécuté.
+- H52 (à corriger si faux) : **jointure** : une clé vide ne s'associe à rien (pas même à une autre clé vide) ; nombre et texte se comparent comme du texte (12 et 12,0 se valent) ; le suffixe des colonnes homonymes est « _base » et « _ajout » ; seul le CSV fusionné est gardé, **le code R d'une jointure ou d'un empilement relit ce fichier fusionné, il ne refait pas la jointure** (exception à S30, notée ROADMAP §11).
+- H53 (à corriger si faux) : **fautes de frappe** : deux écritures sont « proches » à partir de 85 % de ressemblance (difflib), à condition que la plus fréquente le soit au moins 3 fois plus que l'autre et que la valeur ait plus de 5 caractères sans chiffre.
+- H54 (à corriger si faux) : **fusion de colonnes** : « valeurs trop différentes » = écart relatif typique supérieur à 20 % sur les lignes remplies des deux côtés, ou médianes dans un rapport supérieur à 3 ; les deux seuils sont réglables.
+- H55 (à corriger si faux) : **tableau** : il affiche le jeu modifié (opérations de la Vérification appliquées) avec le numéro de ligne du fichier ; un numéro retiré par une opération n'a pas de fiche.
 
 ## 5. Questions ouvertes
 - **Empilement mixte (régression + classification)** : **validé par l'utilisateur le 16/12**, non réalisé (V1.5) ; conception retenue (risque de fuite de données entre découpages).
@@ -468,6 +482,7 @@
 - 20/12 (nuit) : retours du 01:29 traités (T264 à T270) : désinstallation sans orphelins, 21 langues, pastilles, formes ciblées, infos masquables, code R étendu, étiquettes du texte.
 - 20/12 (nuit, suite) : formes ciblées (T271), t-SNE (T272), palette de la carte (T273), repères de la série (T274), tests et script R (T275). Reporté : relecture externe, licence (V3 ou plus tard), accessibilité de l'application (V3 ou 3.5).
 - 20/12 (après-midi) : relecture dc60bb9 (7,5/10) et retours du propriétaire traités en un seul lot (T280 à T296) ; table des retours et de leur statut au §7. **Cette livraison est la V1.**
+- 20/12 (soir) : retours du 19:54 traités en un lot (T301 à T310) : Mon ordinateur, régions du monde, double clic, factor, pandas, fautes de frappe, Astuce Articles, ajout de fichier (empiler ou joindre), fusion de colonnes, page Tableau. Table des retours au §7.
 
 ## 7. Retours reçus (relecteur dc60bb9, 7,5/10, et propriétaire) et leur statut
 *Règle S33 : aucun point ne se perd. Les numéros sont ceux du relecteur ; « D » = qualité du dépôt, « Tech » = technique.*
@@ -509,3 +524,17 @@
 | Propriétaire | « Branche dev » | Déconseillée (une seule branche) ; pas d'objection |
 | Propriétaire | Type technique d'une liste ordonnée : « enum » | Fait (T297) : affiché « liste ordonnée (enum) » quand les types techniques sont activés |
 | Propriétaire | Revue finale « point de vue développeur » avec CONTEXTE et DECISIONS | Noté (S28) |
+| Propriétaire | « Utile pour » se replie toutes les secondes pendant un téléchargement | Fait (T301) |
+| Propriétaire | Titres des catégories difficiles à distinguer des dépendances | Fait (T301) |
+| Propriétaire | « Régions du monde » ne prend pas la plupart des pays | Fait (T302) : le fichier 50m ne couvrait que 9 pays ; 10m. À supprimer puis retélécharger |
+| Propriétaire | Bouton encore cliquable dans « Vérification et nettoyage » (double conversion F→°C) | Fait (T303), côté page et côté serveur |
+| Propriétaire | « enum » et « category » : nominale = « factor » | Fait (T304) |
+| Propriétaire | Texte « Fichiers empilés » : bouton « C'est compris » | Fait (T308) |
+| Propriétaire | pandas « non détecté » après réinstallation | Fait au mieux (T305) : cause supposée = outil installé pendant que DST tourne (H52 à vérifier chez lui) ; non reproduit ici |
+| Propriétaire | Page « Tableau » comme Excel (nombre de lignes en valeur ou %, tri par clic sur l'en-tête) | Fait (T310) ; recherche, filtres, vides surlignés, en-tête et n° figés choisis avec lui ; « aller à la ligne » = bloc 1 |
+| Propriétaire | Bloc « une ligne face à l'ensemble » et liens depuis les n° de ligne | Fait (T310) |
+| Propriétaire | Ajout de fichier : empiler, USING, ON, inner par défaut / outer | Fait (T308) ; le code R relit le fichier fusionné (H52) |
+| Propriétaire | Fusion de deux colonnes (taille_cm, taille_m) et garde-fous | Fait (T309), dans Vérification et nettoyage avec lien depuis l'Import |
+| Propriétaire | « Regrouper par valeur proche » au-dessus de la première ligne | Fait (T306) |
+| Propriétaire | Jeu Dinosaures : « Tyrannnosaurus rex » resté en erreur | Fait (T306) : le regroupement rapproche les fautes de frappe ; le jeu nettoyé les corrigeait déjà |
+| Propriétaire | Astuce pour le jeu Articles, boutons Astuce moins en avant | Fait (T307) |

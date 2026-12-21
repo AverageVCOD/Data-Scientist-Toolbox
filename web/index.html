@@ -138,11 +138,12 @@
     const etatOutil = o => o.etat === 'ok' ? pill('ok', 'Installé' + (o.version ? ' · ' + o.version : ''))
       : o.etat === 'incomplet' ? pill('bad', 'Installation incomplète')
       : pill(o.requis ? 'warn' : '', o.requis ? 'Manquant' : 'Facultatif');
+    const utilOuverts = new Set([...document.querySelectorAll('#tools details.util[open]')].map(d => d.dataset.util));
     const carteOutil = (o, sous) => {
       const acts = (o.etat === 'ok' ? '' : `<button class="btn sm" data-install="${esc(o.id)}" ${run ? 'disabled' : ''}>${o.etat === 'incomplet' ? 'Réparer' : 'Installer'}</button>`)
         + (o.etat === 'absent' ? '' : `<button class="btn sm" data-uninstall="${esc(o.id)}" ${run ? 'disabled' : ''}>Désinstaller</button>`);
-      return `<div class="tool" id="outil-${esc(o.id)}" style="flex-wrap:wrap"><div style="flex:1;min-width:180px"><b>${esc(o.nom)}</b><div class="muted small">${esc(o.role)}</div></div>${etatOutil(o)}${acts}
-        <details style="width:100%"><summary class="small" style="cursor:pointer;color:var(--orange-dark);font-weight:650">Utile pour…</summary>
+      return `<div class="tool" id="outil-${esc(o.id)}" style="flex-wrap:wrap"><div style="flex:1;min-width:180px"><span style="font-weight:600;font-size:13px">${esc(o.nom)}</span><div class="muted small">${esc(o.role)}</div></div>${etatOutil(o)}${acts}
+        <details class="util" data-util="${esc(o.id)}" ${utilOuverts.has(o.id) ? 'open' : ''} style="width:100%"><summary class="small" style="cursor:pointer;color:var(--orange-dark);font-weight:650">Utile pour…</summary>
           <ul class="small muted" style="margin:6px 0 0;padding-left:18px">${o.utile.map(u => `<li>${esc(u)}</li>`).join('')}</ul>
           <p class="small" style="margin:6px 0 0"><b>Sans lui :</b> ${esc(o.sans)}</p>
           ${o.langue ? '<p class="small muted" style="margin:4px 0 0">Installé quand tu lances une analyse dans cette langue (après confirmation) ; tu peux le désinstaller ici pour libérer la place.</p>' : ''}
@@ -152,7 +153,7 @@
       const acts = r.installe
         ? `<button class="btn sm" data-res-sup="${esc(r.id)}" ${run ? 'disabled' : ''}>Supprimer</button>`
         : `<button class="btn sm" data-res-dl="${esc(r.id)}" ${run || r.bloque ? 'disabled' : ''} ${r.bloque ? `title="${esc(r.bloque)}"` : ''}>Télécharger</button>`;
-      return `<div class="tool" id="outil-${esc(r.id)}" style="flex-wrap:wrap"><div style="flex:1;min-width:180px"><b>${esc(r.nom)}</b><div class="muted small">${esc(r.role)}</div>
+      return `<div class="tool" id="outil-${esc(r.id)}" style="flex-wrap:wrap"><div style="flex:1;min-width:180px"><span style="font-weight:600;font-size:13px">${esc(r.nom)}</span><div class="muted small">${esc(r.role)}</div>
         <div class="muted small">${r.installe ? '' : 'À télécharger : ' + esc(r.poids) + '. '}Licence : ${esc(r.licence)}.${r.bloque ? ` <span style="color:var(--warn)">${esc(r.bloque)}</span>` : ''}</div></div>
         ${r.installe ? pill('ok', 'Téléchargé · ' + taille(r.octets)) : pill('', 'Facultatif')}${acts}</div>`;
     };
@@ -171,7 +172,7 @@
             <p class="muted small" style="margin:6px 0">Un modèle par langue. DST propose d'installer celui qu'il faut quand tu lances une analyse de texte ; tu peux aussi les gérer ici.</p>${langues.map(o => carteOutil(o)).join('')}</details>` : '')
         + res.map(carteRessource).join('')
         + (c.id === 'carte' ? '<p class="muted small" style="margin:8px 0 0">Ces ressources open source se téléchargent une seule fois, à ton clic ; ensuite la carte fonctionne sans internet.</p>' : '');
-      return `<details class="cat" data-cat="${esc(c.id)}" ${ouvrir ? 'open' : ''} style="margin-bottom:10px"><summary style="cursor:pointer;font-weight:700;padding:6px 0"><i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${COUL[c.id] || '#999'};margin-right:7px;vertical-align:-1px"></i>${esc(c.nom)} <span class="muted small" style="font-weight:400">· ${nInst}/${nTot} installé${nInst > 1 ? 's' : ''}${manque ? ' · <span style="color:var(--warn)">' + manque + ' manquant' + (manque > 1 ? 's' : '') + '</span>' : ''}</span></summary>${corps}</details>`;
+      return `<details class="cat" data-cat="${esc(c.id)}" ${ouvrir ? 'open' : ''} style="margin-bottom:10px"><summary style="cursor:pointer;font-weight:800;font-size:16px;padding:6px 0;border-bottom:2px solid var(--line, #e5e3dd)"><i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${COUL[c.id] || '#999'};margin-right:7px;vertical-align:-1px"></i>${esc(c.nom)} <span class="muted small" style="font-weight:400">· ${nInst}/${nTot} installé${nInst > 1 ? 's' : ''}${manque ? ' · <span style="color:var(--warn)">' + manque + ' manquant' + (manque > 1 ? 's' : '') + '</span>' : ''}</span></summary>${corps}</details>`;
     }).join('');
     dessinerDisque();
     $('pipbox').innerHTML = `<div style="flex:1;min-width:180px"><b>pip</b><div class="muted small">Le gestionnaire qui installe les outils ci-dessus. Un pip ancien peut provoquer des échecs d'installation.</div></div>${pill('ok', env.pip ? 'Version ' + env.pip : 'Inconnue')}<button class="btn sm" id="pipMaj" ${run ? 'disabled' : ''}>Mettre à jour pip</button>`;
@@ -321,7 +322,7 @@
       if (fin && fin.etat === 'terminée' && /^Mise à jour/.test(fin.libelle)) {
         let v = ''; try { v = (await api('/api/maj?frais=true')).version; } catch (e) { /* version non lue : le message reste utile */ }
         note(`DST est mis à jour${v ? ` (nouvelle version : ${v})` : ''}. Il tourne encore avec l'ancienne : relance DST avec le bouton « Redémarrer DST » pour utiliser la nouvelle version.`, 'tip');
-      } else if (fin && fin.etat === 'terminée') note(fin.libelle + ' : terminé.', 'tip');
+      } else if (fin && fin.etat === 'terminée') note(fin.libelle + ' : terminé.' + (/install|répar/i.test(fin.libelle) ? ' Si une page signale encore un outil manquant, ferme et relance DST (« Redémarrer DST »).' : ''), 'tip');
       else if (fin && fin.etat === 'échec') note(fin.conseil || 'L\'opération a échoué.');
       else note('');
     }
@@ -369,7 +370,7 @@
         ? '<button class="btn sm primary" data-act="enregistrer">Enregistrer</button><button class="btn sm" data-act="annuler">Annuler</button>'
         : suppr === p.id
           ? `<span class="small">${p.actif ? 'Vider ce projet ?' : 'Supprimer définitivement ?'}</span><button class="btn sm" data-act="confirmer">Oui</button><button class="btn sm" data-act="annuler">Non</button>`
-          : `${p.actif ? `<a class="btn sm primary" href="importer.html">${p.fichier ? 'Voir les données' : 'Importer un fichier'}</a>` : '<button class="btn sm primary" data-act="ouvrir">Ouvrir</button>'}<a class="btn sm" href="/api/projets/export?id=${encodeURIComponent(p.id)}" download title="Un fichier .zip avec ce projet : données, corrections, modèles">Exporter</a>${p.actif && /^dinosaures/.test(p.fichier || '') ? '<button class="btn sm" data-act="astuce" title="Décrire ce jeu de données et expliquer comment le nettoyer">Astuce</button>' : ''}<button class="btn sm" data-act="renommer">Renommer</button><button class="btn sm" data-act="supprimer">${p.actif ? 'Vider' : 'Supprimer'}</button>`;
+          : `${p.actif ? `<a class="btn sm primary" href="importer.html">${p.fichier ? 'Voir les données' : 'Importer un fichier'}</a>` : '<button class="btn sm primary" data-act="ouvrir">Ouvrir</button>'}<a class="btn sm" href="/api/projets/export?id=${encodeURIComponent(p.id)}" download title="Un fichier .zip avec ce projet : données, corrections, modèles">Exporter</a>${p.actif && /^(dinosaures|articles)/.test(p.fichier || '') ? `<button class="btn sm astuce" data-act="astuce" data-jeu="${/^articles/.test(p.fichier) ? 'articles' : 'dinosaures'}" title="Décrire ce jeu de données et proposer des pistes pour le travailler">Astuce</button>` : ''}<button class="btn sm" data-act="renommer">Renommer</button><button class="btn sm" data-act="supprimer">${p.actif ? 'Vider' : 'Supprimer'}</button>`;
       return `<div class="proj" data-id="${esc(p.id)}"><div class="info">${nom}<div class="muted small">${decrire(p)}</div></div>${boutons}</div>`;
     }).join('');
     $('listeProjets').innerHTML = lignes
@@ -396,20 +397,20 @@
   }
 
   /* « Astuce » du jeu dinosaures : description, nettoyage proposé, version nettoyée */
-  async function astuce() {
+  async function astuce(jeu) {
     let a;
-    try { a = await (await fetch('astuce-dinosaures.json', { cache: 'no-cache' })).json(); } catch (e) { note('Impossible de lire l\'astuce.'); return; }
+    try { a = await (await fetch('astuce-' + jeu + '.json', { cache: 'no-cache' })).json(); } catch (e) { note('Impossible de lire l\'astuce.'); return; }
     let d = $('astuceDlg');
     if (!d) { d = document.createElement('dialog'); d.id = 'astuceDlg'; d.className = 'aide'; d.style.maxWidth = '720px'; document.body.appendChild(d); }
     d.innerHTML = `<h2>${esc(a.titre)}</h2><p>${esc(a.resume)}</p>
       <details style="margin:10px 0"><summary><b>Les colonnes (${a.colonnes.length})</b></summary>
         <div class="scroll" style="max-height:260px;margin-top:8px"><table class="tbl">${a.colonnes.map(c => `<tr><td><code>${esc(c.nom)}</code></td><td>${esc(c.desc)}</td></tr>`).join('')}</table></div></details>
-      <details style="margin:10px 0"><summary><b>Comment nettoyer ce jeu ?</b></summary>
+      <details style="margin:10px 0"><summary><b>${jeu === 'articles' ? 'Que faire avec ce jeu ?' : 'Comment nettoyer ce jeu ?'}</b></summary>
         <p class="small muted" style="margin:8px 0">${esc(a.avertissement)}</p>
         <ol class="small" style="padding-left:20px;line-height:1.55">${a.nettoyage.map(s => `<li><b>${esc(s.titre)}.</b> ${esc(s.texte)}</li>`).join('')}</ol></details>
-      <div class="tip"><p style="margin:0 0 8px">${esc(a.nettoye)}</p>
+      ${jeu === 'articles' ? '' : `<div class="tip"><p style="margin:0 0 8px">${esc(a.nettoye)}</p>
         <button class="btn sm" id="remplacerNettoye">Remplacer par la version nettoyée</button>
-        <p class="small muted" style="margin:10px 0 6px">${esc(a.brut)}</p><button class="btn sm" id="remplacerBrut">Revenir au jeu brut</button> <span class="small muted" id="astuceEtat" aria-live="polite"></span></div>
+        <p class="small muted" style="margin:10px 0 6px">${esc(a.brut)}</p><button class="btn sm" id="remplacerBrut">Revenir au jeu brut</button> <span class="small muted" id="astuceEtat" aria-live="polite"></span></div>`}
       <form method="dialog" style="margin-top:14px;text-align:right"><button class="btn sm">Fermer</button></form>`;
     d.showModal();
     const remplacer = (id, route) => {
@@ -422,8 +423,10 @@
         catch (e) { $('astuceEtat').textContent = e.message; document.querySelectorAll('#astuceDlg .tip button').forEach(x => { x.disabled = false; }); b.dataset.sur = ''; b.textContent = b.dataset.txt; }
       };
     };
-    remplacer('remplacerNettoye', '/api/projets/exemple/nettoye');
-    remplacer('remplacerBrut', '/api/projets/exemple/brut');
+    if (jeu !== 'articles') {
+      remplacer('remplacerNettoye', '/api/projets/exemple/nettoye');
+      remplacer('remplacerBrut', '/api/projets/exemple/brut');
+    }
   }
 
   async function chargerProjets() {
@@ -452,7 +455,7 @@
     else if (act === 'enregistrer') agir('renommer', { id, nom: $('nomEdit').value });
     else if (act === 'confirmer') agir('supprimer', { id });
     else if (act === 'ouvrir') agir('ouvrir', { id });
-    else if (act === 'astuce') astuce();
+    else if (act === 'astuce') astuce(b.dataset.jeu || 'dinosaures');
   });
 
   chargerProjets();

@@ -18,6 +18,7 @@
       <button data-t="nombre">Convertir en nombre</button>
       <button data-t="echelle">Échelle et unités</button>
       <button data-t="rempl">Remplacer des valeurs</button>
+      <button data-t="fus">Fusionner deux colonnes</button>
       <button data-t="supp">Supprimer des colonnes</button>
       <button data-t="atyp">Valeurs atypiques</button>
       <button data-t="doub">Doublons</button>
@@ -87,14 +88,26 @@
         <h2>Remplacer des valeurs</h2>
         <p class="muted small">Par exemple, une colonne 0 / 1 devient « non herbivore / herbivore ». Donner le même nom à deux valeurs les regroupe.</p>
         <div class="row"><label for="colR"><b>Variable</b></label><select class="sel" id="colR"></select></div>
-        <div id="tblR" style="margin-top:12px"></div>
+        <div class="row" style="margin-top:12px"><button class="btn" id="proches" hidden>Regrouper les écritures proches</button></div>
+        <div id="tblR" style="margin-top:8px"></div>
         <div class="row" style="margin-top:12px">
           <button class="btn" id="oui" hidden>Nommer « non / oui »</button>
-          <button class="btn" id="proches" hidden>Regrouper les écritures proches</button>
           <span class="sp"></span>
           <button class="btn primary" id="appliquerR" disabled>Appliquer le remplacement</button>
         </div>
         <p class="small muted" id="raisonR" style="margin:8px 0 0"></p>
+      </div>
+    </section>
+
+    <section class="tabpane" id="p-fus">
+      <div class="card">
+        <h2>Fusionner deux colonnes</h2>
+        <p class="muted small">Pour deux colonnes qui disent la même chose, écrites par deux équipes (par exemple « taille_cm » et « taille_m »). <b>D'abord</b>, mets-les dans la même unité (onglet « Échelle et unités »), <b>ensuite</b> fusionne : si, sur chaque ligne, au plus une des deux est remplie, la fusion se fait toute seule. Sinon tu choisis laquelle prime quand les deux sont remplies. La seconde colonne disparaît du jeu modifié, pas de ton fichier.</p>
+        <div id="suggFus" class="small" style="margin-bottom:10px"></div>
+        <div class="row" style="gap:10px"><label for="colFA"><b>Colonne gardée</b></label><select class="sel" id="colFA"></select>
+          <label for="colFB"><b>Colonne à fusionner dedans</b></label><select class="sel" id="colFB"></select></div>
+        <div id="bilanFus" style="margin-top:12px"></div>
+        <div class="row" style="margin-top:12px"><button class="btn primary" id="appliquerF" disabled>Fusionner</button><span class="small muted" id="raisonF"></span></div>
       </div>
     </section>
 
@@ -167,6 +180,7 @@
     : e.op === 'centrer' ? `« ${esc(e.col)} » : centrée (moyenne retirée)`
     : e.op === 'standardiser' ? `« ${esc(e.col)} » : centrée et réduite`
     : e.op === 'supprimer' ? `Colonne « ${esc(e.col)} » supprimée`
+    : e.op === 'fusionner' ? `« ${esc(e.avec)} » fusionnée dans « ${esc(e.col)} » (${e.prime === 'avec' ? esc(e.avec) : esc(e.col)} prime)`
     : e.op === 'remplacer' ? `« ${esc(e.col)} » : ` + Object.entries(e.table).filter(([a, b]) => a !== b).map(([a, b]) => `${esc(a)} → ${esc(b)}`).join(', ')
     : e.op === 'doublons' ? 'Lignes en double retirées (identifiants ignorés)'
     : e.op === 'nombre' ? `« ${esc(e.col)} » : converti en nombre (${e.force ? 'forcé : les valeurs illisibles deviennent vides' : e.unite ? 'unité « ' + esc(e.unite) + ' » retirée' : 'séparateurs de milliers retirés'})`
@@ -177,9 +191,16 @@
     : e.methode === 'valeur' ? `« ${esc(e.col)} » : valeurs manquantes remplacées par « ${esc(e.valeur)} »`
     : `« ${esc(e.col)} » : valeurs manquantes remplacées (${esc(diag.methodes[e.methode])})`;
 
+  /* Un seul envoi à la fois : pendant l'envoi les boutons sont figés, et le serveur refuse une étape
+     envoyée par une page qui n'a pas vu la précédente (double clic, impatience). */
+  let occupe = false;
   async function envoyer(chemin, corps) {
-    note('');
-    try { diag = await post(chemin, corps); } catch (e) { note(e.message); return false; }
+    if (occupe) return false;
+    occupe = true; document.body.classList.add('occupe'); note('');
+    if (chemin === '/api/verification/operation' && diag && diag.operations) corps = { ...corps, attendu: diag.operations.etapes.length };
+    try { diag = await post(chemin, corps); }
+    catch (e) { note(e.message); try { diag = await api('/api/verification'); dessiner(); } catch (e2) { /* page inchangée */ } return false; }
+    finally { occupe = false; document.body.classList.remove('occupe'); }
     dessiner();
     return true;
   }
@@ -195,7 +216,7 @@
         <button class="btn sm danger" data-retirerat="${esc(nom)}" data-n="${r.total}">Retirer les ${fr(r.total)} lignes concernées…</button></div>
         <p class="muted small" style="margin:0 0 6px">Ou une par une (${r.total > r.lignes.length ? `les ${fr(r.lignes.length)} plus éloignées sur ${fr(r.total)}` : 'toutes'}) : laisse la valeur telle quelle pour la <b>valider</b>, ou écris la bonne valeur pour la <b>corriger</b>.</p>
         <div class="scroll"><table class="tbl" data-bas="${r.bas}" data-haut="${r.haut}" data-dec="${r.dec}"><tr><th>Ligne n°</th><th>Valeur</th><th>Nouvelle valeur</th><th></th></tr>`
-        + r.lignes.map(l => `<tr><td>${fr(l.ligne)}</td><td>${fr(l.valeur, r.dec)}</td><td><input class="in" data-nv="${l.ligne}" data-ancien="${l.valeur}" value="${String(l.valeur).replace('.', ',')}" style="width:110px" aria-label="Nouvelle valeur pour la ligne ${l.ligne}"></td>
+        + r.lignes.map(l => `<tr><td><a href="importer.html?ligne=${l.ligne}#tableau" title="Voir cette ligne en entier, face à l'ensemble">${fr(l.ligne)}</a></td><td>${fr(l.valeur, r.dec)}</td><td><input class="in" data-nv="${l.ligne}" data-ancien="${l.valeur}" value="${String(l.valeur).replace('.', ',')}" style="width:110px" aria-label="Nouvelle valeur pour la ligne ${l.ligne}"></td>
           <td class="act"><button class="btn sm" data-corriger="${l.ligne}" data-col="${esc(nom)}">Valider</button></td></tr>`).join('') + '</table></div>';
     } catch (e) { zone.innerHTML = `<div class="alert">${esc(e.message)}</div>`; }
   }
@@ -256,6 +277,7 @@
 
     const gardee = $('colR').value;
     const remplacables = diag.colonnes.filter(c => c.uniques <= diag.max_remplacer);
+    remplirFus();
     $('colR').innerHTML = remplacables.map(c => `<option value="${esc(c.nom)}">${esc(c.nom)}</option>`).join('');
     if (gardee && remplacables.some(c => c.nom === gardee)) $('colR').value = gardee;
     $('listeSupp').innerHTML = '<tr><th></th><th>Colonne</th><th>Valeurs manquantes</th><th>Repères</th></tr>' + diag.colonnes.map(c => {
@@ -311,9 +333,51 @@
     $('oui').hidden = !(vals.length === 2 && vals.every(v => v.valeur === '0' || v.valeur === '1'));
     const cles = vals.map(v => v.cle);
     $('proches').hidden = new Set(cles).size === cles.length;
-    $('proches').title = 'Même mot écrit différemment (majuscules, accents, espaces) : DST garde l\'écriture la plus fréquente.';
+    $('proches').title = 'Même mot écrit différemment (majuscules, accents, espaces) ou avec une faute de frappe : DST garde l\'écriture la plus fréquente.';
     majR();
   }
+
+  /* ---- fusionner deux colonnes */
+  const racine = n => n.toLowerCase().replace(/(_|^)(cm|mm|m|km|kg|g|mg|l|ml|c|f|k|pouces|copie|eur|pct)$/, '');
+  function remplirFus() {
+    const cols = diag.colonnes.filter(c => c.type !== 'identifiant');
+    const A = $('colFA').value, B = $('colFB').value;
+    const opt = c => `<option value="${esc(c.nom)}">${esc(c.nom)}</option>`;
+    $('colFA').innerHTML = cols.map(opt).join(''); $('colFB').innerHTML = cols.map(opt).join('');
+    const sugg = [];
+    cols.forEach((a, i) => cols.slice(i + 1).forEach(b => { if (racine(a.nom) === racine(b.nom) && (a.type === 'numérique') === (b.type === 'numérique')) sugg.push([a.nom, b.nom]); }));
+    $('suggFus').innerHTML = sugg.length ? 'Colonnes qui se ressemblent : ' + sugg.slice(0, 6).map(([a, b]) => `<button class="btn sm" data-fusionde="${esc(a)}" data-avec="${esc(b)}">${esc(a)} + ${esc(b)}</button>`).join(' ') : '';
+    if (cols.some(c => c.nom === A)) $('colFA').value = A;
+    if (cols.some(c => c.nom === B)) $('colFB').value = B; else if (cols.length > 1) $('colFB').selectedIndex = $('colFA').selectedIndex === 0 ? 1 : 0;
+    bilanFus();
+  }
+  let jetonF = 0;
+  async function bilanFus() {
+    const a = $('colFA').value, b = $('colFB').value, jeton = ++jetonF;
+    $('appliquerF').disabled = true;
+    if (!a || !b || a === b) { $('bilanFus').innerHTML = ''; $('raisonF').textContent = a === b && a ? 'Choisis deux colonnes différentes.' : ''; return; }
+    let d;
+    try { d = await api(`/api/verification/fusion-colonnes?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`); }
+    catch (e) { if (jeton === jetonF) { $('bilanFus').innerHTML = `<div class="alert">${esc(e.message)}</div>`; $('raisonF').textContent = ''; } return; }
+    if (jeton !== jetonF) return;
+    const stat = (n, t) => `<div class="stat"><b>${fr(n)}</b><span>${t}</span></div>`;
+    const prime = d.conflits ? `<div style="margin-top:10px"><b class="small">Quand les deux sont remplies avec des valeurs différentes, laquelle prime ?</b>
+      <label class="row small" style="gap:8px"><input type="radio" name="prime" value="col"> « ${esc(a)} » prime</label>
+      <label class="row small" style="gap:8px"><input type="radio" name="prime" value="avec"> « ${esc(b)} » prime</label>
+      <div class="scroll" style="margin-top:6px"><table class="tbl"><tr><th>Ligne n°</th><th>${esc(a)}</th><th>${esc(b)}</th></tr>${d.exemples.map(x => `<tr><td><a href="importer.html?ligne=${x.ligne}#tableau">${fr(x.ligne)}</a></td><td>${esc(x.a)}</td><td>${esc(x.b)}</td></tr>`).join('')}</table></div>
+      ${d.conflits > d.exemples.length ? `<p class="muted small" style="margin:4px 0 0">${d.exemples.length} exemples sur ${fr(d.conflits)} lignes.</p>` : ''}</div>` : '';
+    $('bilanFus').innerHTML = `<div class="stats">${stat(d.seul_a, 'lignes où seule « ' + esc(a) + ' » est remplie')}${stat(d.seul_b, 'lignes où seule « ' + esc(b) + ' » est remplie')}${stat(d.deux, 'lignes où les deux sont remplies')}${stat(d.aucune, 'lignes vides dans les deux')}</div>`
+      + (d.avertissements.length ? `<div class="alert" style="margin-top:10px"><b>À vérifier</b> (rien n'est bloqué) :<ul style="margin:6px 0 0;padding-left:18px">${d.avertissements.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '') + prime;
+    const maj = () => { const ok = !d.conflits || !!document.querySelector('input[name="prime"]:checked'); $('appliquerF').disabled = !ok; $('raisonF').textContent = ok ? '' : 'Choisis quelle colonne prime.'; };
+    $('bilanFus').querySelectorAll('input[name="prime"]').forEach(i => { i.onchange = maj; });
+    maj();
+  }
+  $('colFA').onchange = $('colFB').onchange = bilanFus;
+  $('suggFus').onclick = e => { const b = e.target.closest('[data-fusionde]'); if (b) { $('colFA').value = b.dataset.fusionde; $('colFB').value = b.dataset.avec; bilanFus(); } };
+  $('appliquerF').onclick = () => {
+    const p = document.querySelector('input[name="prime"]:checked');
+    envoyer('/api/verification/operation', { op: 'fusionner', col: $('colFA').value, avec: $('colFB').value, prime: p ? p.value : undefined });
+  };
 
   const table = () => Object.fromEntries([...$('tblR').querySelectorAll('input')].map(i => [i.dataset.ancien, i.value.trim()]));
   function majR() {
