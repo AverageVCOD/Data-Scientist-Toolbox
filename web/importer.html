@@ -108,7 +108,7 @@
           <label for="tabTaille" class="small"><b>Lignes affichées</b></label><input class="in" id="tabTaille" style="width:90px" title="Un nombre de lignes (1200) ou un pourcentage (15 %)">
           <span class="muted small">ou en % (15 %). Valeur par défaut : <a href="parametres.html">Paramètres</a>.</span>
           <span class="sp"></span>
-          <input class="in" id="tabRecherche" type="search" placeholder="Chercher dans tout le tableau…" style="width:240px" aria-label="Chercher dans tout le tableau">
+          <input class="in" id="tabRecherche" type="search" placeholder="Chercher (Entrée pour lancer)…" style="width:240px" aria-label="Chercher dans tout le tableau">
           <button class="btn sm" id="tabRaz" title="Retire le tri, la recherche et les filtres">Tout effacer</button>
         </div>
         <div class="row small" style="margin:10px 0"><button class="btn sm" id="tabPrec" aria-label="Lignes précédentes">◀</button><span id="tabInfo" aria-live="polite"></span><button class="btn sm" id="tabSuiv" aria-label="Lignes suivantes">▶</button></div>
@@ -257,6 +257,10 @@
     const filtres = d.colonnes.map(c => `<th class="flt"><input class="in" data-flt="${esc(c.nom)}" value="${esc(T.filtres[c.nom] || '')}" placeholder="${c.type === 'numérique' ? '>12, 10..20' : 'filtrer'}" aria-label="Filtrer ${esc(c.nom)}"></th>`).join('');
     $('grille').innerHTML = `<thead><tr><th class="n">N°</th>${enTete}</tr><tr><th class="n"></th>${filtres}</tr></thead><tbody>`
       + d.lignes.map(l => `<tr><td class="n" data-voir="${l.ligne}" title="Voir cette ligne en détail">${l.ligne}</td>${l.valeurs.map((v, i) => v == null ? '<td class="vide"></td>' : `<td${d.colonnes[i].type === 'numérique' ? ' class="num"' : ''}${typeof v === 'string' && v.length > 30 ? ` title="${esc(v)}"` : ''}>${valeurCellule(v, d.colonnes[i])}</td>`).join('')}</tr>`).join('') + '</tbody>';
+    if (T.focus) {      /* après Entrée, on reste dans la zone de texte pour taper le filtre suivant */
+      const f = [...$('grille').querySelectorAll('[data-flt]')].find(x => x.dataset.flt === T.focus);
+      T.focus = null; if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+    }
     const a = d.total ? d.debut + 1 : 0, b = d.debut + d.lignes.length;
     $('tabInfo').textContent = `Lignes ${fr(a)} à ${fr(b)} sur ${fr(d.total)}` + (d.total < d.total_jeu ? ` (filtré : ${fr(d.total_jeu)} au total)` : '')
       + (d.tronque ? ` · affichage limité à ${fr(d.plafond)} lignes à la fois (réglable dans Paramètres, Limites et seuils)` : '');
@@ -280,9 +284,11 @@
     }
     if (n) { $('ligneN').value = n.dataset.voir; voirLigne(+n.dataset.voir); $('blocLigne').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   });
-  $('grille').addEventListener('input', e => { const i = e.target.closest('[data-flt]'); if (i) { T.filtres[i.dataset.flt] = i.value; relancerTableau(400); } });
+  /* un filtre ou une recherche s'applique avec Entrée ou en cliquant ailleurs : taper ne recharge plus le tableau et ne fait plus perdre la zone de texte */
+  $('grille').addEventListener('change', e => { const i = e.target.closest('[data-flt]'); if (i) { T.filtres[i.dataset.flt] = i.value; relancerTableau(250); } });
+  $('grille').addEventListener('keydown', e => { const i = e.key === 'Enter' && e.target.closest('[data-flt]'); if (i) T.focus = i.dataset.flt; });
   $('tabTaille').onchange = () => { T.debut = 0; chargerTableau(); };
-  $('tabRecherche').oninput = () => { T.recherche = $('tabRecherche').value; relancerTableau(400); };
+  $('tabRecherche').onchange = () => { T.recherche = $('tabRecherche').value; relancerTableau(250); };
   $('tabRaz').onclick = () => { T.tri = T.sens = null; T.filtres = {}; T.recherche = ''; $('tabRecherche').value = ''; T.debut = 0; chargerTableau(); };
   const taillePage = () => document.querySelectorAll('#grille tbody tr').length || 1;
   $('tabPrec').onclick = () => { T.debut = Math.max(0, T.debut - taillePage()); chargerTableau(); };

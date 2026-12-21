@@ -32,6 +32,8 @@
         <label class="small muted" for="cadrer">Cadrer sur</label>
         <select class="sel" id="cadrer" style="width:100%"></select>
         <p class="small muted" style="margin:8px 0 0">Le cadrage change seulement ce qu'on voit : aucune ligne n'est retirée de tes analyses.</p>
+        <button class="btn sm" id="zoneBtn" aria-pressed="false" style="width:100%;margin-top:10px" title="Légende, couleurs et tailles sont recalculées sur les seuls points visibles ; les analyses des autres pages ne changent pas">Recalculer avec les points à l'écran</button>
+        <p class="small muted" id="zoneNote" style="margin:6px 0 0"></p>
         <h2 style="margin-top:18px">Le fond</h2>
         <label class="small muted" for="detail">Niveau de détail des contours</label>
         <select class="sel" id="detail" style="width:100%"></select>
@@ -75,7 +77,7 @@
   const ASTUCE = '<div class="tip">Choisis la colonne de latitude et la colonne de longitude : la carte s\'affiche aussitôt. Molette pour zoomer, glisser pour se déplacer.</div>';
   let ressources = [], reliefImg = null, detailDonnees = {};
   let cand = null, res = null, vue = null, pays = [], fond = { petit: null, grand: null }, cadrage = 'auto';
-  const exploit = { lat: null, lon: null, couleur: null, taille: null, cadre: null, pt: 1, detail: 'pays', relief: false };
+  const exploit = { lat: null, lon: null, couleur: null, taille: null, zone: null, cadre: null, pt: 1, detail: 'pays', relief: false };
 
   /* ------------------------------------------------------------- le fond (contours de pays) */
   function decoder(topo) {
@@ -172,7 +174,7 @@
     if (cadrage === 'monde') return [-180, -58, 180, 84];
     if (cadrage.startsWith('c:')) return CONTINENTS[cadrage.slice(2)];
     if (cadrage.startsWith('p:')) { const p = pays.find(x => x.iso === cadrage.slice(2)); if (p) { const [a, b, c, d] = p.box, mx = (c - a) * .06 + .3, my = (d - b) * .06 + .3; return [a - mx, b - my, c + mx, d + my]; } }
-    return res ? res.cadre : [-180, -58, 180, 84];
+    return exploit.zone ? exploit.zone : res ? res.cadre : [-180, -58, 180, 84];
   }
   const remettre = () => { deplace = false; cadrer(boiteChoisie()); dessiner(); };
 
@@ -296,6 +298,7 @@
     $('bilan').innerHTML = `<div class="${retire ? 'tip' : 'tip bonbox'}"><b>${fr(res.n_affiches)} point${res.n_affiches > 1 ? 's' : ''} affiché${res.n_affiches > 1 ? 's' : ''}</b> sur ${fr(res.n_total)} lignes.`
       + (retire ? `<br>Écartées : ${lignes.join(' ; ')}.` : '<br>Aucune ligne écartée : toutes ont des coordonnées valides.')
       + (res.echantillon ? `<br>La carte en montre ${fr(res.n_affiches)} tirés au hasard sur ${fr(res.n_bons)} (limite réglable dans les <a href="parametres.html">Paramètres</a>).` : '')
+      + (res.hors_zone ? `<br>${fr(res.hors_zone)} point(s) hors de la zone choisie ne sont pas dessinés.` : '')
       + (res.taille && res.sans_taille ? `<br>${fr(res.sans_taille)} point(s) sans valeur de taille sont dessinés en petit.` : '')
       + (res.manquants ? `<br>${fr(res.manquants)} point(s) ${res.calculee ? 'à plus de 200 km d\'un pays (en mer, loin des côtes)' : 'sans valeur de couleur'} sont en gris.` : '') + '</div>'
       + res.avis.map(a => `<div class="tip" style="margin-top:8px">${esc(a)}</div>`).join('');
@@ -314,7 +317,16 @@
     const dire = (id, nom, borne) => { const n = cand.nums.find(x => x.nom === nom); $(id).textContent = !n ? '' : (n.min < -borne || n.max > borne) ? `Valeurs de ${nb(n.min)} à ${nb(n.max)} : celles hors de −${borne} à ${borne} sont écartées.` : `Valeurs de ${nb(n.min)} à ${nb(n.max)}.`; };
     dire('infoLat', $('lat').value, 90); dire('infoLon', $('lon').value, 180);
   }
-  const reglages = () => ({ lat: $('lat').value, lon: $('lon').value, couleur: $('couleur').value, taille: $('taille').value, cadrer: $('cadrer').value, pt: +$('pt').value, detail: exploit.detail, relief: exploit.relief });
+  const reglages = () => ({ lat: $('lat').value, lon: $('lon').value, couleur: $('couleur').value, taille: $('taille').value, zone: exploit.zone, cadrer: $('cadrer').value, pt: +$('pt').value, detail: exploit.detail, relief: exploit.relief });
+  /* « Recalculer avec les points à l'écran » : un filtre de la carte seule ; le même bouton revient à toutes les valeurs */
+  function majZone() {
+    const on = !!exploit.zone;
+    $('zoneBtn').textContent = on ? 'Recalcul avec toutes les valeurs' : 'Recalculer avec les points à l\'écran';
+    $('zoneBtn').setAttribute('aria-pressed', on);
+    $('zoneBtn').disabled = !on && !(res && vue);
+    $('zoneNote').textContent = on ? `Carte, légende, couleurs et tailles ne reposent que sur les points de la zone choisie${res ? ` (${fr(res.hors_zone)} points hors zone laissés de côté)` : ''}. Tes analyses des autres pages gardent toutes les lignes.` : '';
+  }
+  $('zoneBtn').onclick = () => { exploit.zone = exploit.zone ? null : boite().map(v => +v.toFixed(4)); deplace = false; calculer(); };
   let jeton = 0;
   async function calculer() {
     note(''); infos();
@@ -323,7 +335,7 @@
     if (r.lat === r.lon) { note('Choisis deux colonnes différentes pour la latitude et la longitude.'); return; }
     const mien = ++jeton;
     try {
-      const nouveau = await post('/api/carte', { lat: r.lat, lon: r.lon, couleur: r.couleur || null, taille: r.taille || null });
+      const nouveau = await post('/api/carte', { lat: r.lat, lon: r.lon, couleur: r.couleur || null, taille: r.taille || null, zone: exploit.zone });
       if (mien !== jeton) return;
       res = nouveau; cadrage = r.cadrer || 'auto';
       Object.assign(exploit, { lat: r.lat, lon: r.lon, couleur: r.couleur || null, taille: r.taille || null });
@@ -333,8 +345,8 @@
         + '<p class="small muted" style="margin:6px 0 0">Les points sont semi-transparents : une zone plus foncée veut dire que plusieurs points se superposent. Zoome pour les séparer.</p>';
       rebrancher();
       window.DST.exploitation.bouton($('exploit'), { type: 'carte', params: exploit });
-      bilan(); majLargeur(); deplace = false; cadrer(boiteChoisie()); dessiner();
-    } catch (e) { if (mien === jeton) { res = null; note(e.message); } }
+      bilan(); majLargeur(); deplace = false; cadrer(boiteChoisie()); dessiner(); majZone();
+    } catch (e) { if (mien === jeton) { res = null; note(e.message); majZone(); } }
   }
   function rebrancher() { /* les zones sont recréées avec le résultat : on y rattache la souris */
     const z = $('zone'), t = $('tip');
@@ -373,6 +385,7 @@
       if (m && m.pt) { $('pt').value = m.pt; exploit.pt = +m.pt; $('ptVal').textContent = TAILLES[exploit.pt] || 'normale'; }
       if (m && m.detail && NIVEAUX.some(n => n[0] === m.detail && (!n[2] || dispo(n[2])))) exploit.detail = m.detail;
       if (m && m.relief && dispo('relief')) exploit.relief = true;
+      if (m && Array.isArray(m.zone) && m.zone.length === 4) exploit.zone = m.zone;
       menuDetail(); await Promise.all([chargerDetail(), chargerRelief()]);
       cadrage = $('cadrer').value; infos();
       if (!lat || !lon) { $('resultat').innerHTML = '<div class="tip">DST n\'a pas reconnu de colonne de latitude et de longitude (noms comme « latitude », « lon »). Choisis-les dans les menus : la carte s\'affiche aussitôt.</div>'; return; }

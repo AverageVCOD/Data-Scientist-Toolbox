@@ -154,7 +154,7 @@
   const ouverts = new Set();
   const cleTable = t => { const h = t.closest('[id]'); return (h ? h.id : '') + '#' + [...(h || document.body).querySelectorAll('table')].indexOf(t); };
   const replierTables = racine => (racine.querySelectorAll ? racine.querySelectorAll('main table:not([data-fixe])') : []).forEach(t => {
-    if (t.closest('details.plus, details.tablong') || t.rows.length <= 15 || t.querySelector('input, select, textarea, button')) return;
+    if (t.closest('details') || t.rows.length <= 15 || t.querySelector('input, select, textarea, button')) return;
     const d = document.createElement('details'); d.className = 'plus tablong';
     const cle = cleTable(t), n = t.rows.length - 1;
     d.innerHTML = `<summary>Afficher le tableau (${n} lignes)</summary>`;

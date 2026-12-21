@@ -95,6 +95,28 @@ def test_cadre_auto_entoure_les_points():
     assert carte.cadre_auto([], []) == [-180.0, -60.0, 180.0, 85.0]
 
 
+def test_recalcul_sur_la_zone_visible(client, dinosaures):
+    import exploitation
+    base = {"lat": "latitude", "lon": "longitude", "couleur": "continent", "taille": "longueur_m"}
+    tout = client.post("/api/carte", json=base).json()
+    zone = [-130, 20, -60, 60]
+    r = client.post("/api/carte", json={**base, "zone": zone}).json()
+    assert 0 < r["n_affiches"] < tout["n_affiches"]
+    assert r["hors_zone"] == tout["n_bons"] - r["n_bons"] > 0
+    assert all(zone[0] <= x <= zone[2] and zone[1] <= y <= zone[3] for x, y in zip(r["x"], r["y"]))
+    assert sum(e["n"] for e in r["legende"]) < sum(e["n"] for e in tout["legende"])
+    assert r["legende_taille"] != tout["legende_taille"] and tout["zone"] is None
+    assert r["n_total"] == tout["n_total"] == len(dinosaures)      # le jeu garde toutes ses lignes
+    p = {**base, "zone": zone}
+    code = exploitation.generer("carte", p, None)["code"]
+    assert "d$lon >= -130.0 & d$lon <= -60.0 & d$lat >= 20.0 & d$lat <= 60.0" in code
+    assert "d$lon >= -130.0" not in exploitation.generer("carte", base, None)["code"]
+    for mauvaise in ([1, 2, 3], [10, 0, 5, 20], ["a", "b", "c", "d"]):
+        assert client.post("/api/carte", json={**base, "zone": mauvaise}).status_code == 422
+    vide = client.post("/api/carte", json={**base, "zone": [-179, -89, -178, -88]})
+    assert vide.status_code == 422 and "Aucun point" in vide.json()["detail"]
+
+
 def test_code_r_carte_et_retouche(client, dinosaures):
     import exploitation
     p = {"lat": "latitude", "lon": "longitude", "couleur": "continent", "cadre": [-20, -40, 60, 55]}

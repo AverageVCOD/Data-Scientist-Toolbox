@@ -26,7 +26,7 @@
 | S28 | Relecture par un LLM extérieur | Un LLM chargé de juger DST ne lit ni `CONTEXTE_PROJET.md` ni `DECISIONS.md` : il juge comme un utilisateur, sans savoir ce qui était voulu (19/12) **Exception : la relecture finale « point de vue développeur » reçoit `DECISIONS.md` et `CONTEXTE_PROJET.md`** pour vérifier que le code reste cohérent avec les décisions (20/12). |
 | S29 | Dates | **Chaque ligne de la table des décisions porte sa date** (colonne Date, jj/mm). Avant d'envoyer un zip : vérifier que chaque ligne `T…` a bien 5 barres verticales (pas de `\|` dans le texte) et une date. Le propriétaire ne doit plus avoir à le redemander. Une seule date par ligne (la dernière modification). Vérifié par `tests/test_regles.py`. |
 | S30 | Parité R | **Tout changement qui modifie un résultat, un graphique ou un réglage de l'app est reproduit dans le code R exporté** (ex. : retouche manuelle d'un graphique, contour des barres, découpage, import et nettoyage). Pas de livraison sans la vérification « et en R ? ». |
-| S31 | Changelog | À la fin de `README.md`, « Changelog depuis le dernier push » **s'accumule** lot après lot : Claude y ajoute les points du lot (sous un sous-titre daté) sans rien effacer. Il part d'un coup avec le push ; ensuite le propriétaire le vide avec le bouton de la page développeur (ou Claude le supprime sur sa demande) et il repart de zéro. Le changelog complet vit dans `DECISIONS.md`. Remplace la règle du 20/12 (« écrase le précédent ») (21/12) |
+| S31 | Changelog | À la fin de `README.md`, « Changelog depuis le dernier push » **s'accumule** lot après lot : Claude y ajoute les points du lot (sous un sous-titre daté) sans rien effacer. **Le propriétaire dit à Claude quand il a poussé** ; Claude vide alors le changelog de tout ce qui est parti (ne reste que ce qui n'a pas été poussé) et le note ici. Sans nouvelle, Claude suppose que rien n'a été poussé depuis la dernière fois qu'il en a parlé. Le changelog complet vit dans `DECISIONS.md`. Remplace la règle du 20/12 (21/12) |
 | S32 | Transparence | Avant de coder, Claude dit ce qu'il compte faire ; il ne cache rien (ni un point d'un retour qu'il écarte, ni une limite, ni un doute) et signale ce qu'il n'a pas pu faire (20/12) |
 | S33 | Retours reçus | Chaque point d'un relecteur ou de l'utilisateur est noté au §7 avec son statut (fait, reporté, refusé) et sa raison : rien ne se perd (20/12) |
 | S34 | Un lot, pas de morceaux | Quand l'utilisateur demande un lot, tout est fait d'un seul tenant ; Claude n'envoie ni zip ni modification au compte-gouttes. Le zip est envoyé quand l'utilisateur le demande (S3) (20/12) |
@@ -372,6 +372,10 @@
 | T316 | Vérification | Le bouton cliqué affiche « En cours… » pendant l'opération ; un bouton grisé sans ce texte n'a simplement rien à appliquer. Même libellé sur la page développeur | 21/12 |
 | T317 | Carte | Symboles de la dyschromatopsie et taille selon une variable : **pas un bug** (le propriétaire avait pris la latitude, dont les valeurs varient peu sur la zone vue). Test ajouté à `carte.js` | 21/12 |
 | T318 | Carte | Légende de taille sous la légende de couleur : trois repères (≤ petit, milieu, ≥ grand) dessinés à la taille exacte des points, qui suit le curseur de taille ; absente sans variable de taille. Le petit et le grand sont les 2 % et 98 % des valeurs (au-delà, les points gardent la taille des bornes). Le code R a déjà sa légende de taille (`scale_size`, S30) | 21/12 |
+| T319 | Carte | Bouton « Recalculer avec les points à l'écran » (puis « Recalcul avec toutes les valeurs ») : la zone visible filtre la carte seule (légende, classes de couleur, échelle de taille), sans toucher aux analyses ni à la Vérification ; mémorisé avec les réglages de la carte ; le code R exporté filtre la même zone (S30) | 21/12 |
+| T320 | Interface | Un tableau déjà placé dans un bloc repliable de la page n'est plus replié une seconde fois (série temporelle : deux tableaux à dérouler) | 21/12 |
+| T321 | Import | Le filtre par colonne et la recherche du tableau s'appliquent avec Entrée ou en quittant la zone ; après Entrée on reste dans la zone | 21/12 |
+| T322 | README | Partie « Vous voulez vous approprier DST ? Faites-vous plaisir » ; le tableau du contenu du dossier ne cite plus les fichiers absents du ZIP ; changelog vidé de ce que le propriétaire a poussé le 21/12 | 21/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
@@ -438,6 +442,7 @@
 - H56 (vérifiée le 21/12 par le propriétaire) : **`export-ignore`** : le zip « Download ZIP » de GitHub respecte `.gitattributes`. Les gens qui utilisent la mise à jour par git de DST reçoivent tous les fichiers du dépôt.
 - H57 (à corriger si faux) : **push** : `git push --all origin` envoie toutes les branches locales (pas les étiquettes) ; l'authentification passe par le gestionnaire d'identifiants de Windows ; sans connexion préalable le push échoue au bout de 60 à 120 s avec un message. Non testé contre GitHub (testé contre un dépôt local).
 - H58 (à corriger si faux) : **incohérences** : un nom « suspect » = `.env`, `id_rsa`, `.pem`, `.key`, `.pfx`, `.p12`, ou un nom contenant « secret » ou « credential » ; un « gros » fichier dépasse 5 Mo.
+- H59 (à corriger si faux) : **poussé le 21/12** : le premier lot (page développeur, branches, « En cours… », changelog cumulatif) est parti ; la légende de taille de la Carte et la suite ne l'ont pas été. **Le recalcul de la zone** garde les points du rectangle visible au clic, sans retirer ceux qui seraient visibles en dézoomant : on revient avec le même bouton.
 
 ## 5. Questions ouvertes
 - **Empilement mixte (régression + classification)** : **validé par l'utilisateur le 16/12**, non réalisé (V1.5) ; conception retenue (risque de fuite de données entre découpages).
@@ -564,5 +569,10 @@
 | Propriétaire | Test de la page développeur (add, commit, fusion, push) puis « bon travail » ; les commandes git ne sont plus à rappeler dans les réponses ; il pousse désormais à la demande, pas à chaque lot (21/12) | Fait : H57 vérifiée côté push (H56, le zip GitHub, reste à confirmer) |
 | Propriétaire | Symboles de dyschromatopsie qui ne changent pas de taille dans la Carte | Pas un bug (T317) : il avait choisi la latitude |
 | Propriétaire | « Envoie-moi le zip dès que tu fais une modif » | Fait : S3 modifiée, zip envoyé à chaque modification |
+| Propriétaire | Recalculer la carte avec les points à l'écran, annulable avec le même bouton, sans toucher aux autres pages ni à la Vérification | Fait (T319) |
+| Propriétaire | Deux tableaux à dérouler dans la série temporelle | Fait (T320) |
+| Propriétaire | Le filtre du tableau fait perdre la zone de texte | Fait (T321), selon sa proposition : Entrée ou clic ailleurs |
+| Propriétaire | Remettre le changelog à zéro sauf le non poussé ; il dira quand il pousse | Fait (S31, H59) |
+| Propriétaire | Partie « Vous voulez vous approprier DST ? » dans le README | Fait (T322) |
 | Propriétaire | Légende par taille sur la Carte, comme sur son exemple (sous la légende de couleur) | Fait (T318) |
 | Propriétaire | Vérification du zip GitHub : les fichiers de développement n'y sont plus | Confirmé par lui : H56 vérifiée |

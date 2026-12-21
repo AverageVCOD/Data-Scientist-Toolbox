@@ -288,8 +288,31 @@ def retenus(lat, lon):
         "inverses": int(inverse.sum())}
 
 
-def points(lat, lon, couleur=None, taille=None):
+def _zone(zone):
+    """La zone demandée (ouest, sud, est, nord), ou None."""
+    if not zone:
+        return None
+    try:
+        x0, y0, x1, y1 = (float(v) for v in zone)
+    except (TypeError, ValueError):
+        raise ErreurImport("La zone demandée n'est pas valide : recharge la page.") from None
+    if not all(np.isfinite([x0, y0, x1, y1])) or x0 >= x1 or y0 >= y1:
+        raise ErreurImport("La zone demandée n'est pas valide : recharge la page.")
+    return [x0, y0, x1, y1]
+
+
+def points(lat, lon, couleur=None, taille=None, zone=None):
+    """Les points de la carte. Avec une zone (ouest, sud, est, nord), la carte, la légende, les
+    classes et l'échelle de taille ne reposent que sur les points de la zone : c'est un filtre
+    de la carte seule, les analyses des autres pages gardent toutes les lignes."""
     df, types, ordres, la, lo, bons, ecartes = retenus(lat, lon)
+    zone, hors_zone = _zone(zone), 0
+    if zone:
+        dedans = bons & lo.between(zone[0], zone[2]) & la.between(zone[1], zone[3])
+        if not dedans.any():
+            raise ErreurImport("Aucun point dans la zone affichée : élargis la vue, ou clique sur "
+                               "« Recalcul avec toutes les valeurs ».")
+        hors_zone, bons = int(bons.sum() - dedans.sum()), dedans
     ligne = df.index[bons.to_numpy()]
     n_bons = len(ligne)
     echantillon = n_bons > lim('max_points_carte')
@@ -322,5 +345,5 @@ def points(lat, lon, couleur=None, taille=None):
             "l": [int(i) + 1 for i in ligne], "gris": GRIS, "palette": PALETTE,
             "t": [round(v, 3) for v in t],
             "legende": legende, "manquants": manquants, "sans_taille": sans_taille,
-            "legende_taille": repere,
+            "legende_taille": repere, "zone": zone, "hors_zone": hors_zone,
             "detail": detail, "cadre": cadre, "avis": avis}

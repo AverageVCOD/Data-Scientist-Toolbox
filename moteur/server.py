@@ -1295,7 +1295,8 @@ async def api_carte(corps: dict = Body(default={})):
             else {"pandas", "numpy"})
     _champs(corps, "lat", "lon")
     return await run_in_threadpool(_importe, carte.points, corps.get("lat"), corps.get("lon"),
-                                   corps.get("couleur") or None, corps.get("taille") or None)
+                                   corps.get("couleur") or None, corps.get("taille") or None,
+                                   corps.get("zone") or None)
 
 
 # ------------------------------------------------------------------ analyse de texte

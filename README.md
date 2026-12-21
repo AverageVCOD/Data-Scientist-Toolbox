@@ -36,11 +36,41 @@ Les nouveautés sont publiées sur GitHub ; **« Ce qui a changé dans cette ver
 | `lancer.bat` | Lance DST |
 | `moteur/` | Le programme (Python) |
 | `web/` | L'interface (ce que tu vois dans le navigateur) |
-| `tests/` | Les tests automatiques (pour ceux qui modifient DST) |
 | `exemples/` | Deux jeux de données fictifs pour essayer (dinosaures et articles d'archéologues) |
-| `DECISIONS.md` | Le journal daté des décisions et des modifications |
-| `ROADMAP.md` | Ce qui est fait et ce qui est prévu |
-| `CONTEXTE_PROJET.md` | La vision et les principes du projet |
+
+Les fichiers de développement (`tests/`, `DECISIONS.md`, `ROADMAP.md`, `CONTEXTE_PROJET.md`) sont sur la page GitHub du projet mais pas dans le ZIP : voir la partie suivante.
+
+## Vous voulez vous approprier DST ? Faites-vous plaisir
+DST est écrit pour être lu et modifié : du Python simple côté serveur, des pages HTML et JavaScript sans framework ni étape de compilation côté interface. Tout reste en français.
+
+**Récupérer tout le projet** (le ZIP est allégé) : `git clone https://github.com/AverageVCOD/Data-Scientist-Toolbox.git`, ou le bouton **Code** de la page GitHub, puis **Open with GitHub Desktop**.
+
+**Ce qu'il faut installer** : Python 3.10 ou plus, git, et les outils de développement : `pip install -r requirements-dev.txt` (ajoute `pytest` et `httpx` à ce que DST utilise déjà). Un éditeur de code suffit (Visual Studio Code par exemple). Aucun autre outil.
+
+**Lancer DST pendant que tu modifies** : `lancer.bat`, ou à la main depuis le dossier du projet :
+`python -m uvicorn server:app --app-dir moteur --host 127.0.0.1 --port 8000 --reload`
+puis ouvre http://127.0.0.1:8000. Avec `--reload`, une modification du Python relance le serveur ; une modification de `web/` se voit en rechargeant la page.
+
+**Vérifier que rien n'est cassé** : `python -m pytest tests -q`. Les tests s'exécutent sur une copie de DST et n'abîment pas ton dossier `espace`.
+
+**S'y retrouver**
+| Où | Ce qu'on y trouve |
+|---|---|
+| `moteur/server.py` | Les routes de l'application (une par action de l'interface) |
+| `moteur/*.py` | Un module par domaine : `univarie`, `bivarie`, `regression`, `serie`, `carte`, `texte`, `fusion`, `tableau`… |
+| `moteur/exportr*.py` | La génération du code R : tout résultat ou réglage de l'interface doit s'y retrouver |
+| `moteur/reglages.py` | Les limites et seuils réglables dans Paramètres |
+| `web/layout.js` et `web/style.css` | Le menu, la mise en page et les composants partagés |
+| `web/graphes.js` | Les graphiques : téléchargement, « Modifier le graphique », formes pour le daltonisme |
+| `web/lexique.json`, `web/cours.json` | Le lexique et les cours intégrés |
+| `DECISIONS.md` | Le journal daté, les règles du projet (S1, S2…) et les décisions (T…) : à lire avant de changer un comportement |
+| `ROADMAP.md`, `CONTEXTE_PROJET.md` | Ce qui reste à faire, la vision et les principes |
+
+**Les règles à garder en tête** (elles sont vérifiées par `tests/test_regles.py`) : lignes Python de 100 caractères au plus, texte lisible (12 px au moins), aucune donnée qui quitte l'ordinateur sans clic explicite, des messages d'erreur en français et jamais de chiffre inventé.
+
+**Travailler proprement avec git** : `main` ne reçoit que des versions qui marchent, le travail courant va sur une branche `dev`, et un gros chantier risqué sur une branche `feature/…` fusionnée dans `dev` quand elle est finie.
+
+**Garder des fichiers pour toi** : tout ce que tu ajoutes dans `.gitignore` reste sur ton ordinateur et n'est jamais envoyé sur GitHub (c'est ce que fait l'auteur pour ses propres outils).
 
 ## Limites actuelles
 - Windows uniquement (Linux et macOS : pas encore).
@@ -51,4 +81,11 @@ Les nouveautés sont publiées sur GitHub ; **« Ce qui a changé dans cette ver
 Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée prochainement.
 
 ## Changelog depuis le dernier push
-*(Rien de nouveau depuis le dernier push.)*
+*(Cette section s'accumule lot après lot ; elle est vidée quand l'auteur dit avoir poussé : elle décrit ce qui a changé depuis la dernière version envoyée sur GitHub.)*
+
+### Lot du 21/12 (suite)
+- **Carte** : légende de taille (trois repères petit, milieu, grand) sous la légende de couleur quand une variable donne la taille des points.
+- **Carte** : bouton « Recalculer avec les points à l'écran » (puis « Recalcul avec toutes les valeurs ») : la carte, sa légende, ses couleurs et ses tailles ne reposent que sur les points visibles ; les analyses des autres pages gardent toutes les lignes. Le code R exporté filtre la même zone.
+- **Import, onglet « Tableau »** : un filtre ou une recherche s'applique avec Entrée ou en cliquant ailleurs, au lieu de recharger à chaque lettre (on ne perd plus la zone de texte).
+- **Tableaux repliables** : plus de double tableau à dérouler (par exemple dans Séries temporelles).
+- **README** : nouvelle partie « Vous voulez vous approprier DST ? Faites-vous plaisir » (outils, lancement, tests, repères dans le code).
