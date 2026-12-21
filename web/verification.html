@@ -197,10 +197,14 @@
   async function envoyer(chemin, corps) {
     if (occupe) return false;
     occupe = true; document.body.classList.add('occupe'); note('');
+    /* le bouton cliqué annonce « En cours… » : un bouton grisé sans ce texte, c'est qu'il n'y a rien à appliquer */
+    const clic = document.activeElement && document.activeElement.closest ? document.activeElement.closest('button') : null;
+    const libelle = clic ? clic.innerHTML : '';
+    if (clic) clic.textContent = 'En cours…';
     if (chemin === '/api/verification/operation' && diag && diag.operations) corps = { ...corps, attendu: diag.operations.etapes.length };
     try { diag = await post(chemin, corps); }
     catch (e) { note(e.message); try { diag = await api('/api/verification'); dessiner(); } catch (e2) { /* page inchangée */ } return false; }
-    finally { occupe = false; document.body.classList.remove('occupe'); }
+    finally { occupe = false; document.body.classList.remove('occupe'); if (clic && clic.isConnected) clic.innerHTML = libelle; }
     dessiner();
     return true;
   }

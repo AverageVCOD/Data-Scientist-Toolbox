@@ -1655,5 +1655,15 @@ def api_projet_supprimer(corps: dict = Body(default={})):
     return _projet(projets.supprimer, corps.get("id"))
 
 
+@app.get("/api/dev/present")
+def api_dev_present():
+    """La page développeur n'existe que chez le développeur (fichiers dans .gitignore)."""
+    return {"present": importlib.util.find_spec("dev") is not None and (WEB / "dev.html").exists()}
+
+
+if importlib.util.find_spec("dev") is not None:
+    import dev
+    app.include_router(dev.routeur)
+
 app.mount("/", PagesFraiches(directory=WEB, html=True), name="web")
 

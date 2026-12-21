@@ -13,3 +13,7 @@ rapport_code_r.txt
 Thumbs.db
 .DS_Store
 archive/
+
+# Page développeur : n'existe que chez le développeur (voir DECISIONS)
+web/dev.html
+moteur/dev.py

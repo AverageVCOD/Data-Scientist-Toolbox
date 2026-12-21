@@ -50,10 +50,14 @@ Les nouveautés sont publiées sur GitHub ; **« Ce qui a changé dans cette ver
 ## Auteur
 Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée prochainement.
 
-## Changelog depuis le dernier commit
-*(Cette section est remplacée à chaque livraison : elle ne décrit que ce qui a changé depuis le dernier commit.)*
+## Changelog depuis le dernier push
+*(Cette section s'accumule lot après lot et se vide après chaque push : elle décrit ce qui a changé depuis la dernière version envoyée sur GitHub.)*
 
-**V1 (accès anticipé)**
+### Lot du 21/12
+- **Vérification et nettoyage** : le bouton cliqué affiche « En cours… » pendant l'opération ; un bouton grisé sans ce texte n'a rien à appliquer.
+- **Dépôt** : les fichiers de développement (tests, DECISIONS, ROADMAP, CONTEXTE) ne sont plus dans le zip « Download ZIP » de GitHub.
+
+### Lot du 20/12
 - **Jeu d'exemple « Articles d'archéologues »** : 630 textes fictifs (au lieu de 170), qui couvrent plus de 600 spécimens de Dinosaures ; bouton « Astuce » pour les deux jeux, en style hachuré discret.
 - **Import, ajouter un fichier** : DST propose d'empiler (mêmes colonnes), de joindre sur la colonne commune (USING) ou de joindre deux colonnes de noms différents (ON) ; jointure interne par défaut, externe en option ; aperçu du résultat et avertissements non bloquants. Le texte « Fichiers empilés » a un bouton « C'est compris ».
 - **Import, nouvel onglet « Tableau »** : une ligne face à l'ensemble (les n° de ligne de la Vérification y renvoient) et un tableau type tableur (tri par clic, nombre de lignes en valeur ou en %, recherche, filtres, vides hachurés).
