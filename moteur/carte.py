@@ -274,6 +274,17 @@ def cadre_auto(x, y):
             round(min(180.0, cx + lx / 2 + mx), 3), round(min(90.0, cy + ly / 2 + my), 3)]
 
 
+def cadre_dense(x, y):
+    """La fenêtre qui entoure le gros des points : on laisse de côté les 5 % les plus extrêmes
+    de chaque côté (quelques points lointains ne dictent plus l'échelle). Peu de points : le cadre
+    habituel."""
+    if len(x) < 20:
+        return cadre_auto(x, y)
+    xs, ys = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    return cadre_auto([np.percentile(xs, 5), np.percentile(xs, 95)],
+                      [np.percentile(ys, 5), np.percentile(ys, 95)])
+
+
 def retenus(lat, lon):
     """Les lignes utilisables, et pourquoi les autres sont écartées."""
     df, types, _, ordres = univarie.jeu_actif()
@@ -332,6 +343,7 @@ def points(lat, lon, couleur=None, taille=None, zone=None):
         (np.full(len(ligne), 0.4), 0, [])
     lats, lons = la.loc[ligne].round(5).tolist(), lo.loc[ligne].round(5).tolist()
     cadre = cadre_auto(lo[bons].tolist(), la[bons].tolist())
+    cadre_serre = cadre_dense(lo[bons].tolist(), la[bons].tolist())
     avis = []
     if ecartes["inverses"] and ecartes["inverses"] >= ecartes["hors_plage"] / 2:
         avis.append("Beaucoup de lignes ont une latitude hors de −90 à 90 mais une longitude "
@@ -349,4 +361,4 @@ def points(lat, lon, couleur=None, taille=None, zone=None):
             "t": [round(v, 3) for v in t],
             "legende": legende, "manquants": manquants, "sans_taille": sans_taille,
             "legende_taille": repere, "zone": zone, "hors_zone": hors_zone,
-            "detail": detail, "cadre": cadre, "avis": avis}
+            "detail": detail, "cadre": cadre, "cadre_dense": cadre_serre, "avis": avis}

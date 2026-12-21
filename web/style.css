@@ -332,3 +332,16 @@ td.vide{background:repeating-linear-gradient(135deg,var(--white),var(--white) 4p
 .grille th.flt input{width:100%;min-width:70px;font-size:12px;padding:3px 6px}
 .grille td.num{text-align:right}
 .grille td{white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+
+/* bouton fractionné : action principale + menu déroulant (ex. Télécharger ▾) */
+.bm { position: relative; display: inline-flex; }
+.bm > .btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.bm > .btn:nth-child(2) { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 1px solid var(--orange-dark); margin-left: -1px; padding-left: 8px; padding-right: 8px; box-shadow: none; }
+.bm > .btn:first-child { box-shadow: none; }
+.bm { box-shadow: 0 4px 12px #ef8b2c33; border-radius: 9px; }
+.bm:hover > .btn.primary { background: var(--orange-dark); border-color: var(--orange-dark); }
+.bm-menu { position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 30; min-width: 260px; background: #fff; border: 1px solid var(--line, #d9dde2); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: 4px; }
+.bm-menu[hidden] { display: none; }
+.bm-menu button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; font: inherit; font-size: 13px; border-radius: 6px; cursor: pointer; color: inherit; }
+.bm-menu button:hover:not(:disabled), .bm-menu button:focus-visible { background: #f3f4f6; }
+.bm-menu button:disabled { color: #8a8f98; cursor: not-allowed; }

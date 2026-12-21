@@ -211,3 +211,29 @@ def test_code_r_respecte_les_infos_masquees(client, dinosaures):
         assert "qqline" not in exportr_stats.univarie_variable("longueur_m")["code"]
     finally:
         graphiques.ecrire(cle, None)
+
+
+def test_cadre_dense_ignore_les_points_lointains():
+    import carte
+    x = [2.0 + i * 0.01 for i in range(100)] + [150.0]
+    y = [48.0 + i * 0.01 for i in range(100)] + [-30.0]
+    large, serre = carte.cadre_auto(x, y), carte.cadre_dense(x, y)
+    assert large[2] > 140 and serre[2] < 10 and serre[3] < 60
+    assert carte.cadre_dense(x[:5], y[:5]) == carte.cadre_auto(x[:5], y[:5])
+
+
+def test_liste_des_regions_d_un_pays(monkeypatch, tmp_path):
+    import json
+    import ressources
+    carre = {"type": "Polygon", "c": [[[6.3, 49.1], [7.4, 49.1], [7.4, 49.6], [6.3, 49.6]]]}
+    f = tmp_path / "regions.json"
+    f.write_text(json.dumps([{"n": "Sarre", "o": "Saarland", "p": "Germany", "g": carre},
+                             {"n": "Moselle", "p": "France", "g": carre}]), encoding="utf-8")
+    monkeypatch.setattr(ressources, "installee", lambda i: True)
+    monkeypatch.setattr(ressources, "chemin", lambda i: f)
+    ressources._cache_regions.clear()
+    liste = ressources.liste_regions()
+    assert liste["DE"][0]["n"] == "Sarre" and liste["DE"][0]["o"] == "Saarland"
+    assert liste["FR"][0]["boite"] == [6.3, 49.1, 7.4, 49.6]
+    monkeypatch.setattr(ressources, "installee", lambda i: False)
+    assert ressources.liste_regions() == {}
