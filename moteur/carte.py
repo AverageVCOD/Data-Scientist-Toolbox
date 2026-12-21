@@ -242,14 +242,21 @@ def _couleurs(df, ligne, couleur, types, ordres, calcul=None):
 
 
 def _tailles(df, ligne, taille, types, ordres):
-    """Taille relative (0 à 1) de chaque point, d'après une variable numérique."""
+    """Taille relative (0 à 1) de chaque point, d'après une variable numérique, et la légende
+    de taille : trois repères (le plus petit, le milieu, le plus grand) avec leur taille."""
     x = _colonne(df, taille, types, ordres, "La taille").loc[ligne].to_numpy()
     valides = ~np.isnan(x)
     if not valides.any():
-        return np.zeros(len(x)), len(x)
+        return np.zeros(len(x)), len(x), []
     bas, haut = np.quantile(x[valides], [0.02, 0.98])
     t = np.zeros(len(x)) if haut == bas else np.clip((x - bas) / (haut - bas), 0, 1)
-    return np.where(valides, t, 0.0), int((~valides).sum())
+    if haut == bas:
+        repere = [{"valeur": float(bas), "t": 0.0, "borne": ""}]
+    else:
+        repere = [{"valeur": float(bas), "t": 0.0, "borne": "≤"},
+                  {"valeur": float((bas + haut) / 2), "t": 0.5, "borne": ""},
+                  {"valeur": float(haut), "t": 1.0, "borne": "≥"}]
+    return np.where(valides, t, 0.0), int((~valides).sum()), repere
 
 
 def cadre_auto(x, y):
@@ -295,8 +302,8 @@ def points(lat, lon, couleur=None, taille=None):
         calcul = noms_calcules(couleur[1:], ligne, df, lat, lon)
         nom_couleur = next(c["nom"] for c in CALCULEES if c["id"] == couleur)
     idx, legende, manquants, detail = _couleurs(df, ligne, couleur, types, ordres, calcul)
-    t, sans_taille = _tailles(df, ligne, taille, types, ordres) if taille else \
-        (np.full(len(ligne), 0.4), 0)
+    t, sans_taille, repere = _tailles(df, ligne, taille, types, ordres) if taille else \
+        (np.full(len(ligne), 0.4), 0, [])
     lats, lons = la.loc[ligne].round(5).tolist(), lo.loc[ligne].round(5).tolist()
     cadre = cadre_auto(lo[bons].tolist(), la[bons].tolist())
     avis = []
@@ -315,4 +322,5 @@ def points(lat, lon, couleur=None, taille=None):
             "l": [int(i) + 1 for i in ligne], "gris": GRIS, "palette": PALETTE,
             "t": [round(v, 3) for v in t],
             "legende": legende, "manquants": manquants, "sans_taille": sans_taille,
+            "legende_taille": repere,
             "detail": detail, "cadre": cadre, "avis": avis}

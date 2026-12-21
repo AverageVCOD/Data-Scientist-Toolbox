@@ -13,7 +13,7 @@
 |---|---|---|
 | S1 | Doute | S'arrêter, poser **toutes** les questions en une fois, noter la réponse ici |
 | S2 | Relecture | Ce fichier est relu avant chaque étape |
-| S3 | Livraison | **Sur demande explicite seulement, Claude envoie un zip du projet complet. Jamais de fichiers envoyés un par un** (13/12) |
+| S3 | Livraison | **Claude envoie un zip du projet complet, jamais des fichiers un par un. Depuis le 21/12 le propriétaire le veut à chaque modification, sans qu'il le demande** (13/12, modifiée le 21/12) |
 | S4 | Rythme | Par morceaux, avec l'accord de l'utilisateur ; point à la fin de chaque morceau |
 | S5 | Hypothèses | Toute hypothèse est listée au §4 « à corriger si faux » ; on ne la présente jamais comme une décision |
 | S6 | Style Python | Lignes de 100 **caractères** au plus (pas 100 octets : une lettre accentuée compte pour un). Vérifié par `tests/test_regles.py` (20/12) |
@@ -370,7 +370,8 @@
 | T314 | Développeur | Le lien « Développeur » n'apparaît dans le menu que si le serveur trouve la page (`/api/dev/present`) ; la page propose de créer `dev` si elle n'existe pas ; message de commit repris du changelog ; bouton « Vider le changelog » après le push | 21/12 |
 | T315 | Changelog | Le README s'intitule « Changelog depuis le dernier push » et s'accumule (S31) ; le bloc « Ce qui a changé » de l'application lit toujours cette section | 21/12 |
 | T316 | Vérification | Le bouton cliqué affiche « En cours… » pendant l'opération ; un bouton grisé sans ce texte n'a simplement rien à appliquer. Même libellé sur la page développeur | 21/12 |
-| T317 | Carte | Symboles de la dyschromatopsie et taille selon une variable : **non reproduit** (essais avec couleur de catégorie ou de nombre, formes cochées ou réglées globalement, curseur de taille). Test ajouté à `carte.js` ; le propriétaire est invité à décrire son cas | 21/12 |
+| T317 | Carte | Symboles de la dyschromatopsie et taille selon une variable : **pas un bug** (le propriétaire avait pris la latitude, dont les valeurs varient peu sur la zone vue). Test ajouté à `carte.js` | 21/12 |
+| T318 | Carte | Légende de taille sous la légende de couleur : trois repères (≤ petit, milieu, ≥ grand) dessinés à la taille exacte des points, qui suit le curseur de taille ; absente sans variable de taille. Le petit et le grand sont les 2 % et 98 % des valeurs (au-delà, les points gardent la taille des bornes). Le code R a déjà sa légende de taille (`scale_size`, S30) | 21/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
@@ -434,7 +435,7 @@
 - H53 (à corriger si faux) : **fautes de frappe** : deux écritures sont « proches » à partir de 85 % de ressemblance (difflib), à condition que la plus fréquente le soit au moins 3 fois plus que l'autre et que la valeur ait plus de 5 caractères sans chiffre.
 - H54 (à corriger si faux) : **fusion de colonnes** : « valeurs trop différentes » = écart relatif typique supérieur à 20 % sur les lignes remplies des deux côtés, ou médianes dans un rapport supérieur à 3 ; les deux seuils sont réglables.
 - H55 (à corriger si faux) : **tableau** : il affiche le jeu modifié (opérations de la Vérification appliquées) avec le numéro de ligne du fichier ; un numéro retiré par une opération n'a pas de fiche.
-- H56 (à corriger si faux) : **`export-ignore`** : le zip « Download ZIP » de GitHub respecte `.gitattributes` ; **à vérifier une fois après le premier push** (je ne vois pas le zip généré par GitHub). Les gens qui utilisent la mise à jour par git de DST reçoivent tous les fichiers du dépôt.
+- H56 (vérifiée le 21/12 par le propriétaire) : **`export-ignore`** : le zip « Download ZIP » de GitHub respecte `.gitattributes`. Les gens qui utilisent la mise à jour par git de DST reçoivent tous les fichiers du dépôt.
 - H57 (à corriger si faux) : **push** : `git push --all origin` envoie toutes les branches locales (pas les étiquettes) ; l'authentification passe par le gestionnaire d'identifiants de Windows ; sans connexion préalable le push échoue au bout de 60 à 120 s avec un message. Non testé contre GitHub (testé contre un dépôt local).
 - H58 (à corriger si faux) : **incohérences** : un nom « suspect » = `.env`, `id_rsa`, `.pem`, `.key`, `.pfx`, `.p12`, ou un nom contenant « secret » ou « credential » ; un « gros » fichier dépasse 5 Mo.
 
@@ -560,4 +561,8 @@
 | Propriétaire | Boutons add -A, commit -m, merge dev/main, push | Fait (T313) ; push non testé contre GitHub (H57) |
 | Propriétaire | Changelog du README qui s'accumule et part au push | Fait (T315, S31) |
 | Propriétaire | Boutons grisés : afficher « En cours… » | Fait (T316) |
-| Propriétaire | Symboles de dyschromatopsie qui ne changent pas de taille dans la Carte | **Non reproduit** (T317) : à redemander avec les étapes exactes |
+| Propriétaire | Test de la page développeur (add, commit, fusion, push) puis « bon travail » ; les commandes git ne sont plus à rappeler dans les réponses ; il pousse désormais à la demande, pas à chaque lot (21/12) | Fait : H57 vérifiée côté push (H56, le zip GitHub, reste à confirmer) |
+| Propriétaire | Symboles de dyschromatopsie qui ne changent pas de taille dans la Carte | Pas un bug (T317) : il avait choisi la latitude |
+| Propriétaire | « Envoie-moi le zip dès que tu fais une modif » | Fait : S3 modifiée, zip envoyé à chaque modification |
+| Propriétaire | Légende par taille sur la Carte, comme sur son exemple (sous la légende de couleur) | Fait (T318) |
+| Propriétaire | Vérification du zip GitHub : les fichiers de développement n'y sont plus | Confirmé par lui : H56 vérifiée |

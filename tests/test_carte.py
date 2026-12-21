@@ -26,6 +26,17 @@ def test_points_dinosaures_tous_valides(client, dinosaures):
     assert max(r["x"]) <= 180 and min(r["y"]) >= -90
 
 
+def test_legende_de_taille(client, dinosaures):
+    base = {"lat": "latitude", "lon": "longitude"}
+    assert client.post("/api/carte", json=base).json()["legende_taille"] == []
+    r = client.post("/api/carte", json={**base, "taille": "longueur_m"}).json()
+    repere = r["legende_taille"]
+    assert [e["t"] for e in repere] == [0.0, 0.5, 1.0]
+    assert [e["borne"] for e in repere] == ["≤", "", "≥"]
+    assert repere[0]["valeur"] < repere[1]["valeur"] < repere[2]["valeur"]
+    assert min(r["t"]) == 0 and max(r["t"]) == 1
+
+
 def test_demande_incomplete_ou_mauvaise(client, dinosaures):
     assert client.post("/api/carte", json={"lat": "latitude"}).status_code == 400
     r = client.post("/api/carte", json={"lat": "latitude", "lon": "latitude"})

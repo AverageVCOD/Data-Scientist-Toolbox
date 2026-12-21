@@ -195,13 +195,36 @@
     if (res.manquants) l.push([res.gris, `${res.calculee ? 'Hors des contours' : 'Sans valeur'} (${fr(res.manquants)})`]);
     return l;
   }
-  const largeurLegende = () => { const l = lignesLegende(); return l.length ? Math.min(250, Math.max(res.nom_couleur.length, ...l.map(x => x[1].length)) * 6.6 + 34) : 0; };
+  /* légende de taille : trois repères (petit, milieu, grand) dessinés à la taille exacte des points */
+  const rTaille = t => (2 + 5 * t) * exploit.pt;
+  const repères = () => res.taille && res.legende_taille ? res.legende_taille : [];
+  const texteRepère = e => `${e.borne ? e.borne + ' ' : ''}${Number(e.valeur.toPrecision(3)).toLocaleString('fr-FR', { maximumFractionDigits: 6 })}`;
+  const largeurLegende = () => {
+    const l = lignesLegende(), z = repères();
+    const a = l.length ? Math.max(res.nom_couleur.length, ...l.map(x => x[1].length)) * 6.6 + 34 : 0;
+    const b = z.length ? Math.max(res.taille.length * 6.6, 2 * rTaille(1) + 10 + Math.max(...z.map(e => texteRepère(e).length)) * 6.6) : 0;
+    return Math.min(250, Math.max(a, b));
+  };
   const majLargeur = () => { const l = largeurLegende(); PW = W - G - D - (l ? l + 10 : 0); };
   function legendeSvg() {
-    const lignes = lignesLegende(); if (!lignes.length) return '';
-    const larg = largeurLegende(), x = G + PW + 10, y = T;
-    let s = `<text x="${x}" y="${y + 12}" style="font-weight:600">${esc(res.nom_couleur)}</text>`;
-    lignes.forEach(([c, t], i) => { s += `<rect x="${x}" y="${y + 22 + i * 17}" width="11" height="11" rx="2" fill="${c}"/><text x="${x + 17}" y="${y + 32 + i * 17}">${esc(t)}</text>`; });
+    const lignes = lignesLegende(), z = repères(); if (!lignes.length && !z.length) return '';
+    const x = G + PW + 10, y = T;
+    let s = '', bas = y;
+    if (lignes.length) {
+      s += `<text x="${x}" y="${y + 12}" style="font-weight:600">${esc(res.nom_couleur)}</text>`;
+      lignes.forEach(([c, t], i) => { s += `<rect x="${x}" y="${y + 22 + i * 17}" width="11" height="11" rx="2" fill="${c}"/><text x="${x + 17}" y="${y + 32 + i * 17}">${esc(t)}</text>`; });
+      bas = y + 22 + lignes.length * 17 + 14;
+    }
+    if (z.length) {
+      const rm = rTaille(1);
+      s += `<text x="${x}" y="${bas + 12}" style="font-weight:600">${esc(res.taille)}</text>`;
+      let h = bas + 22;
+      z.forEach(e => {
+        const r = rTaille(e.t), lig = Math.max(2 * r + 6, 16);
+        s += `<circle cx="${x + rm}" cy="${h + lig / 2}" r="${r.toFixed(1)}" fill="none" stroke="#6b6e72" stroke-width="1.2"/><text x="${x + 2 * rm + 10}" y="${h + lig / 2 + 4}">${esc(texteRepère(e))}</text>`;
+        h += lig;
+      });
+    }
     return s;
   }
   function dessiner() {
@@ -323,7 +346,7 @@
 
   ['lat', 'lon', 'couleur', 'taille'].forEach(id => { $(id).onchange = () => calculer(); });
   const TAILLES = { 0.5: 'très petite', 0.75: 'petite', 1: 'normale', 1.25: 'un peu grande', 1.5: 'grande', 1.75: 'grande', 2: 'très grande', 2.25: 'très grande', 2.5: 'énorme', 2.75: 'énorme', 3: 'énorme' };
-  $('pt').oninput = () => { exploit.pt = +$('pt').value; $('ptVal').textContent = TAILLES[exploit.pt] || 'normale'; window.DST.memo(CLE, reglages()); dessiner(); };
+  $('pt').oninput = () => { exploit.pt = +$('pt').value; $('ptVal').textContent = TAILLES[exploit.pt] || 'normale'; window.DST.memo(CLE, reglages()); const avant = PW; if (res && vue) { const b = boite(); majLargeur(); if (PW !== avant) cadrer(b); } dessiner(); };
   $('cadrer').onchange = () => { cadrage = $('cadrer').value; window.DST.memo(CLE, reglages()); if (res) remettre(); };
 
   (async () => {

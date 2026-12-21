@@ -51,18 +51,4 @@ Les nouveautés sont publiées sur GitHub ; **« Ce qui a changé dans cette ver
 Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée prochainement.
 
 ## Changelog depuis le dernier push
-*(Cette section s'accumule lot après lot et se vide après chaque push : elle décrit ce qui a changé depuis la dernière version envoyée sur GitHub.)*
-
-### Lot du 21/12
-- **Vérification et nettoyage** : le bouton cliqué affiche « En cours… » pendant l'opération ; un bouton grisé sans ce texte n'a rien à appliquer.
-- **Dépôt** : les fichiers de développement (tests, DECISIONS, ROADMAP, CONTEXTE) ne sont plus dans le zip « Download ZIP » de GitHub.
-
-### Lot du 20/12
-- **Jeu d'exemple « Articles d'archéologues »** : 630 textes fictifs (au lieu de 170), qui couvrent plus de 600 spécimens de Dinosaures ; bouton « Astuce » pour les deux jeux, en style hachuré discret.
-- **Import, ajouter un fichier** : DST propose d'empiler (mêmes colonnes), de joindre sur la colonne commune (USING) ou de joindre deux colonnes de noms différents (ON) ; jointure interne par défaut, externe en option ; aperçu du résultat et avertissements non bloquants. Le texte « Fichiers empilés » a un bouton « C'est compris ».
-- **Import, nouvel onglet « Tableau »** : une ligne face à l'ensemble (les n° de ligne de la Vérification y renvoient) et un tableau type tableur (tri par clic, nombre de lignes en valeur ou en %, recherche, filtres, vides hachurés).
-- **Vérification et nettoyage** : nouvel onglet « Fusionner deux colonnes » (taille_cm et taille_m) avec choix de la colonne qui prime et avertissements ; « Regrouper les écritures proches » au-dessus du tableau, et il rapproche aussi les fautes de frappe (Tyrannnosaurus) ; plus de double clic possible sur une étape (page et serveur).
-- **Mon ordinateur** : « Utile pour… » ne se replie plus pendant un téléchargement ; titres de catégorie plus visibles ; le message « Il manque l'outil pandas » donne la vraie cause, et DST dit de le relancer après une installation.
-- **Carte** : « Régions du monde » couvre 253 pays (fichier plus détaillé : supprime l'ancien puis retélécharge-le dans Mon ordinateur).
-- **Types** : nominale affichée « facteur (factor) ».
-- **Documentation** : DECISIONS.md (T299 à T310, retours reçus au §7), ROADMAP.md §11.
+*(Rien de nouveau depuis le dernier push.)*
