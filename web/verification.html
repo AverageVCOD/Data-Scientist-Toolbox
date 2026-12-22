@@ -259,7 +259,7 @@
 
     const concernees = diag.colonnes.filter(c => c.na);
     const reste = { na: diag.colonnes.filter(c => c.na).length, atyp: diag.atypiques.length,
-      doub: diag.doublons.n && !diag.operations.etapes.some(e => e.op === 'doublons') ? 1 : 0 };
+      doub: diag.doublons.n ? 1 : 0 };
     document.querySelectorAll('#tabs [data-t]').forEach(b => {
       b.querySelector('.cpt')?.remove();
       if (reste[b.dataset.t]) b.insertAdjacentHTML('beforeend', ` <span class="cpt pill ${b.dataset.t === 'doub' ? 'warn' : ''}" title="${b.dataset.t === 'doub' ? 'Bloque les analyses en mode GIGO' : 'À regarder, ne bloque pas les analyses'}">${reste[b.dataset.t]}</span>`);
@@ -318,10 +318,12 @@
       : '<p class="muted">Aucune paire de colonnes ne se ressemble à 90 % ou plus.</p>';
     majProches();
     const d = diag.doublons, deja = diag.operations.etapes.some(e => e.op === 'doublons');
+    // après un premier retrait, de nouveaux doublons peuvent apparaître (regroupement d'écritures)
     $('listeDoub').innerHTML = !d.n ? '<p class="muted">Aucune ligne en double.</p>'
       : `<p><b>${fr(d.n)}</b> ligne(s) en double (${fr(100 * d.n / diag.lignes, 1)} % du jeu).</p>
         ${diag.operations.etapes.some(e => e.op === 'remplacer') ? '<p class="muted small">Ce nombre peut être plus grand que dans ton fichier d\'origine : en regroupant des modalités (par exemple « Cretace » et « Crétacé »), des lignes différentes deviennent identiques et comptent comme des doublons.</p>' : ''}
-        <button class="btn primary" data-doublons="1" ${deja ? 'disabled' : ''}>Retirer les ${fr(d.n)} lignes en double (garde la première)</button>
+        ${deja ? '<p class="muted small">Tu avais déjà retiré des doublons : une modification faite depuis en a créé de nouveaux.</p>' : ''}
+        <button class="btn primary" data-doublons="1">Retirer les ${fr(d.n)} lignes en double (garde la première)</button>
         <details style="margin-top:12px"><summary class="small muted">Voir des exemples de lignes en double</summary><div class="scroll"><table class="tbl"><tr>${d.colonnes.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${d.exemples.map(l => `<tr>${l.map(v => `<td>${v === null ? '<span class="muted">vide</span>' : esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>
         <p class="muted small">Exemples de lignes qui répètent une ligne précédente.</p></details>`;
     majSupp();

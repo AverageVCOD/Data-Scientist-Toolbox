@@ -29,7 +29,7 @@
 | S31 | Changelog | À la fin de `README.md`, « Changelog depuis le dernier push » **s'accumule** lot après lot : Claude y ajoute les points du lot (sous un sous-titre daté) sans rien effacer. **Le propriétaire dit à Claude quand il a poussé** ; Claude vide alors le changelog de tout ce qui est parti (ne reste que ce qui n'a pas été poussé) et le note ici. Sans nouvelle, Claude suppose que rien n'a été poussé depuis la dernière fois qu'il en a parlé. Le changelog complet vit dans `DECISIONS.md`. Remplace la règle du 20/12 (21/12) |
 | S32 | Transparence | Avant de coder, Claude dit ce qu'il compte faire ; il ne cache rien (ni un point d'un retour qu'il écarte, ni une limite, ni un doute) et signale ce qu'il n'a pas pu faire (20/12) |
 | S33 | Retours reçus | Chaque point d'un relecteur ou de l'utilisateur est noté au §7 avec son statut (fait, reporté, refusé) et sa raison : rien ne se perd (20/12) |
-| S34 | Un lot, pas de morceaux | Quand l'utilisateur demande un lot, tout est fait d'un seul tenant ; Claude n'envoie ni zip ni modification au compte-gouttes. Le zip est envoyé quand l'utilisateur le demande (S3) (20/12) |
+| S34 | Un lot, pas de morceaux | Quand l'utilisateur demande un lot, tout est fait d'un seul tenant ; Claude n'envoie ni zip ni modification au compte-gouttes. Le zip du projet entier suit chaque modification (S3) (20/12, précisé le 22/12) |
 | S35 | Pas de nouveau .md | Les fichiers `.md` du projet sont `README`, `CONTEXTE_PROJET`, `DECISIONS` et `ROADMAP` : pas de `CONTRIBUTING.md` ni autre. Les règles automatisables sont vérifiées par `tests/test_regles.py` (20/12) |
 | S36 | Branches | `main` = lots validés (ce que les gens téléchargent) ; `dev` = travail courant, où l'on commite chaque zip ; `feature/…` seulement pour un gros chantier risqué. Fusion `dev` dans `main` puis push à la demande du propriétaire (21/12) |
 | S37 | Page développeur | `web/dev.html` et `moteur/dev.py` sont dans `.gitignore` ; DST les charge seulement s'ils existent. Rien de public ne doit en dépendre (`tests/test_dev.py` est sauté sans eux) ; aucune commande destructrice (reset, push --force, suppression de branche) n'y est proposée (21/12) |
@@ -386,6 +386,22 @@
 | T330 | Exploitation R | Le bouton Télécharger devient un bouton fractionné : « Télécharger », « Télécharger et ouvrir dans RStudio », « Écrire dans mon espace et ouvrir le dossier » ; `moteur/ouvrir_r.py` écrit le projet (ou le script et son dossier data) dans `espace/exports_r/` puis lance RStudio (chemins habituels sous Windows) ou ouvre le dossier ; les entrées grisées si RStudio ou Windows sont absents | 21/12 |
 | T331 | Code R | Corrige une erreur du script R exporté : après « Fusionner deux colonnes », la colonne absorbée (ex. `espece_ajout`) était supprimée dans le code (`<- NULL`) mais restait dans la liste des variables passées en facteurs, d'où « le tableau de remplacement a 0 ligne ». Une colonne absorbée compte désormais comme retirée dans tout le code d'import (facteurs, niveaux des ordinales, fichier propre). Test dédié | 21/12 |
 | T332 | Cours | Six cours de **Eirini VOTSI** (autorisation du propriétaire) : Big Data et les six V, régression linéaire simple, régression linéaire multiple, Ridge, Lasso, validation croisée. Ils portent un champ `auteur` dans `cours.json` : la fenêtre « ? » affiche son nom (pastille orange) et plus le bandeau « TEMPORAIRE - GÉNÉRÉ PAR CLAUDE ». Ridge, Lasso et validation croisée remplacent les courtes versions de Claude (copie dans `archive/`, hors dépôt) ; trois mots au lexique (Big Data, régression linéaire simple et multiple) ; mention sur la page Contributeurs | 21/12 |
+| T333 | Cours / Git | **Poussé le 21/12 à 17 h 56** (tout ce qui précède, jusqu'au zip « mention à confirmer retirée ») : le changelog du README est vidé. Règle du propriétaire sur les cours d'Eirini : on reprend le texte tel qu'il est fourni, même avec une coquille ou un choix pédagogique (par exemple un jeu séparé en deux sans validation) ; Volume reprend donc mot pour mot la définition du polycopié | 21/12 |
+| T334 | Développeur | Bloc « Pense-bête de Claude » dans la page développeur : n'existe que si `pensebeteselonclaude.txt` est à la racine ; il affiche le texte et, à côté, une liste à cocher faite des lignes commençant par « [ ] » ; les coches sont gardées dans `pensebete_coches.json` (par texte de ligne, donc elles survivent aux retouches). Les deux fichiers sont dans `.gitignore`, jamais poussés. Claude y écrit ce qu'il ne peut pas vérifier lui-même (R, Windows, RStudio), en gardant à l'esprit que le propriétaire porte la vision et n'est pas testeur : rien d'urgent, rien de bloquant. Test `test_pensebete_lecture_et_coches` | 22/12 |
+| T335 | Bivariée | L'intervalle de η², ε² et V de Cramér vient de la loi non centrée de la statistique (`moteur/intervalles.py`), plus du bootstrap, qui excluait la valeur observée et le zéro ; d et r gardent le bootstrap (formule au-delà de 20 000 lignes) ; l'intervalle de r, affiché sans signe, part de 0 quand il peut être nul. Remplace H47 pour ces mesures | 22/12 |
+| T336 | Vérification | On peut retirer des doublons une seconde fois : une modification faite après le premier retrait (regrouper des écritures) peut en créer de nouveaux, et les analyses restaient bloquées sans issue | 22/12 |
+| T337 | Outils | openpyxl fait partie de « Installer l'essentiel » : un fichier Excel ne doit pas être refusé après une installation standard | 22/12 |
+| T338 | Import | Plus de « 100 % de valeurs différentes » quand certaines se répètent ; une jointure dit combien de lignes du jeu actuel elle répète | 22/12 |
+| T339 | Exploitation R | Chaque « Télécharger et ouvrir » ou « Écrire dans mon espace » crée un dossier daté dans `espace/exports_r/`, qui reste en place quand on change de projet ou de fichier : un script modifié n'est jamais effacé | 22/12 |
+| T340 | Projets | Un seul écrivain à la fois sur le projet (verrou dans `server.py`) et écriture des fichiers JSON en deux temps : deux requêtes simultanées ne s'écrasent plus | 22/12 |
+| T341 | Jointure | Les clés sont comparées après les regroupements et corrections de la Vérification ; les étapes, types et noms suivent les colonnes renommées « _base » ; les valeurs corrigées à la main suivent leur ligne | 22/12 |
+| T342 | Données | Boutons Annuler et Rétablir sur Import et Vérification (30 pas, `moteur/historique.py`), jointure comprise ; bouton « Annuler l'ajout » sur l'Import | 22/12 |
+| T343 | Jointure | Choix proposé par défaut : garder toutes les lignes du jeu actuel (jointure à gauche) | 22/12 |
+| T344 | Calculs | Un calcul qui dépasse 0,7 s affiche un bandeau (temps écoulé, « Arrêter ce calcul ») et grise l'ancien résultat ; une nouvelle demande abandonne la précédente. L'arrêt prend effet entre deux étapes, sans rien enregistrer. Pas de temps restant estimé (`moteur/arret.py`) | 22/12 |
+| T345 | Import Excel | DST choisit la feuille la plus remplie et la ligne d'en-têtes (modifiables), signale les lignes « Total » et propose de les ignorer ; le code R suit | 22/12 |
+| T346 | Écriture | Aucun nombre en notation scientifique dans les phrases ; un seul message GIGO à l'écran ; « tant qu'il » | 22/12 |
+| T347 | Outils | Les installations depuis l'Accueil refusent une version majeure jamais essayée (`BORNES` dans `server.py`) | 22/12 |
+| T348 | Divers | L'exemple « Articles » arrive avec ses types confirmés ; l'Import dit « dont N gardées » ; le bandeau suit un nouvel import ; noms des graphiques moins coupés ; le code R dit ce qu'il ne reproduit pas (intervalles, sensibilité) | 22/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
@@ -441,9 +457,13 @@
 - H45 (à corriger si faux) : **mode nuit** : réglage propre à chaque navigateur, pas au projet.
 - H46 (à corriger si faux) : **tailles de téléchargement** : « environ 15 Mo » par modèle de langue et « environ 60 Mo » quand spaCy manque aussi, pour toutes les langues (une seule taille par langue, demande du 20/12). Les tailles réelles varient d'une langue à l'autre : non mesurées ici (pas d'internet).
 - H47 (à corriger si faux) : **intervalle de confiance d'une taille d'effet** : bootstrap par percentiles à 95 %, 1 000 tirages par défaut (réglage `bootstrap_n`), graine du projet. Pas de correction de biais. **Non reproduit dans le code R** (le bootstrap R ne donnerait pas les mêmes bornes) : exception à S30, à lever (ROADMAP).
+- H62 (à corriger si faux) : **intervalles de η², ε², V de Cramér** : loi non centrée (F pour η², khi-deux pour V et ε²) à 95 %, borne haute prise un peu large ; pour ε² l'approximation par le khi-deux est plus grossière. Le bootstrap de H47 ne vaut plus que pour d et r. **Non reproduit dans le code R**.
+- H63 (à corriger si faux) : **Annuler / Rétablir** ne couvre que les données (Import, Vérification) : ni les modèles, ni la pile d'exploitation, ni le remplacement du fichier par un autre (qui vide l'historique). « Annuler l'ajout » annule aussi les étapes faites après la jointure, qu'on peut rétablir une à une.
+- H64 (à corriger si faux) : **en-tête d'un classeur** : feuille au plus grand nombre de cases remplies (200 premières lignes) ; en-tête = première ligne remplie à au moins 60 % de la largeur. « Total » : une case qui vaut exactement Total, Sous-total ou Total général.
+- H65 (à corriger si faux) : **arrêt d'un calcul** : un ajustement en cours d'une bibliothèque (t-SNE, Lasso) va à son terme avant l'arrêt ; l'entraînement des réseaux garde son propre bouton.
 - H48 (à corriger si faux) : **analyse de sensibilité** : « valeur atypique » = au-delà de 1,5 écart interquartile des quartiles (dans chaque groupe pour une comparaison) ; la force de l'effet est dite « nettement changée » à partir de 0,1 de différence de corrélation, ou de 30 % de différence relative d'une taille d'effet. Seuils choisis par Claude.
 - H49 (à corriger si faux) : **versions figées** : `requirements.txt` borne chaque paquet à sa version majeure (ex. `numpy>=2.0,<3`) au lieu de figer au chiffre près, car les versions exactes testées ici (Python 3.13) peuvent ne pas exister pour le Python 3.11 de Windows. Non testé sur Windows.
-- H50 (à corriger si faux) : **MTLD** : seuil de 0,72 (valeur usuelle de McCarthy et Jarvis), moyenne de la lecture avant et arrière. Fenêtre du MATTR ramenée à 50 mots (au lieu de 100) parce que les textes d'exemple font environ 170 mots.
+- H50 (à corriger si faux) : **MTLD** : seuil de 0,72 (valeur usuelle de McCarthy et Jarvis), moyenne de la lecture avant et arrière. Fenêtre du MATTR ramenée à 50 mots (au lieu de 100) parce que les textes d'exemple font environ 190 mots.
 - H51 (à corriger si faux) : **formats SPSS, Stata, Parquet** : les colonnes à étiquettes sont lues avec leurs étiquettes (pas leurs codes) ; le code R lit avec `haven` ou `arrow`. Le code R de ces lectures n'a pas été exécuté.
 - H52 (à corriger si faux) : **jointure** : une clé vide ne s'associe à rien (pas même à une autre clé vide) ; nombre et texte se comparent comme du texte (12 et 12,0 se valent) ; le suffixe des colonnes homonymes est « _base » et « _ajout » ; seul le CSV fusionné est gardé, **le code R d'une jointure ou d'un empilement relit ce fichier fusionné, il ne refait pas la jointure** (exception à S30, notée ROADMAP §11).
 - H53 (à corriger si faux) : **fautes de frappe** : deux écritures sont « proches » à partir de 85 % de ressemblance (difflib), à condition que la plus fréquente le soit au moins 3 fois plus que l'autre et que la valeur ait plus de 5 caractères sans chiffre.
@@ -453,14 +473,14 @@
 - H57 (à corriger si faux) : **push** : `git push --all origin` envoie toutes les branches locales (pas les étiquettes) ; l'authentification passe par le gestionnaire d'identifiants de Windows ; sans connexion préalable le push échoue au bout de 60 à 120 s avec un message. Non testé contre GitHub (testé contre un dépôt local).
 - H58 (à corriger si faux) : **incohérences** : un nom « suspect » = `.env`, `id_rsa`, `.pem`, `.key`, `.pfx`, `.p12`, ou un nom contenant « secret » ou « credential » ; un « gros » fichier dépasse 5 Mo.
 - H60 (à corriger si faux) : **France dans les régions du monde** : le fichier Natural Earth niveau 1 donne les 101 **départements** français, pas les anciennes régions : « Lorraine » n'existe pas, on choisit « Meurthe-et-Moselle », « Moselle »… Le nom d'origine entre parenthèses n'existe que pour les fichiers (re)téléchargés avec cette version. **RStudio** : jamais lancé depuis ce bac à sable (Linux, sans RStudio) ; la détection suppose `rstudio.exe` sous Program Files\RStudio ou Local\Programs\RStudio. Le propriétaire le teste.
-- H61 (à corriger si faux) : **cours de E. VOTSI** : le propriétaire précise que les annotations du polycopié (note « à vérifier » sur Volume, note manuscrite sur la p-value) sont de lui et d'une transcription par Haiku ; le reste est le cours d'Eirini tel quel. Pour Volume (même définition que Variety dans le texte reçu), j'ai écrit « la quantité de données collectées et stockées » sans mention ; à corriger si la formulation du cours est autre.
+- H61 (à corriger si faux) : **cours de E. VOTSI** : repris tels quels (consigne du 21/12, T333), y compris la définition de Volume identique à celle de Variety dans le polycopié ; les annotations (note « à vérifier », note manuscrite sur la p-value) venaient du propriétaire et d'une transcription, elles ne sont pas reprises.
 - H59 (à corriger si faux) : **poussé le 21/12** : le premier lot (page développeur, branches, « En cours… », changelog cumulatif) est parti ; la légende de taille de la Carte et la suite ne l'ont pas été. **Le recalcul de la zone** garde les points du rectangle visible au clic, sans retirer ceux qui seraient visibles en dézoomant : on revient avec le même bouton.
 
 ## 5. Questions ouvertes
 - **Empilement mixte (régression + classification)** : **validé par l'utilisateur le 16/12**, non réalisé (V1.5) ; conception retenue (risque de fuite de données entre découpages).
   *Conception proposée (S5, à corriger si faux)* : un étage amont peut contenir des modèles de régression (cible quantitative choisie) ; leurs prédictions hors-plis deviennent des variables du modèle suivant, qu'il soit de classification ou de régression ; l'étage final fixe la cible et la métrique ; les probabilités d'un classifieur (softmax) peuvent alimenter une régression. Condition de non-fuite : **le même découpage de lignes pour tout le monde** (c'est maintenant le cas, T70) et les mêmes plis hors-plis. Reste à décider : quelles régressions (linéaire, Ridge, Lasso, MLP) et comment représenter deux cibles différentes dans une même architecture.
 
-- **Questions encore ouvertes (16/12 nuit)** : voir la dernière réponse ; en particulier H5 et H18 (sans réponse), l'ordre des prochaines étapes, et les nouvelles hypothèses H38 à H40.
+- **Questions encore ouvertes (16/12 nuit)** : voir la dernière réponse ; en particulier H5 et H18 (validées le 17/12, T155), l'ordre des prochaines étapes, et les nouvelles hypothèses H38 à H40.
 
 ## 6. Journal
 - 12/12 : lecture de `veria_v12.zip` ; reprise à zéro de la feuille de route et des décisions ; socle repris de l'ancien registre.
@@ -570,7 +590,7 @@
 | Propriétaire | Jeu Dinosaures : « Tyrannnosaurus rex » resté en erreur | Fait (T306) : le regroupement rapproche les fautes de frappe ; le jeu nettoyé les corrigeait déjà |
 | Propriétaire | Astuce pour le jeu Articles, boutons Astuce moins en avant | Fait (T307) |
 | Propriétaire | « Branche dev » (reprise du 21/12) | Acceptée (T311, S36) : `main` + `dev`, branches `feature` pour les gros chantiers. J'avais d'abord compris à tort « branche pour exclure les fichiers de développement » ; cet objectif passe par `.gitattributes` (T312) |
-| Propriétaire | Que le téléchargement normal n'apporte pas les fichiers de développement | Fait (T312) ; à vérifier après le push (H56). Les tests partent sauf s'ils servent l'application (ils ne servent pas) |
+| Propriétaire | Que le téléchargement normal n'apporte pas les fichiers de développement | Fait (T312) ; vérifié le 21/12 (H56). Les tests partent sauf s'ils servent l'application (ils ne servent pas) |
 | Propriétaire | Page développeur invisible des autres (dans `.gitignore`) | Fait (T313, T314, S37) |
 | Propriétaire | Bloc 1 : arbre git, clic = message, N derniers commits (8 par défaut, vide = tout) | Fait (T313) |
 | Propriétaire | L'arbre doit être modifiable et téléchargeable comme un graphique, à l'horizontale par défaut | Fait (T313) : horizontal (le plus récent à droite) ou vertical (le plus récent en haut) |
@@ -594,4 +614,40 @@
 | Propriétaire | Bouton « Télécharger » déroulant sur la page R (ouvrir dans RStudio) | Fait (T330), à tester par lui sous Windows (H60) |
 | Propriétaire | Seconde liste « Cadrer sur » (France > Lorraine) et cadrage sur la zone dense | Fait (T328, T329) : départements pour la France (H60) |
 | Propriétaire | Erreur R « tableau de remplacement a 0 ligne » (colonne fusionnée `espece_ajout` passée en facteur) | Fait (T331) |
-| Propriétaire | Ajout de six cours de Eirini VOTSI (autorisation du propriétaire) | Fait (T332) ; Volume : formulation à confirmer (H61) |
+| Propriétaire | Ajout de six cours de Eirini VOTSI (autorisation du propriétaire) | Fait (T332, T333) : texte repris tel quel |
+| Propriétaire | Bloc pense-bête dans la page développeur (fichier texte + liste à cocher, jamais poussé) | Fait (T334) |
+| Propriétaire | Tests sur machine Windows vierge reportés par lui ; compte rendu du relecteur « bourrin » à venir | En attente de son côté |
+| Relecture 22/12, T01 (point 1) | Intervalles de confiance faux (V, η², ε²) | Fait (T335), reproduit avant correction ; test ajouté |
+| Relecture 22/12, X01 (point 2) | Impasse des doublons | Fait (T336), reproduit avant correction |
+| Relecture 22/12, X02 (point 3) | Excel refusé après une installation standard | Fait (T337) |
+| Relecture 22/12, point 4 et capture du propriétaire | « 100 % de valeurs différentes » ; jointure qui répète des lignes | Fait (T338) |
+| Relecture 22/12, T05 (point 19) | Bivariée lente sur gros fichiers | Fait (T335) : sur 200 000 lignes synthétiques, deux qualitatives 15,4 s avant, 0,4 s après |
+| Relecture 22/12, T02 (point 6) | Aucun verrou sur le projet | Fait (T340), reproduit : 1 modification perdue sur 6 sans le verrou ; test ajouté (ajout 13) |
+| Relecture 22/12, T03 (point 5) | L'export R effaçait le dossier précédent | Fait (T339) |
+| Relecture 22/12, T04 (point 7) | La jointure ignorait le nettoyage de la clé | Fait (T341) ; test ajouté |
+| Relecture 22/12, T06 (point 8) | La jointure défaisait du travail sans retour possible | Fait (T341, T342) |
+| Relecture 22/12, point 20 | Jointure interne par défaut | Fait (T343) |
+| Relecture 22/12, ajout 11 (accepté par le propriétaire) | Annuler / Rétablir | Fait (T342), limites en H63 |
+| Relecture 22/12, X03 (point 10) | Classeur réaliste mal lu | Fait (T345) |
+| Relecture 22/12, X04 (point 9) | Ancien résultat sous la nouvelle sélection | Fait (T344) |
+| Relecture 22/12, X05 et X10 (point 11) | Bandeau après import, « dont N gardées », étiquettes | Fait (T348) |
+| Relecture 22/12, X07 et X08 (point 12) | Notation scientifique, message GIGO double, « tant que il » | Fait (T346) |
+| Relecture 22/12, T08 et T09 (point 13) | Versions sans borne ; erreur 500 | Fait (T347 ; phrase au lieu de l'erreur) |
+| Relecture 22/12, T07 (point 14) | Le code R ne dit pas ce qui manque | Fait (T348) |
+| Relecture 22/12, X09 (point 15) | « Articles » bloqué au départ | Fait (T348) |
+| Relecture 22/12, point 21 | « En savoir plus » absent des boutons | Fait (T348) : le texte de Comprendre DST ne promet plus ce nom |
+| Relecture 22/12, point 22 | Pages trop denses | Proposition seulement, en attente de l'accord du propriétaire |
+| Relecture 22/12, ajout 12 | « Arrêter ce calcul » | Fait (T344) |
+| Relecture 22/12, D02 à D04, D06 (point 17) | Incohérences dans les documents | Fait : S34, H5 et H18, H56, longueur des textes (190 mots mesurés) |
+| Relecture 22/12, D05 (point 17) | Chemin des exports R | Fait (T339) : le code écrit bien dans `espace/exports_r/` |
+| Relecture 22/12, D01 (point 18) | `web/ordre.html` et `web/multiples.html` | Absents des zips ; restent chez le propriétaire (dézipper n'efface rien) : à supprimer par lui |
+| Relecture 22/12, point 23 | Test des pages orphelines trop faible | Fait : il cherche le nom de fichier entier |
+| Relecture 22/12, point 26 | Zones non testées | Code R après jointure vérifié sans R (fichiers et colonnes concordent) ; contraste contrôlé ; le reste est au pense-bête |
+| Relecture 22/12, D12 (point 24) | Découper `server.py` | Reporté après la V1 (avis du propriétaire) |
+| Relecture 22/12, point 16 | Total par groupe | Reporté en V2 (propriétaire : laisser mûrir) |
+| Relecture 22/12, point 25 | Carte dense | Rien sans problème vu par le propriétaire |
+| Relecture 22/12, ajouts 1, 6, 8 | Tableau croisé, jointures en dessin, tableau récapitulatif | V2 (propriétaire) |
+| Relecture 22/12, ajouts 2 et 5 | Rappels Excel, « Devine le test » | Refusés (propriétaire) |
+| Relecture 22/12, ajouts 3 et 10 | Exemple de gestion, calcul de puissance | Non tranchés |
+| Relecture 22/12, ajouts 4 et 9 | Ouvrir sur la vue Tableau, paragraphe « Méthodes » | V1.5 (à voir pour le 4) |
+| Relecture 22/12, ajout 7 | Déjà couvert par l'historique | Non fait (propriétaire d'accord) |

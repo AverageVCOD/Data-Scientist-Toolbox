@@ -268,6 +268,10 @@ def bivarie_analyse(a, b, elements=None):
         if "graphique" in choix:
             code += ["", f"boxplot(y ~ g, data = d, main = paste({va}, \"selon\", {vb}), "
                      f"xlab = {vb}, ylab = {va}, col = {rs(ORANGE)}, las = 2)"]
+    if "test" in choix:
+        code += ["", "# Affichés dans DST mais pas reproduits ici : l'intervalle de confiance",
+                 "# de la taille d'effet (ou de la corrélation) et l'analyse de sensibilité",
+                 "# (le même test sans les valeurs atypiques)."]
     return {"titre": f"Bivariée « {a} » et « {b} »", "section": "BIVARIÉE", "sous": f"{a} / {b}",
             "code": "\n".join(code), "ordre": 0}
 

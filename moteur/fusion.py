@@ -9,8 +9,9 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 import reglages as prefs
-from donnees import _analyser, _ecrire_json, _lire_json, _pipeline, _source, etat
-from lecture import _partiel, detecter_csv, feuilles_excel, lire
+from donnees import (_analyser, _appliquer, _ecrire_json, _lire_json, _pipeline, _source, etat,
+                     lire_operations)
+from lecture import _partiel, detecter_csv, feuilles_excel, lire, reperer_excel
 from reglages import DOSSIER, EXTENSIONS, ErreurImport, _pandas
 
 lim = prefs.limite
@@ -117,6 +118,31 @@ def _meilleur_couple(avant, apres, pd):
     return meilleur
 
 
+def _cles_propres(proj, avant, pd):
+    """Le jeu actuel avec les valeurs nettoyées dans la Vérification (regroupements et
+    corrections à la main) : c'est sur elles que la jointure compare les clés. Le fichier gardé
+    reste brut, les étapes sont rejouées dessus après la jointure."""
+    ops = lire_operations()
+    if not ops["actif"]:
+        return avant
+    propre = avant.copy()
+    for orig in avant.columns:
+        nom = proj["colonnes"].get(orig, {}).get("nom") or orig
+        etapes = [e for e in ops["etapes"]
+                  if e["col"] == nom and e["op"] in ("remplacer", "corriger")]
+        if not etapes:
+            continue
+        seule = pd.DataFrame({nom: avant[orig]})
+        seule.index = pd.RangeIndex(1, len(seule) + 1)
+        for e in etapes:
+            try:
+                seule = _appliquer(seule, {}, e, pd)
+            except (TypeError, ValueError):
+                continue            # valeur encore écrite en texte : la clé reste telle quelle
+        propre[orig] = seule[nom].to_numpy()
+    return propre
+
+
 # ------------------------------------------------------------------ proposition
 def preparer(temporaire, nom, extension):
     """Met le fichier de côté et propose le mode d'ajout (empiler, jointure USING ou ON)."""
@@ -135,6 +161,8 @@ def preparer(temporaire, nom, extension):
         reg = detecter_csv(ATTENTE / fichier) if genre == "csv" else \
             {"sep": ",", "decimal": ".", "encodage": "utf-8", "entete": True,
              "feuille": feuilles[0] if feuilles else None}
+        if genre == "excel":
+            reg["feuille"], reg["ligne_entete"] = reperer_excel(ATTENTE / fichier)
         nom = Path(nom).name[:120]
         taille = (ATTENTE / fichier).stat().st_size
         _ecrire_json(ATTENTE / "meta.json", {"nom": nom, "fichier": fichier, "genre": genre,
@@ -148,7 +176,7 @@ def preparer(temporaire, nom, extension):
     communes = [c for c in base if c in apres.columns]
     part = len(communes) / max(1, min(len(base), len(apres.columns)))
     seuil = lim('empilement_min_pct') / 100
-    options = {"mode": "empiler", "garder": "inner"}
+    options = {"mode": "empiler", "garder": "left"}
     if part >= seuil:
         pass
     elif communes:
@@ -190,8 +218,10 @@ def _empiler(proj, avant, apres, nom, pd):
     return fusion, info, avert
 
 
-def _jointure(options, avant, apres, pd):
-    mode, garder = options["mode"], options.get("garder", "inner")
+def _jointure(options, avant, apres, pd, propre=None):
+    """`propre` : le jeu actuel avec les clés nettoyées (sinon on compare les valeurs brutes)."""
+    propre = avant if propre is None else propre
+    mode, garder = options["mode"], options.get("garder", "left")
     if garder not in ("inner", "outer", "left", "right"):
         raise ErreurImport("Choisis de garder ou non les lignes sans correspondance.")
     if mode == "using":
@@ -211,7 +241,7 @@ def _jointure(options, avant, apres, pd):
         if _numerique(avant[g], pd) != _numerique(apres[d], pd):
             avert.append(f"« {g} » et « {d} » n'ont pas le même type (nombre d'un côté, texte de "
                          "l'autre) : DST les compare comme du texte (12 et 12,0 se valent).")
-    ta = pd.concat([_textes(avant[g], pd).rename(i) for i, g in enumerate(kg)], axis=1)
+    ta = pd.concat([_textes(propre[g], pd).rename(i) for i, g in enumerate(kg)], axis=1)
     tb = pd.concat([_textes(apres[d], pd).rename(i) for i, d in enumerate(kd)], axis=1)
     vide_a, vide_b = ta.isna().any(axis=1), tb.isna().any(axis=1)
     # une clé vide ne s'associe à rien : elle reçoit une valeur unique
@@ -250,11 +280,20 @@ def _jointure(options, avant, apres, pd):
         avert.append(f"Jointure interne : {hors_a} ligne(s) du jeu actuel et {hors_b} du fichier "
                      "ajouté n'ont pas de correspondance et seront perdues. Choisis de garder "
                      "aussi ces lignes si ce n'est pas voulu.")
+    if garder == "left" and hors_b / total_b > .2:
+        avert.append(f"{hors_b} ligne(s) du fichier ajouté n'ont pas de correspondance : elles "
+                     "ne sont pas reprises.")
     if dup_a and dup_b:
         avert.append("La clé se répète dans les deux jeux : chaque ligne est associée à toutes "
                      f"celles de l'autre jeu qui ont la même clé. Le résultat compte "
                      f"{len(fusion)} lignes (jeu actuel : {len(avant)}, fichier ajouté : "
                      f"{len(apres)}).")
+    fois = cle_a[~vide_a].map(cle_b[~vide_b].value_counts()).fillna(0)
+    repetees = int((fois > 1).sum())
+    if repetees and not (dup_a and dup_b):
+        avert.append(f"{repetees} ligne(s) du jeu actuel ont plusieurs correspondances : elles "
+                     f"sont répétées (jusqu'à {int(fois.max())} fois). Une colonne qui ne se "
+                     "répétait pas, comme un identifiant, se répétera dans le résultat.")
     if not len(fusion):
         avert.append("Aucune ligne n'a de correspondance : la jointure donnerait un jeu vide.")
     elif not (cle_a[~vide_a].isin(ens_b)).any():
@@ -272,7 +311,7 @@ def _assembler(options, proj, avant, apres, nom, pd):
     if mode == "empiler":
         return _empiler(proj, avant, apres, nom, pd)
     if mode in ("using", "on"):
-        return _jointure(options, avant, apres, pd)
+        return _jointure(options, avant, apres, pd, _cles_propres(proj, avant, pd))
     raise ErreurImport("Choisis comment ajouter ce fichier : empiler, ou joindre.")
 
 
@@ -291,15 +330,44 @@ def apercu(options):
     return _apercu_sur(options, proj, avant, apres, meta["nom"], _pandas())
 
 
+def _suivre_les_etapes(etapes, renommees, lignes):
+    """Les étapes de la Vérification après une jointure : nouveaux noms de colonnes, et nouveaux
+    numéros de ligne pour les valeurs corrigées à la main (une ligne répétée l'est autant de fois,
+    une ligne perdue n'a plus de correction)."""
+    res = []
+    for e in etapes:
+        e = {**e, **{k: renommees[e[k]] for k in ("col", "avec") if e.get(k) in renommees}}
+        if e["op"] != "corriger" or lignes is None:
+            res.append(e)
+        else:
+            res += [{**e, "ligne": i} for i, ancienne in enumerate(lignes, 1)
+                    if ancienne == e["ligne"]]
+    return res
+
+
 def appliquer(options):
     pd = _pandas()
     proj, avant, apres, meta = _charger()
     nom = meta["nom"]
+    jointure = (options or {}).get("mode") in ("using", "on")
+    if jointure:            # pour retrouver les lignes corrigées à la main après l'assemblage
+        avant["__ligne"] = range(1, len(avant) + 1)
+    colonnes_avant = [c for c in avant.columns if c != "__ligne"]
     fusion, info, avert = _assembler(options or {}, proj, avant, apres, nom, pd)
     if not len(fusion):
         raise ErreurImport("Le résultat serait vide : change la clé ou garde les lignes sans "
                            "correspondance.")
+    lignes = None
+    if jointure:
+        lignes = [None if pd.isna(x) else int(x) for x in fusion.pop("__ligne")]
     fusion = fusion.convert_dtypes(convert_string=False)   # 9 et non 9.0 s'il y a des vides
+    # les colonnes de même nom reçoivent « _base » : types, noms et étapes les suivent
+    base = {c: c + SUFFIXES[0] for c in colonnes_avant
+            if c not in fusion.columns and c + SUFFIXES[0] in fusion.columns}
+    renommees = {a: b for a, b in base.items() if not proj["colonnes"].get(a, {}).get("nom")}
+    corrections = {base.get(k, k): v for k, v in proj["colonnes"].items()
+                   if base.get(k, k) in fusion.columns}
+    valides = (_lire_json(DOSSIER / "resume.json") or {}).get("valides", [])
     avant_nom = Path(proj["fichier"]).name
     nouveau = DOSSIER.with_name("projet.nouveau")
     shutil.rmtree(nouveau, ignore_errors=True)
@@ -311,15 +379,21 @@ def appliquer(options):
         info.update(sources=sources + [nom], avertissements=avert)
         proj2 = {"fichier": f"{avant_nom} + {nom}"[:120],
                  "taille": (nouveau / "source.csv").stat().st_size, "genre": "csv",
-                 "reglages": reg2, "feuilles": [], "fusion": info,
-                 "colonnes": {k: v for k, v in proj["colonnes"].items() if k in fusion.columns}}
+                 "reglages": reg2, "feuilles": [], "fusion": info, "colonnes": corrections}
         resume = _analyser(nouveau / "source.csv", "csv", reg2)
+        noms = {c["orig"] for c in resume["colonnes"]}
+        resume["valides"] = sorted(noms & {base.get(v, v) for v in valides})
         _ecrire_json(nouveau / "projet.json", proj2)
         _ecrire_json(nouveau / "resume.json", resume)
         _ecrire_json(nouveau / "pipeline.json", _pipeline(proj2))
-        for autre in DOSSIER.iterdir():
-            if autre.name == "operations.json":
-                shutil.copy(autre, nouveau / autre.name)
+        if (DOSSIER / "operations.json").exists():
+            ops = lire_operations()
+            ops["etapes"] = _suivre_les_etapes(ops["etapes"], renommees, lignes)
+            _ecrire_json(nouveau / "operations.json", ops)
+        if (DOSSIER / "graphiques.json").exists():
+            shutil.copy(DOSSIER / "graphiques.json", nouveau / "graphiques.json")
+        if (DOSSIER / "historique").exists():
+            shutil.copytree(DOSSIER / "historique", nouveau / "historique")
     except Exception:
         shutil.rmtree(nouveau, ignore_errors=True)
         raise

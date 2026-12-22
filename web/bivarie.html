@@ -71,15 +71,19 @@
     return cadre(s, `Nuage de points : ${r.b} selon ${r.a}`, h);
   }
 
+  /* la marge de gauche suit la longueur des noms, pour ne pas les couper */
+  const coupe = v => String(v).length > 30 ? String(v).slice(0, 29) + '…' : String(v);
+  const marge = noms => Math.min(250, Math.max(120, 8 * Math.max(...noms.map(v => coupe(v).length)) + 14));
+
   function boites(r) {
-    const g = r.groupes, pas = 40, gauche = 120, h = g.length * pas + 46;
+    const g = r.groupes, pas = 40, gauche = marge(g.map(x => x.groupe)), h = g.length * pas + 46;
     const tout = g.flatMap(x => [x.bas, x.haut, ...x.hors]);
     const lo = Math.min(...tout), hi = Math.max(...tout), sx = echelle(lo, hi, gauche, W - D);
     let s = `<line x1="${gauche}" y1="${g.length * pas + 4}" x2="${W - D}" y2="${g.length * pas + 4}" stroke="#d8d6d0"/>`;
     ticks(lo, hi).forEach(v => { s += `<text x="${sx(v)}" y="${g.length * pas + 22}" text-anchor="middle">${nb(v)}</text>`; });
     g.forEach((x, i) => {
       const y = i * pas + 8, m = y + 12, coul = PAL[i % PAL.length];
-      s += `<text x="${gauche - 8}" y="${m + 4}" text-anchor="end">${esc(String(x.groupe).slice(0, 16))}</text>`
+      s += `<text x="${gauche - 8}" y="${m + 4}" text-anchor="end">${esc(coupe(x.groupe))}</text>`
         + `<line x1="${sx(x.bas)}" y1="${m}" x2="${sx(x.q1)}" y2="${m}" stroke="${coul}" stroke-width="2"/><line x1="${sx(x.q3)}" y1="${m}" x2="${sx(x.haut)}" y2="${m}" stroke="${coul}" stroke-width="2"/>`
         + `<line x1="${sx(x.bas)}" y1="${m - 6}" x2="${sx(x.bas)}" y2="${m + 6}" stroke="${coul}" stroke-width="2"/><line x1="${sx(x.haut)}" y1="${m - 6}" x2="${sx(x.haut)}" y2="${m + 6}" stroke="${coul}" stroke-width="2"/>`
         + `<rect x="${sx(x.q1)}" y="${y}" width="${Math.max(1, sx(x.q3) - sx(x.q1))}" height="24" fill="${coul}" fill-opacity=".25" stroke="${coul}" stroke-width="1.5"/>`
@@ -91,11 +95,11 @@
   }
 
   function barresEmpilees(r) {
-    const pas = 30, gauche = 130, h = r.lignes.length * pas + 40, larg = W - gauche - 14;
+    const pas = 30, gauche = marge(r.lignes), h = r.lignes.length * pas + 40, larg = W - gauche - 14;
     let s = '';
     r.lignes.forEach((nom, i) => {
       const tot = r.effectifs[i].reduce((a, b) => a + b, 0) || 1; let x = gauche;
-      s += `<text data-g="${i}" data-k="${esc(String(nom))}" x="${gauche - 8}" y="${i * pas + 20}" text-anchor="end">${esc(String(nom).slice(0, 18))}</text>`;
+      s += `<text data-g="${i}" data-k="${esc(String(nom))}" x="${gauche - 8}" y="${i * pas + 20}" text-anchor="end">${esc(coupe(nom))}</text>`;
       r.effectifs[i].forEach((n, j) => {
         const w = larg * n / tot;
         s += `<rect data-g="${i}" data-lbl="${n}" x="${x}" y="${i * pas + 6}" width="${w}" height="${pas - 10}" fill="${PAL[j % PAL.length]}" fill-opacity=".85"><title>${esc(r.colonnes[j])} : ${n} (${fr(100 * n / tot, 1)} %)</title></rect>`;

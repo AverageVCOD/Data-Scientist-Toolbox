@@ -174,5 +174,6 @@ def gigo(ignorer=()):
               if b["code"] not in ignorer]
     if not restes:
         return None
-    return ("Mode GIGO activé : impossible de lancer l'analyse tant que " + " ; ".join(restes)
+    lien = "tant qu'" if restes[0][:1].lower() in "aeiouhy" else "tant que "
+    return (f"Mode GIGO activé : impossible de lancer l'analyse {lien}" + " ; ".join(restes)
             + ". Tu peux aussi retirer le mode GIGO dans les paramètres.")

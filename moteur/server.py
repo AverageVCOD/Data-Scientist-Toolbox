@@ -4,6 +4,7 @@ Tout tourne sur l'ordinateur de l'étudiant : aucun compte, aucune clé, aucun s
 distant. Les fichiers créés par DST vivent dans le dossier « espace » : le supprimer
 remet DST à zéro.
 """
+import asyncio
 import importlib
 import importlib.metadata as md
 import importlib.util
@@ -29,6 +30,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
 
 import archi_regression
+import arret
 import bivarie
 import cah
 import clustering
@@ -39,6 +41,7 @@ import ouvrir_r
 import fuites
 import miseajour
 import graphiques
+import historique
 import modeles
 import exemples
 import fusion
@@ -70,12 +73,22 @@ CATEGORIES = [("necessaire", "Nécessaire"), ("donnees", "Lecture de fichiers"),
               ("export", "Export")]
 
 
+# versions acceptées à l'installation : jamais une version majeure que DST n'a pas essayée
+BORNES = {
+    "pandas": "pandas>=2.2,<4", "numpy": "numpy>=2.0,<3",
+    "scikit-learn": "scikit-learn>=1.5,<2", "scipy": "scipy>=1.13,<2",
+    "openpyxl": "openpyxl>=3.1,<4", "pyreadstat": "pyreadstat>=1.2,<2",
+    "pyarrow": "pyarrow>=16,<27", "torch": "torch>=2.2,<3", "optuna": "optuna>=3.6,<6",
+    "statsmodels": "statsmodels>=0.14,<1", "spacy": "spacy>=3.8,<4", "pillow": "pillow>=10,<14"}
+
+
 def _outil(module, pip, nom, role, requis, utile, sans, spec=None, actif=True, langue=None,
            cat="necessaire"):
     """`pip` : nom du paquet installé ; `spec` : ce qu'on donne à pip pour l'installer ;
     `langue` : un modèle de langue, installé à la demande quand on choisit sa langue."""
     return {"id": module, "pip": pip, "nom": nom, "role": role, "requis": requis,
-            "utile": utile, "sans": sans, "spec": spec or pip, "actif": actif, "langue": langue,
+            "utile": utile, "sans": sans, "spec": spec or BORNES.get(pip, pip),
+            "actif": actif, "langue": langue,
             "cat": cat}
 
 
@@ -95,7 +108,7 @@ OUTILS = [
     _outil("scipy", "scipy", "SciPy", "Calculs scientifiques et tests statistiques", True,
            ["Nécessaire à scikit-learn", "Les tests statistiques (univariée, bivariée…)"],
            "scikit-learn ne démarre pas."),
-    _outil("openpyxl", "openpyxl", "openpyxl", "Ouvrir les fichiers Excel", False,
+    _outil("openpyxl", "openpyxl", "openpyxl", "Ouvrir les fichiers Excel", True,
            ["Importer un fichier .xlsx"],
            "Tu pourras importer des CSV, mais pas des fichiers Excel.", cat="donnees"),
     _outil("pyreadstat", "pyreadstat", "pyreadstat", "Ouvrir les fichiers SPSS (.sav)", False,
@@ -777,6 +790,40 @@ ANALYSES_POST = ("/api/multivarie/", "/api/clustering/", "/api/serie", "/api/car
 HOTES_LOCAUX = {"127.0.0.1", "localhost", "[::1]"}
 
 
+# Un seul écrivain à la fois : deux requêtes qui modifient le projet au même instant (deux
+# onglets, double clic) se succèdent au lieu de s'écraser. Les calculs seuls ne sont pas concernés.
+_verrou_projet = threading.Lock()
+ECRITURES = ("/api/projet", "/api/verification", "/api/exploitation", "/api/graphiques",
+             "/api/parametres", "/api/decoupage", "/api/modeles", "/api/architectures",
+             "/api/regression", "/api/clustering", "/api/entrainer", "/api/texte/lexiques",
+             "/api/historique")
+
+
+@app.middleware("http")
+async def ecritures_en_file(requete: Request, suite):
+    chemin = requete.url.path
+    if requete.method in ("GET", "HEAD", "OPTIONS") or not chemin.startswith(ECRITURES):
+        return await suite(requete)
+    while not _verrou_projet.acquire(blocking=False):
+        await asyncio.sleep(0.02)
+    try:
+        cliche = None
+        if chemin in historique.CHEMINS:
+            cliche = historique.photo(chemin == historique.AJOUT)
+        reponse = await suite(requete)
+        if cliche and reponse.status_code == 200:
+            historique.noter(cliche, chemin)
+        return reponse
+    finally:
+        _verrou_projet.release()
+
+
+@app.middleware("http")
+async def numero_de_calcul(requete: Request, suite):
+    arret.JETON.set(requete.headers.get("x-calcul"))
+    return await suite(requete)
+
+
 @app.middleware("http")
 async def garde_locale(requete: Request, suite):
     """DST ne répond qu'à ce qui vient de cet ordinateur et de sa propre page : un autre site
@@ -813,6 +860,24 @@ def _importe(fonction, *args):
         return fonction(*args)
     except prefs.ErreurImport as e:
         raise HTTPException(422, str(e))
+
+
+@app.post("/api/calcul/{jeton}/arreter")
+def api_calcul_arreter(jeton: str):
+    arret.demander(jeton)
+    return {"ok": True}
+
+
+@app.get("/api/historique")
+def api_annulations():
+    return historique.etat()
+
+
+@app.post("/api/historique/{sens}")
+def api_annulations_deplacer(sens: str):
+    if sens == "jointure":
+        return _importe(historique.annuler_jointure)
+    return _importe(historique.deplacer, sens)
 
 
 @app.get("/api/projet")
@@ -984,6 +1049,7 @@ def api_retirer(corps: dict = Body(default={})):
 
 @app.post("/api/verification/actif")
 def api_actif(corps: dict = Body(default={})):
+    _importe(donnees.jeu)          # sans jeu chargé : une phrase, pas une erreur du serveur
     donnees.activer_operations(corps.get("actif"))
     return _importe(donnees.diagnostic)
 
@@ -1620,6 +1686,10 @@ def api_projet_exemple(corps: dict = Body(default={})):
         _importe(donnees.importer, copie, exemple.name, ".csv")
     finally:
         copie.unlink(missing_ok=True)
+    if fichier == EXEMPLES["articles"][1]:     # jeu prêt à analyser : ses types sont confirmés
+        for c in donnees.etat()["colonnes"]:
+            if c["indice"]:
+                donnees.valider_colonne(c["orig"])
     return actif
 
 

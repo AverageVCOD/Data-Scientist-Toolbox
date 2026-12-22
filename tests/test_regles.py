@@ -46,9 +46,9 @@ def test_s22_pages_web_toutes_reliees():
     """Chaque page .html est citée par le menu ou par une autre page."""
     tout = "\n".join(f.read_text(encoding="utf-8") for f in _fichiers("web", ".html")
                      + _fichiers("web", ".js") + _fichiers("moteur", ".py"))
+    # le nom entier : « ordre » ou « multiples » seuls sont des mots courants
     orphelines = [f.name for f in _fichiers("web", ".html")
-                  if f.name != "index.html" and tout.count(f.name) < 1
-                  and f.stem not in tout]
+                  if f.name not in ("index.html", "dev.html") and f.name not in tout]
     assert not orphelines, orphelines
 
 

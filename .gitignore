@@ -17,3 +17,5 @@ archive/
 # Page développeur : n'existe que chez le développeur (voir DECISIONS)
 web/dev.html
 moteur/dev.py
+pensebeteselonclaude.txt
+pensebete_coches.json

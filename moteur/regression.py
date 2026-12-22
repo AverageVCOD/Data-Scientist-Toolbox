@@ -13,6 +13,7 @@ import time
 
 import numpy as np
 
+import arret
 import donnees
 import reglages as prefs
 from reglages import ErreurImport
@@ -314,6 +315,7 @@ def _choisir_ridge(Xtr, ytr, alpha):
     erreurs = []
     plis = list(KFold(lim('plis'), shuffle=True, random_state=prefs.graine()).split(Xtr))
     for a in grille:
+        arret.point()
         e = [np.mean((ytr[v] - Ridge(alpha=a).fit(Xtr[t], ytr[t]).predict(Xtr[v])) ** 2)
              for t, v in plis]
         erreurs.append(float(np.sqrt(np.mean(e))))
@@ -436,6 +438,7 @@ def entrainer(mid, cible, variables, alpha=None, reglages=None, optuna=False):
             raise ErreurImport("Le coefficient de régularisation doit être entre 0,000001 "
                                "et 1 000 000.")
     D = _preparer(cible, variables)
+    arret.point()
     X, y, noms, parts = D["X"], D["y"], D["noms"], D["parts"]
     tr = parts["train"]
     Xtr, ytr = X[tr], y[tr]
@@ -501,6 +504,7 @@ def entrainer(mid, cible, variables, alpha=None, reglages=None, optuna=False):
     if reseau and reseau["optuna"]:
         manuel = "optuna"
     res["cle"] = cle(kind, cible, D["variables"], alpha if res["alpha_manuel"] else manuel)
+    arret.point()
     DOSSIER.mkdir(parents=True, exist_ok=True)
     (DOSSIER / f"{mid}.json").write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
     _noter_historique(mid, res)

@@ -8,6 +8,7 @@ import math
 
 import numpy as np
 
+import arret
 import reglages as prefs
 
 lim = prefs.limite
@@ -57,6 +58,7 @@ def ajuster(Xtr, ytr, rg, graine):
     meilleur, etat, depuis = math.inf, None, 0
     gen = torch.Generator().manual_seed(graine)
     for epoch in range(1, rg["epochs"] + 1):
+        arret.point()
         net.train()
         perm = torch.as_tensor(tr)[torch.randperm(len(tr), generator=gen)]
         for i in range(0, len(perm), rg["batch"]):

@@ -6,6 +6,7 @@ Variables quantitatives centrées-réduites ; lignes incomplètes ignorées et c
 nombre de lignes plafonné par un paramètre (le calcul grossit comme le carré)."""
 import numpy as np
 
+import arret
 import clustering
 import donnees
 import groupes
@@ -71,6 +72,7 @@ def cah(mid, variables, lien="ward", k=None):
     kmax = min(lim('k_max'), n - 1)
     courbe = []
     for kk in range(2, kmax + 1):
+        arret.point()
         lab = hi.fcluster(Z, kk, criterion="maxclust")
         courbe.append({"k": kk, "silhouette": clustering._silhouette(X, lab)})
     auto = max(courbe, key=lambda c: c["silhouette"] if c["silhouette"] is not None else -1)["k"]
@@ -112,6 +114,7 @@ def cah(mid, variables, lien="ward", k=None):
            "projection": clustering._projection(X, labels, centres)}
     res["avis"] = _avis(res)
     res["nom"] = nom
+    arret.point()
     groupes.ecrire_resultat(mid, res)
     groupes.noter_historique(mid, res)
     return {**res, "id": mid, "a_jour": True}
