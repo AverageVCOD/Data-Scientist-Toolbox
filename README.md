@@ -97,3 +97,9 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 - **Jointure** : elle tient compte du nettoyage des clés, garde tes étapes et tes types sur les colonnes renommées, et garde par défaut toutes les lignes du jeu actuel.
 - **Code R** : chaque export va dans un nouveau dossier daté (`espace/exports_r/`), rien n'est remplacé.
 - **Projets** : deux actions simultanées ne peuvent plus s'écraser.
+
+### Lot du 22/12, C : confort
+- **Calculs** : temps écoulé et bouton « Arrêter ce calcul » ; l'ancien résultat est grisé pendant qu'un nouveau se calcule.
+- **Excel** : bonne feuille et bonne ligne d'en-têtes trouvées toutes seules ; les lignes « Total » sont signalées.
+- **Lisibilité** : grands nombres écrits normalement, un seul message de blocage, noms moins coupés sur les graphiques.
+- **Import** : lignes gardées après nettoyage, bandeau à jour ; l'exemple « Articles » est prêt à analyser.

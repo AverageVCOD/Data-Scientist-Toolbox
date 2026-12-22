@@ -169,7 +169,7 @@
     set('dst.theme', document.documentElement.dataset.theme === 'dark' ? 'clair' : 'sombre');
     appliqueTheme(); majBoutonTheme();
   };
-  /* « En savoir plus » : les blocs details.plus sont repliés en mode simple, ouverts en mode avancé */
+  /* Explications secondaires : les blocs details.plus sont repliés en mode simple, ouverts en mode avancé */
   const initPlus = racine => (racine.querySelectorAll ? racine.querySelectorAll('details.plus:not([data-init])') : []).forEach(d => {
     d.dataset.init = '1'; d.open = !document.body.classList.contains('simple');
   });
@@ -388,15 +388,64 @@
   }
 
   /* Appel du serveur local ; en cas d'erreur, un message en français, jamais « Erreur 500 » seul */
-  async function api(path, options) {
-    let rep;
-    try {
-      rep = await fetch(path, options);
-    } catch (e) {
-      throw new Error('DST ne répond plus. Il a peut-être été fermé : relance lancer.bat.');
+  /* Calculs qui peuvent durer : un bandeau les signale, grise l'ancien résultat et permet de les
+     arrêter. Pour ceux de `REMPLACES`, une nouvelle demande abandonne la précédente. */
+  const REMPLACES = /^\/api\/(bivarie(\?a=|$)|univarie\/variable|serie$|carte$|tableau$|multivarie\/(correlations|acp|tsne|afcm)$|texte\/mots$)/;
+  const LONGS = /^\/api\/(bivarie\?|univarie\/|serie$|carte$|tableau$|multivarie\/(correlations|acp|tsne|afcm)$|multiples$|fuites$|texte\/(analyse|mots)$|regression\/[^/]+$|clustering\/[^/]+(\/comparer)?$)/;
+  const demandes = new Map();      // numéro -> { debut, arret, chemin }
+  let horloge = null;
+  function suivreCalculs() {
+    const lents = [...demandes].filter(([, d]) => Date.now() - d.debut > 700);
+    let b = document.getElementById('calculBandeau');
+    document.querySelectorAll('#resultat, #mtResultat, #detail, #zoneComp')
+      .forEach(z => z.classList.toggle('perime', lents.length > 0));
+    if (!demandes.size) { clearInterval(horloge); horloge = null; }
+    if (!lents.length) { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement('div'); b.id = 'calculBandeau'; b.setAttribute('role', 'status');
+      b.innerHTML = '<span class="spin"></span><span></span> <button type="button" class="btn sm">Arrêter ce calcul</button>';
+      b.querySelector('button').onclick = () => demandes.forEach((d, n) => {
+        fetch('/api/calcul/' + n + '/arreter', { method: 'POST' }).catch(() => {});
+        d.arret.abort('arret');
+      });
+      document.body.appendChild(b);
     }
-    let data = null;
-    try { data = await rep.json(); } catch (e) {}
+    const s = Math.round((Date.now() - Math.min(...lents.map(([, d]) => d.debut))) / 1000);
+    b.children[1].textContent = `Calcul en cours… ${s} s`;
+  }
+
+  async function api(path, options) {
+    const poste = options && options.method === 'POST';
+    const long = LONGS.test(path) && (poste || !/^\/api\/(regression|clustering)\//.test(path));
+    let numero = null, arret = null;
+    if (long) {
+      const chemin = path.split('?')[0];
+      if (REMPLACES.test(path)) demandes.forEach(d => { if (d.chemin === chemin) d.arret.abort('remplace'); });
+      numero = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      arret = new AbortController();
+      demandes.set(numero, { debut: Date.now(), arret, chemin });
+      horloge = horloge || setInterval(suivreCalculs, 250);
+      options = { ...options, signal: arret.signal, headers: { ...((options || {}).headers || {}), 'X-Calcul': numero } };
+    }
+    let rep, data = null;
+    try {
+      try {
+        rep = await fetch(path, options);
+        try { data = await rep.json(); } catch (e) { if (arret && arret.signal.aborted) throw e; }
+      } catch (e) {
+        /* demande dépassée : on ne rend rien, la suivante affichera son résultat */
+        if (arret && arret.signal.reason === 'remplace') {
+          demandes.delete(numero); suivreCalculs();
+          return await new Promise(() => {});
+        }
+        if (arret && arret.signal.reason === 'arret') {
+          throw new Error('Calcul arrêté. DST termine au plus l\'étape en cours, sans rien enregistrer.');
+        }
+        throw new Error('DST ne répond plus. Il a peut-être été fermé : relance lancer.bat.');
+      }
+    } finally {
+      if (long) { demandes.delete(numero); suivreCalculs(); }
+    }
     if (rep.status === 423 && data && data.gigo) {
       bandeauGigo(data.detail);
       throw new Error(data.detail);
@@ -454,7 +503,8 @@
     /* le même message juste sous le bouton cliqué, visible sans remonter la page */
     document.getElementById('gigoPres')?.remove();
     const bouton = dernierBouton;
-    if (bouton && bouton.isConnected) {
+    const place = b.getBoundingClientRect();           // déjà à l'écran : on ne le répète pas
+    if (bouton && bouton.isConnected && (place.bottom < 0 || place.top > window.innerHeight)) {
       const p = document.createElement('div'); p.id = 'gigoPres'; p.className = 'alert small'; p.setAttribute('role', 'alert');
       p.style.marginTop = '8px'; p.innerHTML = lier(texte);
       bouton.insertAdjacentElement('afterend', p);

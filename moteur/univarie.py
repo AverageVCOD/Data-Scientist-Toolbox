@@ -19,10 +19,16 @@ _cache = {"sig": None, "jeu": None}
 
 
 def nb(x, chiffres=4):
-    """Nombre écrit à la française, avec peu de chiffres."""
+    """Nombre écrit à la française, avec peu de chiffres, jamais en notation scientifique
+    (« 15 200 » et non « 1,52e+04 »)."""
     if x is None:
         return "—"
-    return f"{x:.{chiffres}g}".replace(".", ",")
+    texte = f"{x:.{chiffres}g}"
+    if "e" in texte and math.isfinite(x):
+        if abs(x) >= 1:
+            return f"{x:,.0f}".replace(",", "\u202f")
+        texte = f"{x:.{chiffres - 1 - math.floor(math.log10(abs(x)))}f}".rstrip("0").rstrip(".")
+    return texte.replace(".", ",")
 
 
 def pval(p):

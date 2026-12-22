@@ -397,6 +397,11 @@
 | T341 | Jointure | Les clés sont comparées après les regroupements et corrections de la Vérification ; les étapes, types et noms suivent les colonnes renommées « _base » ; les valeurs corrigées à la main suivent leur ligne | 22/12 |
 | T342 | Données | Boutons Annuler et Rétablir sur Import et Vérification (30 pas, `moteur/historique.py`), jointure comprise ; bouton « Annuler l'ajout » sur l'Import | 22/12 |
 | T343 | Jointure | Choix proposé par défaut : garder toutes les lignes du jeu actuel (jointure à gauche) | 22/12 |
+| T344 | Calculs | Un calcul qui dépasse 0,7 s affiche un bandeau (temps écoulé, « Arrêter ce calcul ») et grise l'ancien résultat ; une nouvelle demande abandonne la précédente. L'arrêt prend effet entre deux étapes, sans rien enregistrer. Pas de temps restant estimé (`moteur/arret.py`) | 22/12 |
+| T345 | Import Excel | DST choisit la feuille la plus remplie et la ligne d'en-têtes (modifiables), signale les lignes « Total » et propose de les ignorer ; le code R suit | 22/12 |
+| T346 | Écriture | Aucun nombre en notation scientifique dans les phrases ; un seul message GIGO à l'écran ; « tant qu'il » | 22/12 |
+| T347 | Outils | Les installations depuis l'Accueil refusent une version majeure jamais essayée (`BORNES` dans `server.py`) | 22/12 |
+| T348 | Divers | L'exemple « Articles » arrive avec ses types confirmés ; l'Import dit « dont N gardées » ; le bandeau suit un nouvel import ; noms des graphiques moins coupés ; le code R dit ce qu'il ne reproduit pas (intervalles, sensibilité) | 22/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
@@ -454,6 +459,8 @@
 - H47 (à corriger si faux) : **intervalle de confiance d'une taille d'effet** : bootstrap par percentiles à 95 %, 1 000 tirages par défaut (réglage `bootstrap_n`), graine du projet. Pas de correction de biais. **Non reproduit dans le code R** (le bootstrap R ne donnerait pas les mêmes bornes) : exception à S30, à lever (ROADMAP).
 - H62 (à corriger si faux) : **intervalles de η², ε², V de Cramér** : loi non centrée (F pour η², khi-deux pour V et ε²) à 95 %, borne haute prise un peu large ; pour ε² l'approximation par le khi-deux est plus grossière. Le bootstrap de H47 ne vaut plus que pour d et r. **Non reproduit dans le code R**.
 - H63 (à corriger si faux) : **Annuler / Rétablir** ne couvre que les données (Import, Vérification) : ni les modèles, ni la pile d'exploitation, ni le remplacement du fichier par un autre (qui vide l'historique). « Annuler l'ajout » annule aussi les étapes faites après la jointure, qu'on peut rétablir une à une.
+- H64 (à corriger si faux) : **en-tête d'un classeur** : feuille au plus grand nombre de cases remplies (200 premières lignes) ; en-tête = première ligne remplie à au moins 60 % de la largeur. « Total » : une case qui vaut exactement Total, Sous-total ou Total général.
+- H65 (à corriger si faux) : **arrêt d'un calcul** : un ajustement en cours d'une bibliothèque (t-SNE, Lasso) va à son terme avant l'arrêt ; l'entraînement des réseaux garde son propre bouton.
 - H48 (à corriger si faux) : **analyse de sensibilité** : « valeur atypique » = au-delà de 1,5 écart interquartile des quartiles (dans chaque groupe pour une comparaison) ; la force de l'effet est dite « nettement changée » à partir de 0,1 de différence de corrélation, ou de 30 % de différence relative d'une taille d'effet. Seuils choisis par Claude.
 - H49 (à corriger si faux) : **versions figées** : `requirements.txt` borne chaque paquet à sa version majeure (ex. `numpy>=2.0,<3`) au lieu de figer au chiffre près, car les versions exactes testées ici (Python 3.13) peuvent ne pas exister pour le Python 3.11 de Windows. Non testé sur Windows.
 - H50 (à corriger si faux) : **MTLD** : seuil de 0,72 (valeur usuelle de McCarthy et Jarvis), moyenne de la lecture avant et arrière. Fenêtre du MATTR ramenée à 50 mots (au lieu de 100) parce que les textes d'exemple font environ 170 mots.
@@ -621,3 +628,13 @@
 | Relecture 22/12, T06 (point 8) | La jointure défaisait du travail sans retour possible | Fait (T341, T342) |
 | Relecture 22/12, point 20 | Jointure interne par défaut | Fait (T343) |
 | Relecture 22/12, ajout 11 (accepté par le propriétaire) | Annuler / Rétablir | Fait (T342), limites en H63 |
+| Relecture 22/12, X03 (point 10) | Classeur réaliste mal lu | Fait (T345) |
+| Relecture 22/12, X04 (point 9) | Ancien résultat sous la nouvelle sélection | Fait (T344) |
+| Relecture 22/12, X05 et X10 (point 11) | Bandeau après import, « dont N gardées », étiquettes | Fait (T348) |
+| Relecture 22/12, X07 et X08 (point 12) | Notation scientifique, message GIGO double, « tant que il » | Fait (T346) |
+| Relecture 22/12, T08 et T09 (point 13) | Versions sans borne ; erreur 500 | Fait (T347 ; phrase au lieu de l'erreur) |
+| Relecture 22/12, T07 (point 14) | Le code R ne dit pas ce qui manque | Fait (T348) |
+| Relecture 22/12, X09 (point 15) | « Articles » bloqué au départ | Fait (T348) |
+| Relecture 22/12, point 21 | « En savoir plus » absent des boutons | Fait (T348) : le texte de Comprendre DST ne promet plus ce nom |
+| Relecture 22/12, point 22 | Pages trop denses | Proposition seulement, en attente de l'accord du propriétaire |
+| Relecture 22/12, ajout 12 | « Arrêter ce calcul » | Fait (T344) |

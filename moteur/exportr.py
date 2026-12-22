@@ -189,9 +189,11 @@ def _lecture(proj, noms_orig):
     manquants = rv(lecture.MANQUANTS, 60).replace("\n  ", "\n    ")
     if proj["genre"] == "excel":
         feuille = r.get("feuille") or 1
+        haut = int(r.get("ligne_entete") or 1) - 1
         lire = (f"df <- as.data.frame(readxl::read_excel({rs(chemin)}, sheet = "
                 f"{rs(feuille) if isinstance(feuille, str) else feuille},\n"
-                f"  col_names = {'TRUE' if r['entete'] else 'FALSE'}, na = {manquants}))")
+                f"  col_names = {'TRUE' if r['entete'] else 'FALSE'}, na = {manquants}"
+                f"{f', skip = {haut}' if haut else ''}))")
         pre = paquets("readxl")
     elif proj["genre"] in LECTEURS_R:
         paquet, fonction = LECTEURS_R[proj["genre"]]
@@ -207,7 +209,13 @@ def _lecture(proj, noms_orig):
                 f"na.strings = {manquants},\n  quote = \"\\\"\", comment.char = \"\", "
                 "check.names = FALSE, stringsAsFactors = FALSE)")
         pre = ""
-    return "\n".join(x for x in [pre, lire, f"names(df) <- {rv(noms_orig)}"] if x)
+    totaux = ""
+    if r.get("sans_total"):
+        totaux = ("# Lignes « Total » du fichier, ignorées dans DST\n"
+                  "df <- df[!apply(df, 1, function(l) any(grepl(\n"
+                  "  \"^\\\\s*(sous[- ]?total|total(\\\\s+g[ée]n[ée]ral)?)\\\\s*:?\\\\s*$\", l, "
+                  "ignore.case = TRUE))), ]")
+    return "\n".join(x for x in [pre, lire, f"names(df) <- {rv(noms_orig)}", totaux] if x)
 
 
 FONCTION_NOMBRE = '''# Lit « 1 200 € », « 12,5 kg », « 1.234,5 »… comme un nombre (règle de DST)

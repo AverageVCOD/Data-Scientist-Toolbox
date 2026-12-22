@@ -9,6 +9,7 @@ import json
 
 import numpy as np
 
+import arret
 import donnees
 import groupes
 import reglages as prefs
@@ -128,6 +129,7 @@ def kmeans(mid, variables, k=None):
     kmax = min(lim('k_max'), n - 1)
     courbe = []
     for kk in range(2, kmax + 1):
+        arret.point()
         m = _kmeans(X, kk, prefs.graine())
         courbe.append({"k": kk, "inertie": _f(m.inertia_), "silhouette": _silhouette(X, m.labels_)})
     auto = max(courbe, key=lambda c: c["silhouette"] if c["silhouette"] is not None else -1)["k"]
@@ -167,6 +169,7 @@ def kmeans(mid, variables, k=None):
     res["avis"] = _avis(res)
     res["cle"] = cle(variables, k)
     res["nom"] = nom
+    arret.point()
     DOSSIER.mkdir(parents=True, exist_ok=True)
     (DOSSIER / f"{mid}_groupes.json").write_text(json.dumps({
         "donnees": donnees.signature(), "lignes": np.flatnonzero(complet.to_numpy()).tolist(),

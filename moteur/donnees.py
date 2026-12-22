@@ -9,6 +9,7 @@ import threading
 import time
 from pathlib import Path
 from lecture import (
+    lignes_total, reperer_excel,
     affichable,
     DEBUT_PROCHES, RE_UNITE, _cle, _compter_lignes, _jour_avant, lire_dates,
     _partiel, decrire, detecter_csv, feuilles_excel, lien_indice, lire, proposer_ordre,
@@ -81,7 +82,11 @@ def _analyser(source, genre, reg):
         total = max(_compter_lignes(source) - (1 if reg["entete"] else 0), 0)
     elif not partiel:
         total = len(df)
-    return decrire(df, total, partiel and total is not None and len(df) < total)
+    resume = decrire(df, total, partiel and total is not None and len(df) < total)
+    marque = lignes_total(df)
+    resume["totaux"] = [] if marque is None else \
+        [int(i) + 1 for i in marque.to_numpy().nonzero()[0]]
+    return resume
 
 
 def _affichage(type_, dec_brut):
@@ -134,13 +139,19 @@ def etat():
               "origine": resume["apercu"]["colonnes"], "lignes": resume["apercu"]["lignes"]}
     a_verifier = sum(1 for c in colonnes if c["indice"] and not c["valide"]
                      and not c["supprimee"])
-    return {"vide": False, "types": TYPES, "definitions": DEFINITIONS,
+    # doublons ou lignes incomplètes retirés : combien de lignes les analyses utilisent vraiment
+    gardees = None
+    if any(e["op"] in ("doublons", "retirer_na", "retirer_atypiques") for e in actives) \
+            and not resume["partiel"]:
+        gardees = len(jeu()[0])
+    return {"vide": False, "lignes_gardees": gardees, "types": TYPES, "definitions": DEFINITIONS,
             "fichier": proj["fichier"], "taille": proj["taille"],
             "format": proj["genre"], "reglages": proj["reglages"],
             "feuilles": proj.get("feuilles", []), "fusion": proj.get("fusion"),
             "lignes": resume["lignes"], "lignes_total": resume["lignes_total"],
             "partiel": resume["partiel"], "colonnes": colonnes, "apercu": apercu,
-            "manquants": resume["manquants"], "a_verifier": a_verifier}
+            "manquants": resume["manquants"], "a_verifier": a_verifier,
+            "totaux": resume.get("totaux", [])}
 
 
 def importer(temporaire, nom, extension):
@@ -156,6 +167,8 @@ def importer(temporaire, nom, extension):
         reg = detecter_csv(source) if genre == "csv" else \
             {"sep": ",", "decimal": ".", "encodage": "utf-8", "entete": True,
              "feuille": feuilles[0] if feuilles else None}
+        if genre == "excel":
+            reg["feuille"], reg["ligne_entete"] = reperer_excel(source)
         resume = _analyser(source, genre, reg)
         proj = {"fichier": Path(nom).name[:120], "taille": source.stat().st_size, "genre": genre,
                 "reglages": reg, "feuilles": feuilles, "colonnes": {}}
@@ -176,7 +189,15 @@ def relire(nouveaux):
     if not proj or not source:
         raise ErreurImport("Aucun jeu de données n'est chargé.")
     reg = {**proj["reglages"]}
-    for cle in ["sep", "decimal", "encodage", "entete", "feuille"]:
+    if proj["genre"] == "excel" and nouveaux.get("feuille") not in (None, reg.get("feuille")) \
+            and nouveaux.get("ligne_entete") in (None, reg.get("ligne_entete")):
+        nouveaux = {**nouveaux,
+                    "ligne_entete": reperer_excel(source, nouveaux["feuille"])[1]}
+    ligne = nouveaux.get("ligne_entete")
+    if ligne is not None and (not isinstance(ligne, int) or not 1 <= ligne <= 10000):
+        raise ErreurImport("La ligne des noms de colonnes est un nombre à partir de 1.")
+    for cle in ["sep", "decimal", "encodage", "entete", "feuille", "ligne_entete",
+                "sans_total"]:
         if cle in nouveaux and nouveaux[cle] not in (None, "auto"):
             reg[cle] = nouveaux[cle]
     if nouveaux.get("sep") == "auto" or nouveaux.get("decimal") == "auto" \

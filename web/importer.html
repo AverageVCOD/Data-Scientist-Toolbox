@@ -39,6 +39,7 @@
       </div>
       <div id="ajoutCard"></div>
       <div class="stats" id="stats"></div>
+      <div id="lectureInfo"></div>
       <div id="fusionInfo"></div>
       <div id="partiel"></div>
     </div>
@@ -158,7 +159,10 @@
       $('envoi').hidden = true;
       let d = null; try { d = JSON.parse(xhr.responseText); } catch (e) {}
       if (xhr.status >= 200 && xhr.status < 300 && d && d.proposition) { ouvrirAjout(d.proposition); }
-      else if (xhr.status >= 200 && xhr.status < 300) { etat = d; aConfirmer = null; dessiner(); }
+      else if (xhr.status >= 200 && xhr.status < 300) {
+        etat = d; aConfirmer = null; dessiner();
+        window.dispatchEvent(new Event('dst-change'));      // menu et bandeau suivent le nouveau jeu
+      }
       else { note((d && d.detail) || 'L\'import a échoué.'); dessiner(); }
     };
     xhr.onerror = () => { $('envoi').hidden = true; note('DST ne répond plus. Il a peut-être été fermé : relance lancer.bat.'); };
@@ -331,10 +335,19 @@
     location.reload();
   };
 
+  /* ce que DST a choisi tout seul dans un classeur, et les lignes « Total » repérées */
+  function dessinerLectureInfo() {
+    const r = etat.reglages, t = etat.totaux || [];
+    const choisi = etat.format === 'excel' && ((r.ligne_entete || 1) > 1 || (etat.feuilles.length > 1 && r.feuille !== etat.feuilles[0]));
+    $('lectureInfo').innerHTML = (choisi ? `<div class="tip">DST a lu la feuille « ${esc(r.feuille)} » à partir de la ligne ${fr(r.ligne_entete || 1)}. À changer au besoin dans « Lecture du fichier ».</div>` : '')
+      + (t.length && !r.sans_total ? `<div class="alert">${t.length > 1 ? `${fr(t.length)} lignes ressemblent à des totaux` : 'Une ligne ressemble à un total'} (ligne ${t.slice(0, 5).map(x => fr(x)).join(', ')} du tableau) : elle fausserait sommes, moyennes et graphiques. <button type="button" class="btn sm" id="ignorerTotal">Ignorer ${t.length > 1 ? 'ces lignes' : 'cette ligne'}</button></div>` : '');
+    if ($('ignorerTotal')) $('ignorerTotal').onclick = () => relire({ sans_total: true });
+  }
+
   function dessinerStats() {
     const m = etat.manquants;
     const lignes = etat.partiel ? `${fr(etat.lignes)} sur ${fr(etat.lignes_total)}` : fr(etat.lignes);
-    $('stats').innerHTML = `<div class="stat"><b>${lignes}</b><span>lignes</span></div>
+    $('stats').innerHTML = `<div class="stat"><b>${lignes}</b><span>lignes${etat.lignes_gardees != null && etat.lignes_gardees !== etat.lignes && !origine() ? `, dont ${fr(etat.lignes_gardees)} gardées après nettoyage` : ''}</span></div>
       <div class="stat"><b>${visibles().length}</b><span>colonnes${origine() ? '' : (etat.colonnes.length > visibles().length ? ` (sur ${etat.colonnes.length} à l'origine)` : '')}</span></div>
       <div class="stat"><b>${fr(m.cellules)}</b><span>valeurs manquantes (${fr(m.lignes)} ligne${m.lignes > 1 ? 's' : ''} concernée${m.lignes > 1 ? 's' : ''})</span></div>
       <div class="stat ${etat.a_verifier ? 'warn' : ''}"><b>${etat.a_verifier}</b><span>colonne${etat.a_verifier > 1 ? 's' : ''} au type à confirmer</span></div>`;
@@ -357,6 +370,7 @@
     if (f && f.avertissements && f.avertissements.length) corps += `<br><b>À vérifier :</b> ${f.avertissements.map(esc).join(' ')}`;
     $('fusionInfo').innerHTML = !f || compris ? '' : `<div class="tip">${corps}<div style="margin-top:8px"><button class="btn sm" id="fusionCompris">C'est compris</button></div></div>`;
     if ($('fusionCompris')) $('fusionCompris').onclick = () => { window.DST.memo('fusion.compris', sig); $('fusionInfo').innerHTML = ''; };
+    dessinerLectureInfo();
     $('partiel').innerHTML = etat.partiel
       ? `<div class="tip">Ce fichier est volumineux : l'analyse porte sur les ${fr(etat.lignes)} premières lignes (environ ${fr(etat.lignes_total)} au total).</div>` : '';
   }
@@ -419,6 +433,8 @@
       : `<label>Séparateur<select class="sel" id="rSep">${option(';', 'Point-virgule ( ; )', sep)}${option(',', 'Virgule ( , )', sep)}${option('tab', 'Tabulation', sep)}${option('|', 'Barre verticale ( | )', sep)}</select></label>
          <label>Virgule décimale<select class="sel" id="rDec">${option('.', 'Point ( 3.14 )', r.decimal)}${option(',', 'Virgule ( 3,14 )', r.decimal)}</select></label>
          <label>Encodage (accents)<select class="sel" id="rEnc">${option('utf-8', 'UTF-8', r.encodage)}${option('utf-8-sig', 'UTF-8 avec BOM', r.encodage)}${option('cp1252', 'Windows-1252', r.encodage)}${option('latin-1', 'Latin-1', r.encodage)}</select></label>`)
+      + (excel ? `<label>Ligne où commence le tableau<input class="in" id="rLigne" type="number" min="1" max="10000" value="${r.ligne_entete || 1}" style="width:110px"></label>` : '')
+      + `<label class="row small" style="gap:6px"><input type="checkbox" id="rTotal" ${r.sans_total ? 'checked' : ''}> Ignorer les lignes « Total »</label>`
       + `<label>Première ligne<select class="sel" id="rEnt">${option('1', 'Noms des colonnes', r.entete ? '1' : '0')}${option('0', 'Déjà des données', r.entete ? '1' : '0')}</select></label>`;
     $('manquantsInfo').textContent = 'Lues comme valeurs manquantes : ' + etat.manquants.valeurs.map(v => v === '' ? 'case vide' : v).join(', ') + '.';
     $('redetecter').hidden = excel;
@@ -450,8 +466,10 @@
     $('relire').disabled = false;
   }
   $('relire').onclick = () => {
-    const corps = etat.format === 'excel' ? { feuille: $('rFeuille').value, entete: $('rEnt').value === '1' }
+    const corps = etat.format === 'excel'
+      ? { feuille: $('rFeuille').value, entete: $('rEnt').value === '1', ligne_entete: Number($('rLigne').value) }
       : { sep: $('rSep').value, decimal: $('rDec').value, encodage: $('rEnc').value, entete: $('rEnt').value === '1' };
+    corps.sans_total = $('rTotal').checked;
     relire(corps);
   };
   $('redetecter').onclick = () => relire({ sep: 'auto', decimal: 'auto', encodage: 'auto' });

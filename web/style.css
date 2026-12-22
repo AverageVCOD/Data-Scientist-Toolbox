@@ -347,3 +347,6 @@ td.vide{background:repeating-linear-gradient(135deg,var(--white),var(--white) 4p
 .bm-menu button:hover:not(:disabled), .bm-menu button:focus-visible { background: #f3f4f6; }
 .bm-menu button:disabled { color: #8a8f98; cursor: not-allowed; }
 .histo{display:flex;gap:6px}
+#calculBandeau{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;padding:10px 14px;background:var(--white);border:1px solid var(--orange);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14px}
+.perime{opacity:.4;transition:opacity .2s}
+#lectureInfo>*{margin-top:8px}

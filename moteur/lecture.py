@@ -98,6 +98,47 @@ def feuilles_excel(chemin):
         raise ErreurImport("Ce fichier n'est pas un classeur Excel (.xlsx) valide.")
 
 
+def reperer_excel(chemin, feuille=None):
+    """(feuille, numéro de la ligne des noms de colonnes) d'un classeur « réaliste » : la feuille
+    la plus remplie (une feuille de notes placée en premier ne compte pas), et la première ligne
+    assez large pour être un en-tête (un titre au-dessus du tableau est sauté)."""
+    import openpyxl
+
+    classeur = openpyxl.load_workbook(chemin, read_only=True, data_only=True)
+    try:
+        noms = [feuille] if feuille in classeur.sheetnames else classeur.sheetnames
+        meilleur = (-1, noms[0], [])
+        for nom in noms:
+            page = classeur[nom]
+            if not hasattr(page, "iter_rows"):          # feuille de graphique
+                continue
+            remplies = [sum(v is not None and str(v).strip() != "" for v in ligne)
+                        for ligne in page.iter_rows(max_row=200, values_only=True)]
+            if sum(remplies) > meilleur[0]:
+                meilleur = (sum(remplies), nom, remplies)
+    finally:
+        classeur.close()
+    _, nom, remplies = meilleur
+    largeur = max(remplies, default=0)
+    seuil = max(2, -(-6 * largeur // 10))       # au moins 60 % de la largeur du tableau
+    ligne = next((i for i, n in enumerate(remplies[:30], 1) if n >= seuil), 1)
+    return nom, ligne
+
+
+RE_TOTAL = r"(?i)^\s*(sous[- ]?total|total(\s+g[ée]n[ée]ral)?)\s*:?\s*$"
+
+
+def lignes_total(df):
+    """Masque des lignes dont une case vaut exactement « Total » (ou « Sous-total »…)."""
+    marque = None
+    for col in df.columns:
+        s = df[col]
+        if s.dtype == object or str(s.dtype) in ("str", "string"):
+            trouve = s.astype("string").str.match(RE_TOTAL).fillna(False).astype(bool)
+            marque = trouve if marque is None else marque | trouve
+    return marque
+
+
 def _compter_lignes(chemin):
     total = 0
     with open(chemin, "rb") as f:
@@ -159,8 +200,14 @@ def lire(chemin, genre, reg, nrows=None):
     entete = 0 if reg["entete"] else None
     try:
         if genre == "excel":
-            df = pd.read_excel(chemin, sheet_name=reg.get("feuille") or 0, header=entete,
+            haut = max(int(reg.get("ligne_entete") or 1), 1) - 1   # lignes avant le tableau
+            df = pd.read_excel(chemin, sheet_name=reg.get("feuille") or 0,
+                               header=haut if reg["entete"] else None,
+                               skiprows=None if reg["entete"] else haut,
                                na_values=MANQUANTS, nrows=nrows)
+            vides = [c for c in df.columns
+                     if str(c).startswith("Unnamed:") and df[c].isna().all()]
+            df = df.drop(columns=vides)
         elif genre in FORMATS_STATS:
             df = _lire_stats(pd, chemin, genre, nrows)
         else:
@@ -183,6 +230,11 @@ def lire(chemin, genre, reg, nrows=None):
         raise ErreurImport("Aucune colonne n'a été trouvée dans ce fichier.")
     df.columns = _noms_propres(
         df.columns if entete == 0 else [""] * len(df.columns))
+    if reg.get("sans_total"):
+        marque = lignes_total(df)
+        if marque is not None and marque.any():
+            df = df[~marque].reset_index(drop=True)
+            df = df.infer_objects()
     return df
 
 

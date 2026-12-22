@@ -11,7 +11,7 @@ from pathlib import Path
 import reglages as prefs
 from donnees import (_analyser, _appliquer, _ecrire_json, _lire_json, _pipeline, _source, etat,
                      lire_operations)
-from lecture import _partiel, detecter_csv, feuilles_excel, lire
+from lecture import _partiel, detecter_csv, feuilles_excel, lire, reperer_excel
 from reglages import DOSSIER, EXTENSIONS, ErreurImport, _pandas
 
 lim = prefs.limite
@@ -161,6 +161,8 @@ def preparer(temporaire, nom, extension):
         reg = detecter_csv(ATTENTE / fichier) if genre == "csv" else \
             {"sep": ",", "decimal": ".", "encodage": "utf-8", "entete": True,
              "feuille": feuilles[0] if feuilles else None}
+        if genre == "excel":
+            reg["feuille"], reg["ligne_entete"] = reperer_excel(ATTENTE / fichier)
         nom = Path(nom).name[:120]
         taille = (ATTENTE / fichier).stat().st_size
         _ecrire_json(ATTENTE / "meta.json", {"nom": nom, "fichier": fichier, "genre": genre,

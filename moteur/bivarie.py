@@ -6,6 +6,7 @@ Les lignes où l'une des deux variables est vide sont ignorées et comptées (T3
 """
 import numpy as np
 
+import arret
 import intervalles
 import reglages as prefs
 import univarie
@@ -67,6 +68,7 @@ def _ic_effet(fonction, groupes):
     tirage = np.random.RandomState(prefs.graine())
     valeurs = []
     for _ in range(lim('bootstrap_n')):
+        arret.point()
         essai = [g[tirage.randint(0, len(g), len(g))] for g in groupes]
         try:
             v = fonction(essai)
