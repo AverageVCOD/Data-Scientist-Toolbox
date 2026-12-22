@@ -103,3 +103,8 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 - **Excel** : bonne feuille et bonne ligne d'en-têtes trouvées toutes seules ; les lignes « Total » sont signalées.
 - **Lisibilité** : grands nombres écrits normalement, un seul message de blocage, noms moins coupés sur les graphiques.
 - **Import** : lignes gardées après nettoyage, bandeau à jour ; l'exemple « Articles » est prêt à analyser.
+
+### Lot du 22/12, D : ménage
+- Corrections des documents du projet ; test des pages inutilisées renforcé.
+- Page Corrélations : plus de grand vide au-dessus du résultat.
+

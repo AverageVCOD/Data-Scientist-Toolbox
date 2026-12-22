@@ -29,7 +29,7 @@
 | S31 | Changelog | À la fin de `README.md`, « Changelog depuis le dernier push » **s'accumule** lot après lot : Claude y ajoute les points du lot (sous un sous-titre daté) sans rien effacer. **Le propriétaire dit à Claude quand il a poussé** ; Claude vide alors le changelog de tout ce qui est parti (ne reste que ce qui n'a pas été poussé) et le note ici. Sans nouvelle, Claude suppose que rien n'a été poussé depuis la dernière fois qu'il en a parlé. Le changelog complet vit dans `DECISIONS.md`. Remplace la règle du 20/12 (21/12) |
 | S32 | Transparence | Avant de coder, Claude dit ce qu'il compte faire ; il ne cache rien (ni un point d'un retour qu'il écarte, ni une limite, ni un doute) et signale ce qu'il n'a pas pu faire (20/12) |
 | S33 | Retours reçus | Chaque point d'un relecteur ou de l'utilisateur est noté au §7 avec son statut (fait, reporté, refusé) et sa raison : rien ne se perd (20/12) |
-| S34 | Un lot, pas de morceaux | Quand l'utilisateur demande un lot, tout est fait d'un seul tenant ; Claude n'envoie ni zip ni modification au compte-gouttes. Le zip est envoyé quand l'utilisateur le demande (S3) (20/12) |
+| S34 | Un lot, pas de morceaux | Quand l'utilisateur demande un lot, tout est fait d'un seul tenant ; Claude n'envoie ni zip ni modification au compte-gouttes. Le zip du projet entier suit chaque modification (S3) (20/12, précisé le 22/12) |
 | S35 | Pas de nouveau .md | Les fichiers `.md` du projet sont `README`, `CONTEXTE_PROJET`, `DECISIONS` et `ROADMAP` : pas de `CONTRIBUTING.md` ni autre. Les règles automatisables sont vérifiées par `tests/test_regles.py` (20/12) |
 | S36 | Branches | `main` = lots validés (ce que les gens téléchargent) ; `dev` = travail courant, où l'on commite chaque zip ; `feature/…` seulement pour un gros chantier risqué. Fusion `dev` dans `main` puis push à la demande du propriétaire (21/12) |
 | S37 | Page développeur | `web/dev.html` et `moteur/dev.py` sont dans `.gitignore` ; DST les charge seulement s'ils existent. Rien de public ne doit en dépendre (`tests/test_dev.py` est sauté sans eux) ; aucune commande destructrice (reset, push --force, suppression de branche) n'y est proposée (21/12) |
@@ -463,7 +463,7 @@
 - H65 (à corriger si faux) : **arrêt d'un calcul** : un ajustement en cours d'une bibliothèque (t-SNE, Lasso) va à son terme avant l'arrêt ; l'entraînement des réseaux garde son propre bouton.
 - H48 (à corriger si faux) : **analyse de sensibilité** : « valeur atypique » = au-delà de 1,5 écart interquartile des quartiles (dans chaque groupe pour une comparaison) ; la force de l'effet est dite « nettement changée » à partir de 0,1 de différence de corrélation, ou de 30 % de différence relative d'une taille d'effet. Seuils choisis par Claude.
 - H49 (à corriger si faux) : **versions figées** : `requirements.txt` borne chaque paquet à sa version majeure (ex. `numpy>=2.0,<3`) au lieu de figer au chiffre près, car les versions exactes testées ici (Python 3.13) peuvent ne pas exister pour le Python 3.11 de Windows. Non testé sur Windows.
-- H50 (à corriger si faux) : **MTLD** : seuil de 0,72 (valeur usuelle de McCarthy et Jarvis), moyenne de la lecture avant et arrière. Fenêtre du MATTR ramenée à 50 mots (au lieu de 100) parce que les textes d'exemple font environ 170 mots.
+- H50 (à corriger si faux) : **MTLD** : seuil de 0,72 (valeur usuelle de McCarthy et Jarvis), moyenne de la lecture avant et arrière. Fenêtre du MATTR ramenée à 50 mots (au lieu de 100) parce que les textes d'exemple font environ 190 mots.
 - H51 (à corriger si faux) : **formats SPSS, Stata, Parquet** : les colonnes à étiquettes sont lues avec leurs étiquettes (pas leurs codes) ; le code R lit avec `haven` ou `arrow`. Le code R de ces lectures n'a pas été exécuté.
 - H52 (à corriger si faux) : **jointure** : une clé vide ne s'associe à rien (pas même à une autre clé vide) ; nombre et texte se comparent comme du texte (12 et 12,0 se valent) ; le suffixe des colonnes homonymes est « _base » et « _ajout » ; seul le CSV fusionné est gardé, **le code R d'une jointure ou d'un empilement relit ce fichier fusionné, il ne refait pas la jointure** (exception à S30, notée ROADMAP §11).
 - H53 (à corriger si faux) : **fautes de frappe** : deux écritures sont « proches » à partir de 85 % de ressemblance (difflib), à condition que la plus fréquente le soit au moins 3 fois plus que l'autre et que la valeur ait plus de 5 caractères sans chiffre.
@@ -480,7 +480,7 @@
 - **Empilement mixte (régression + classification)** : **validé par l'utilisateur le 16/12**, non réalisé (V1.5) ; conception retenue (risque de fuite de données entre découpages).
   *Conception proposée (S5, à corriger si faux)* : un étage amont peut contenir des modèles de régression (cible quantitative choisie) ; leurs prédictions hors-plis deviennent des variables du modèle suivant, qu'il soit de classification ou de régression ; l'étage final fixe la cible et la métrique ; les probabilités d'un classifieur (softmax) peuvent alimenter une régression. Condition de non-fuite : **le même découpage de lignes pour tout le monde** (c'est maintenant le cas, T70) et les mêmes plis hors-plis. Reste à décider : quelles régressions (linéaire, Ridge, Lasso, MLP) et comment représenter deux cibles différentes dans une même architecture.
 
-- **Questions encore ouvertes (16/12 nuit)** : voir la dernière réponse ; en particulier H5 et H18 (sans réponse), l'ordre des prochaines étapes, et les nouvelles hypothèses H38 à H40.
+- **Questions encore ouvertes (16/12 nuit)** : voir la dernière réponse ; en particulier H5 et H18 (validées le 17/12, T155), l'ordre des prochaines étapes, et les nouvelles hypothèses H38 à H40.
 
 ## 6. Journal
 - 12/12 : lecture de `veria_v12.zip` ; reprise à zéro de la feuille de route et des décisions ; socle repris de l'ancien registre.
@@ -590,7 +590,7 @@
 | Propriétaire | Jeu Dinosaures : « Tyrannnosaurus rex » resté en erreur | Fait (T306) : le regroupement rapproche les fautes de frappe ; le jeu nettoyé les corrigeait déjà |
 | Propriétaire | Astuce pour le jeu Articles, boutons Astuce moins en avant | Fait (T307) |
 | Propriétaire | « Branche dev » (reprise du 21/12) | Acceptée (T311, S36) : `main` + `dev`, branches `feature` pour les gros chantiers. J'avais d'abord compris à tort « branche pour exclure les fichiers de développement » ; cet objectif passe par `.gitattributes` (T312) |
-| Propriétaire | Que le téléchargement normal n'apporte pas les fichiers de développement | Fait (T312) ; à vérifier après le push (H56). Les tests partent sauf s'ils servent l'application (ils ne servent pas) |
+| Propriétaire | Que le téléchargement normal n'apporte pas les fichiers de développement | Fait (T312) ; vérifié le 21/12 (H56). Les tests partent sauf s'ils servent l'application (ils ne servent pas) |
 | Propriétaire | Page développeur invisible des autres (dans `.gitignore`) | Fait (T313, T314, S37) |
 | Propriétaire | Bloc 1 : arbre git, clic = message, N derniers commits (8 par défaut, vide = tout) | Fait (T313) |
 | Propriétaire | L'arbre doit être modifiable et téléchargeable comme un graphique, à l'horizontale par défaut | Fait (T313) : horizontal (le plus récent à droite) ou vertical (le plus récent en haut) |
@@ -638,3 +638,16 @@
 | Relecture 22/12, point 21 | « En savoir plus » absent des boutons | Fait (T348) : le texte de Comprendre DST ne promet plus ce nom |
 | Relecture 22/12, point 22 | Pages trop denses | Proposition seulement, en attente de l'accord du propriétaire |
 | Relecture 22/12, ajout 12 | « Arrêter ce calcul » | Fait (T344) |
+| Relecture 22/12, D02 à D04, D06 (point 17) | Incohérences dans les documents | Fait : S34, H5 et H18, H56, longueur des textes (190 mots mesurés) |
+| Relecture 22/12, D05 (point 17) | Chemin des exports R | Fait (T339) : le code écrit bien dans `espace/exports_r/` |
+| Relecture 22/12, D01 (point 18) | `web/ordre.html` et `web/multiples.html` | Absents des zips ; restent chez le propriétaire (dézipper n'efface rien) : à supprimer par lui |
+| Relecture 22/12, point 23 | Test des pages orphelines trop faible | Fait : il cherche le nom de fichier entier |
+| Relecture 22/12, point 26 | Zones non testées | Code R après jointure vérifié sans R (fichiers et colonnes concordent) ; contraste contrôlé ; le reste est au pense-bête |
+| Relecture 22/12, D12 (point 24) | Découper `server.py` | Reporté après la V1 (avis du propriétaire) |
+| Relecture 22/12, point 16 | Total par groupe | Reporté en V2 (propriétaire : laisser mûrir) |
+| Relecture 22/12, point 25 | Carte dense | Rien sans problème vu par le propriétaire |
+| Relecture 22/12, ajouts 1, 6, 8 | Tableau croisé, jointures en dessin, tableau récapitulatif | V2 (propriétaire) |
+| Relecture 22/12, ajouts 2 et 5 | Rappels Excel, « Devine le test » | Refusés (propriétaire) |
+| Relecture 22/12, ajouts 3 et 10 | Exemple de gestion, calcul de puissance | Non tranchés |
+| Relecture 22/12, ajouts 4 et 9 | Ouvrir sur la vue Tableau, paragraphe « Méthodes » | V1.5 (à voir pour le 4) |
+| Relecture 22/12, ajout 7 | Déjà couvert par l'historique | Non fait (propriétaire d'accord) |

@@ -267,6 +267,7 @@ fieldset.grp label{display:block;margin:3px 0}
 .split>#exploit{grid-column:2;grid-row:1}.split>#exploit:empty{display:none}
 .split>#exploit~#resultat{grid-column:2;grid-row:2}
 .split:has(>#exploit)>:first-child{grid-row:1 / span 2}
+.split:has(>#exploit){grid-template-rows:auto 1fr}
 @media(max-width:900px){.split>#exploit,.split>#exploit~#resultat{grid-column:auto;grid-row:auto}
   .split:has(>#exploit)>:first-child{grid-row:auto}}
 @media(max-width:900px){.qm{width:28px;height:28px;margin-left:4px}}

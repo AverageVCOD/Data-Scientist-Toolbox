@@ -137,3 +137,10 @@ Fait : désinstallation sans orphelins, 21 langues, formes ciblées, infos masqu
 - **Mode simple** : replier les colonnes déjà confirmées (Import) et les blocs R (Exploitation).
 - **Export Python** : V2 ou V3 ; statsmodels et Matplotlib restent dans la liste des outils facultatifs pour lui.
 - **Lancer `tests/verifier_code_r.py`** avec l'environnement de DST (scikit-learn installé) pour le t-SNE, la série et les formats SPSS, Stata et Parquet.
+
+## 12. Après la relecture du 22/12 (décisions du propriétaire)
+- **V1.5** : paragraphe « Méthodes » à copier sous un résultat ; ouvrir l'Import sur la vue Tableau (à voir).
+- **V2** : tableau croisé ; jointures dessinées ; tableau récapitulatif ; ligne de total et somme par groupe.
+- **Après la V1** : découper `server.py` page par page.
+- **Non tranché** : exemple de jeu de gestion ; calcul de puissance.
+
