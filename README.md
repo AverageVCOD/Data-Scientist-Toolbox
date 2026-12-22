@@ -81,30 +81,12 @@ puis ouvre http://127.0.0.1:8000. Avec `--reload`, une modification du Python re
 Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée prochainement.
 
 ## Changelog depuis le dernier push
-*(Cette section s'accumule lot après lot ; elle est vidée quand l'auteur dit avoir poussé : elle décrit ce qui a changé depuis la dernière version envoyée sur GitHub.)*
+### Lot du 22/12, 15 h 10
+- **t-SNE** : changer « Colorer les lignes selon » recolorie la carte tout de suite, sans relancer.
 
-### Lot du 21/12 (après le push de 17 h 56)
-- **Cours** : dans « Big Data et les six V », la définition de Volume suit exactement le polycopié de Eirini VOTSI.
-
-### Lot du 22/12, A : justesse et blocages
-- **Bivariée** : les intervalles de confiance de η², ε² et V de Cramér sont corrigés (la valeur observée restait souvent hors de l'intervalle) ; beaucoup plus rapide sur les gros fichiers.
-- **Doublons** : on peut les retirer une seconde fois quand une modification en a créé de nouveaux.
-- **Excel** : l'outil nécessaire est installé avec « Installer l'essentiel ».
-- **Import** : plus de « 100 % de valeurs différentes » quand des valeurs se répètent ; une jointure indique les lignes qu'elle répète.
-
-### Lot du 22/12, B : ne rien perdre
-- **Annuler / Rétablir** sur les pages Import et Vérification, ajout d'un fichier compris.
-- **Jointure** : elle tient compte du nettoyage des clés, garde tes étapes et tes types sur les colonnes renommées, et garde par défaut toutes les lignes du jeu actuel.
-- **Code R** : chaque export va dans un nouveau dossier daté (`espace/exports_r/`), rien n'est remplacé.
-- **Projets** : deux actions simultanées ne peuvent plus s'écraser.
-
-### Lot du 22/12, C : confort
-- **Calculs** : temps écoulé et bouton « Arrêter ce calcul » ; l'ancien résultat est grisé pendant qu'un nouveau se calcule.
-- **Excel** : bonne feuille et bonne ligne d'en-têtes trouvées toutes seules ; les lignes « Total » sont signalées.
-- **Lisibilité** : grands nombres écrits normalement, un seul message de blocage, noms moins coupés sur les graphiques.
-- **Import** : lignes gardées après nettoyage, bandeau à jour ; l'exemple « Articles » est prêt à analyser.
-
-### Lot du 22/12, D : ménage
-- Corrections des documents du projet ; test des pages inutilisées renforcé.
-- Page Corrélations : plus de grand vide au-dessus du résultat.
-
+### Lot du 22/12, corrections après review
+- **Univariée** : la comparaison à une valeur suit le sens des barres ; la phrase du test ne dit plus « 3 est différente de 3 » ; une valeur absente ne déforme plus l'histogramme d'une variable entière.
+- **Mode nuit** : étiquettes des graphiques lisibles.
+- **Dates** : axes de la série temporelle et numéros d'axes de l'AFCM qui ne se chevauchent plus ; tableau des prévisions replié.
+- **Recherche** : plus de titres de catégories vides dans le menu ; réglages mieux espacés et bien comptés.
+- **Import** : plus de « 100 % de valeurs différentes » sur un projet déjà importé.

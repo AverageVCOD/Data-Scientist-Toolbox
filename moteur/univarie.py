@@ -130,8 +130,9 @@ def _resume(x):
 
 def _histogramme(x):
     valeurs = np.unique(x)
-    if len(valeurs) <= 25 and np.all(np.equal(np.mod(valeurs, 1), 0)):
-        bords = np.concatenate([valeurs - 0.5, [valeurs[-1] + 0.5]])
+    if len(valeurs) <= 25 and np.all(np.equal(np.mod(valeurs, 1), 0)) and np.ptp(valeurs) <= 60:
+        # une classe par entier, même absent : sinon la barre voisine s'étire sur le trou
+        bords = np.arange(valeurs[0] - 0.5, valeurs[-1] + 1)
         discret = True
     else:
         bords = np.histogram_bin_edges(x, bins="fd")
@@ -245,14 +246,26 @@ def _contre_valeur(x, ref, sh):
         w = stats.wilcoxon(d)
         res = {"test": "Wilcoxon (rangs signés, une médiane)", "stat": _f(w.statistic),
                "p": _f(w.pvalue), "ic": None, "centre": _f(np.median(x)), "centre_nom": "médiane"}
-        debut = ("C'est une variable discrète : DST ne suppose pas de loi normale et" if sh and
-                 sh.get("discrete") else "La distribution s'écarte d'une loi normale :")
-        pourquoi = (f"{debut} DST utilise le test des rangs signés de Wilcoxon, qui compare la "
-                    "médiane et suppose une distribution à peu près symétrique.")
+        debut = ("C'est une variable discrète : DST ne suppose pas de loi normale et utilise"
+                 if sh and sh.get("discrete")
+                 else "La distribution s'écarte d'une loi normale : DST utilise")
+        pourquoi = (f"{debut} le test des rangs signés de Wilcoxon, qui regarde si les valeurs "
+                    "se compensent autour de la référence (il suppose une distribution à peu près "
+                    "symétrique).")
     verdict = "est significativement différente" if res["p"] < lim('seuil_alpha') \
         else "n'est pas significativement différente"
-    res.update(valeur=ref, phrase=f"{pourquoi} La {res['centre_nom']} observée "
-               f"({nb(res['centre'])}) {verdict} de {nb(ref)} (p-value {pval(res['p'])}).")
+    phrase = (f"La {res['centre_nom']} observée ({nb(res['centre'])}) {verdict} de {nb(ref)} "
+              f"(p-value {pval(res['p'])}).")
+    if res["centre_nom"] == "médiane" and res["centre"] == _f(ref):
+        # une médiane égale à la référence ne peut pas en « différer » : on dit ce qui diffère
+        dessus, dessous = (nb(round(100 * float(np.mean(c)), 1)) for c in (x > ref, x < ref))
+        bilan = ("les écarts au-dessus et en dessous ne se compensent pas"
+                 if res["p"] < lim('seuil_alpha')
+                 else "le test ne relève pas de déséquilibre entre les deux côtés")
+        phrase = (f"La médiane observée vaut exactement {nb(ref)}. Autour d'elle, {dessus} % des "
+                  f"valeurs sont au-dessus et {dessous} % en dessous : {bilan} "
+                  f"(p-value {pval(res['p'])}).")
+    res.update(valeur=ref, phrase=f"{pourquoi} {phrase}")
     return res
 
 

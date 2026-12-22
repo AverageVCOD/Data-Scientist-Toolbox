@@ -220,6 +220,14 @@
       d.hidden = !visibles;
       if (q && visibles) d.open = true;
     });
+    carte.querySelectorAll('.rub').forEach(r => {
+      let e = r.nextElementSibling, vu = false;
+      while (e && !e.classList.contains('rub')) {
+        vu = vu || (!e.hidden && (e.matches('.it') || !!e.querySelector('.it:not([hidden])')));
+        e = e.nextElementSibling;
+      }
+      r.hidden = !vu;
+    });
     document.getElementById('rienTrouve').hidden = !q || trouve > 0;
   };
 

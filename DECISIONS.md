@@ -402,6 +402,9 @@
 | T346 | Écriture | Aucun nombre en notation scientifique dans les phrases ; un seul message GIGO à l'écran ; « tant qu'il » | 22/12 |
 | T347 | Outils | Les installations depuis l'Accueil refusent une version majeure jamais essayée (`BORNES` dans `server.py`) | 22/12 |
 | T348 | Divers | L'exemple « Articles » arrive avec ses types confirmés ; l'Import dit « dont N gardées » ; le bandeau suit un nouvel import ; noms des graphiques moins coupés ; le code R dit ce qu'il ne reproduit pas (intervalles, sensibilité) | 22/12 |
+| T349 | Développeur, t-SNE | Le message de commit proposé est le modèle de l'auteur (titre daté, puis fix, feat, doc ; les rubriques vides sont retirées), il remplace le message tiré du changelog (T314). Sur la page t-SNE, changer la couleur redessine la carte avec les réglages affichés | 22/12 |
+| T350 | Review du 22/12 | Découpé en lots A (bugs), B (apparence), C (analyses), D (Accueil et Vérification), E (vocabulaire). Lot A : comparaison orientée selon les barres, phrase de Wilcoxon quand la médiane égale la référence, une classe par entier, graduations de dates, prévisions repliées, date du commit mise à l'enregistrement | 22/12 |
+| T351 | Vocabulaire, coordonnées | « variable » = une colonne du tableau, « modalité » = une valeur d'une variable qualitative, « colonne » seulement pour le fichier. Latitude et longitude auront un type « coordonnée » : proposées dans la Carte, écartées des analyses, cochables à la main dans les modèles (validé par le propriétaire) | 22/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
@@ -651,3 +654,21 @@
 | Relecture 22/12, ajouts 3 et 10 | Exemple de gestion, calcul de puissance | Non tranchés |
 | Relecture 22/12, ajouts 4 et 9 | Ouvrir sur la vue Tableau, paragraphe « Méthodes » | V1.5 (à voir pour le 4) |
 | Relecture 22/12, ajout 7 | Déjà couvert par l'historique | Non fait (propriétaire d'accord) |
+| Propriétaire 22/12 | La consigne de travail sur le changelog ne doit pas être visible dans le README | Fait (phrase retirée ; changelog vidé après le push) |
+| Propriétaire 22/12 | La page Développeur propose par défaut son format de commit (« Mise à jour DST (date et heure) [lot] : » puis fix, feat, doc…) au lieu du changelog | Fait (rubriques laissées vides retirées à l'enregistrement) |
+| Propriétaire 22/12 | t-SNE : « colorer par » oblige à relancer, contrairement à l'ACP et à l'AFCM | Fait : la page ne redessinait pas (seul le serveur était prêt depuis T285) |
+| Review 22/12, Import | « 100 % de valeurs différentes » encore affiché | Fait (lot A) : phrase recalculée pour les projets déjà importés |
+| Review 22/12, Univariée | Graphique de comparaison inversé ; valeur testée peu lisible de nuit ; « 3 différente de 3 » | Fait (lot A) |
+| Review 22/12, Univariée | Orientation par graphique ; Shapiro sur les entiers avec mise en garde ; « Pourquoi ce test ? » | Lot C |
+| Review 22/12, Série | Axe des dates illisible ; tableau des prévisions replié | Fait (lot A) |
+| Review 22/12, Recherche et réglages | Titres de catégories sans résultat ; texte décalé dans les réglages | Fait (lot A) |
+| Review 22/12, Régression | Résultats douteux avec des variables qualitatives ? (coût selon nombre d'os, puis habitat) | Vérifié : pas de défaut. Dans le jeu d'exemple, coût et nombre d'os ne sont pas liés (corrélation 0,000) ; coût et habitat à peine |
+| Review 22/12, Global | Espace vide à droite (90 et 100 %) | Lot B |
+| Review 22/12, Développeur et Texte | Mode nuit ; cases seules, texte brut replié ; incohérences au-dessus du schéma | Lot B |
+| Review 22/12, Bivariée et ACP | Conclusion repliée et aérée ; masquer les variables mal représentées | Lot C |
+| Review 22/12, Accueil | Catégories pour Données et Exploitation ; étiquettes cliquables | Lot D |
+| Review 22/12, Vérification | « Désigner comme normal » ; repères sur les sections à problèmes | Lot D |
+| Review 22/12, Carte | Type latitude / longitude | Lot D (T351) |
+| Review 22/12, Vocabulaire | Un seul mot par notion | Lot E (T351) |
+| Review 22/12, Guide | À revoir un jour | Noté dans la ROADMAP |
+| Pense-bête A2 | Code R du jeu Dinosaures nettoyé exécuté dans RStudio | Vérifié par le propriétaire ; notification de Windows Defender sur Rterm à surveiller |

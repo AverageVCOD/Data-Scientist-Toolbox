@@ -54,7 +54,8 @@
   function histo(r, options) {
     const h = r.histogramme, e = h.effectifs, a = h.bords[0], b = h.bords[h.bords.length - 1];
     const x0 = options.ref != null ? Math.min(a, options.ref) : a, x1 = options.ref != null ? Math.max(b, options.ref) : b;
-    const vert = vue.axe === 'v', inv = vue.sens === 'dec', ymax = Math.max(...e) * 1.1;
+    /* variable discrète : le réglage parle des barres, donc « verticales » = valeurs à l'horizontale */
+    const vert = vue.axe === (r.diagramme ? 'h' : 'v'), inv = vue.sens === 'dec', ymax = Math.max(...e) * 1.1;
     /* vs : valeur -> position le long de l'axe des valeurs ; cs : effectif -> position le long de l'axe des effectifs */
     const vs = vert ? echelle(x0, x1, inv ? Hh : H - B, inv ? H - B : Hh) : echelle(x0, x1, inv ? W - D : G, inv ? G : W - D);
     const cs = vert ? echelle(0, ymax, G, W - D) : echelle(0, ymax, H - B, Hh);
@@ -79,8 +80,10 @@
       return `<g data-info="${esc(nomInfo)}"><line x1="${p}" y1="${plein ? Hh : Hh - 6}" x2="${p}" y2="${H - B}" stroke="${coul}" stroke-width="2" ${dash}/><text x="${p + 4 * cote}" y="${plein ? Hh + 12 : Hh - 10}" text-anchor="${cote > 0 ? 'start' : 'end'}" style="fill:${coul};${HALO}">${lib}</text></g>`;
     };
     const sens = (r.resume.moyenne >= r.resume.mediane ? 1 : -1) * (vert && !inv ? -1 : 1);
-    s += repere(r.resume.moyenne, '#bd681b', false, 'moyenne', sens) + repere(r.resume.mediane, '#586880', true, 'médiane', -sens);
-    if (options.ref != null) s += repere(options.ref, '#242424', false, 'valeur testée', 1, true);
+    /* valeur testée égale à la médiane : une seule étiquette, sinon les deux se recouvrent */
+    const confondues = options.ref === r.resume.mediane;
+    s += repere(r.resume.moyenne, '#bd681b', false, 'moyenne', sens) + (confondues ? '' : repere(r.resume.mediane, '#586880', true, 'médiane', -sens));
+    if (options.ref != null) s += repere(options.ref, '#9b59d0', false, confondues ? 'médiane = valeur testée' : 'valeur testée', 1, true);
     return cadre(s, 'Histogramme de ' + (r.nom || ''));
   }
 

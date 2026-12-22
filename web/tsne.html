@@ -84,7 +84,18 @@
   $('tout').onclick = () => { document.querySelectorAll('#vars input:not(:disabled)').forEach(i => { i.checked = true; }); majBouton(); sauver(); };
   $('rien').onclick = () => { document.querySelectorAll('#vars input').forEach(i => { i.checked = false; }); majBouton(); sauver(); };
   $('vars').onchange = () => { majBouton(); sauver(); };
-  $('colorer').onchange = sauver;
+  /* la couleur se change sans « Lancer » : la carte affichée est recoloriée, avec ses réglages
+     d'origine (le serveur garde les points, rien n'est recalculé) */
+  $('colorer').onchange = async () => {
+    sauver();
+    if (!res) return;
+    note('');
+    try {
+      const voulu = { ...corps, colorer: $('colorer').value || null };
+      res = await post('/api/multivarie/tsne', voulu);
+      corps = voulu; afficher();
+    } catch (e) { note(e.message); }
+  };
   $('perplexite').onchange = sauver;
   async function lancer() {
     note(''); $('lancer').disabled = true; $('raison').textContent = 'Calcul en cours (quelques dizaines de secondes)…';

@@ -12,7 +12,8 @@ from lecture import (
     lignes_total, reperer_excel,
     affichable,
     DEBUT_PROCHES, RE_UNITE, _cle, _compter_lignes, _jour_avant, lire_dates,
-    _partiel, decrire, detecter_csv, feuilles_excel, lien_indice, lire, proposer_ordre,
+    _partiel, _pct_uniques,
+    decrire, detecter_csv, feuilles_excel, lien_indice, lire, proposer_ordre,
     texte_vers_nombre, types_refuses, unite_dominante)
 import reglages as prefs
 from reglages import (
@@ -126,6 +127,10 @@ def etat():
             c = {**c, "numerique": True, "nombres": 1.0, "indice": ""}   # problème réglé
             if not corr.get("type"):
                 type_ = "quantitative continue"
+        if c["pourquoi"].endswith("% de valeurs différentes"):
+            # phrase enregistrée à l'import, peut-être par une version qui arrondissait à 100
+            part = c["uniques"] / max(resume["lignes"] - c["na"], 1)
+            c = {**c, "pourquoi": f"{_pct_uniques(part)} % de valeurs différentes"}
         if nom in remplacees and c["indice"].startswith(DEBUT_PROCHES):
             c = {**c, "indice": ""}      # les écritures ont été regroupées : problème réglé
         valide = bool(c["indice"]) and (c["orig"] in resume.get("valides", []) or "type" in corr)

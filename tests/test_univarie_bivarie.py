@@ -61,3 +61,11 @@ def test_bivariee_redaction_ic_et_sensibilite(client, dinosaures):
     assert "V de Cramér" in ll["redaction"] or "Aucun lien" in ll["redaction"]
     cramer = next(x for x in ll["autres"] if x["nom"].startswith("V de Cramér"))
     assert cramer["ic"] and cramer["ic"][0] <= cramer["stat"] <= cramer["ic"][1]
+
+
+def test_mediane_egale_a_la_reference(client, dinosaures):
+    """Retour du 22/12 : « la médiane observée (3) est significativement différente de 3 »."""
+    phrase = client.get("/api/univarie/variable?col=solidite_os&ref=3").json()[
+        "contre_valeur"]["phrase"]
+    assert "médiane observée vaut exactement 3" in phrase
+    assert "différente de 3" not in phrase and "au-dessus" in phrase

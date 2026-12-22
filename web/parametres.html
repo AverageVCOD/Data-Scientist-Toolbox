@@ -181,14 +181,19 @@
   try { const n = sessionStorage.getItem('dst.parametres'); if (n && document.getElementById('p-' + n)) montrer(n); } catch (e) { /* facultatif */ }
   function filtrer() {
     const q = sans($('chercher').value.trim());
-    let n = 0;
+    let n = 0, avances = 0;
     document.querySelectorAll('.tabpane .card').forEach(c => {
       if (!q) { c.hidden = false; return; }
       const texte = sans(c.textContent + ' ' + [...c.querySelectorAll('select option')].map(o => o.textContent).join(' '));
-      c.hidden = !texte.includes(q); if (!c.hidden) n++;
+      let trouve = texte.includes(q);
+      /* un réglage caché par le mode simple n'est pas compté comme affiché */
+      c.hidden = false;
+      if (trouve && getComputedStyle(c).display === 'none') { trouve = false; avances++; }
+      c.hidden = !trouve; if (trouve) n++;
     });
     document.querySelectorAll('.tabpane').forEach(p => { p.classList.toggle('on', q ? !!p.querySelector('.card:not([hidden])') : document.querySelector(`#tabs button.on`).dataset.t === p.id.slice(2)); });
-    $('trouves').textContent = q ? (n ? `${n} réglage(s) trouvé(s), toutes rubriques confondues` : 'Aucun réglage ne correspond.') : '';
+    $('trouves').textContent = q ? (n ? `${n} réglage(s) trouvé(s), toutes rubriques confondues` : 'Aucun réglage ne correspond.')
+      + (avances ? ` (${avances} autre(s) en mode avancé)` : '') : '';
   }
   $('chercher').oninput = filtrer;
   const remplir = () => {
