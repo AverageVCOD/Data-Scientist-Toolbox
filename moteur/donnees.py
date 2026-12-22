@@ -3,8 +3,10 @@ modifié servi aux analyses. Voir aussi `reglages.py` (préférences) et `lectur
 import hashlib
 from difflib import SequenceMatcher
 import json
+import os
 import shutil
 import threading
+import time
 from pathlib import Path
 from lecture import (
     affichable,
@@ -28,7 +30,19 @@ def _lire_json(chemin, defaut=None):
 
 
 def _ecrire_json(chemin, donnees):
-    Path(chemin).write_text(json.dumps(donnees, ensure_ascii=False, indent=1), encoding="utf-8")
+    """Écrit à côté puis remplace : une lecture au même instant ne voit jamais un fichier à
+    moitié écrit."""
+    chemin = Path(chemin)
+    provisoire = chemin.with_name(f"{chemin.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    provisoire.write_text(json.dumps(donnees, ensure_ascii=False, indent=1), encoding="utf-8")
+    for essai in range(20):
+        try:
+            os.replace(provisoire, chemin)
+            return
+        except PermissionError:          # Windows : le fichier est en cours de lecture
+            if essai == 19:
+                raise
+            time.sleep(0.05)
 
 
 def _source():

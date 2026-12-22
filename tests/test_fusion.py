@@ -23,11 +23,11 @@ def test_propose_la_jointure_sur_la_cle_commune(client, dinosaures):
     assert p["propose"]["mode"] == "using" and p["propose"]["cles"] == ["id_fossile"]
     assert "id_fossile" in p["communes"] and p["part_commune"] < 50
     ap = p["apercu"]
-    assert ap["lignes"] and ap["info"]["garder"] == "inner"
-    interne = ap["lignes"]
+    assert ap["lignes"] and ap["info"]["garder"] == "left"
+    url = "/api/projet/ajout/apercu"
+    interne = client.post(url, json={**p["propose"], "garder": "inner"}).json()["lignes"]
     ext = client.post("/api/projet/ajout/apercu", json={**p["propose"], "garder": "outer"}).json()
     assert ext["lignes"] > interne          # l'externe garde aussi les lignes sans correspondance
-    url = "/api/projet/ajout/apercu"
     gauche = client.post(url, json={**p["propose"], "garder": "left"}).json()
     droite = client.post(url, json={**p["propose"], "garder": "right"}).json()
     # gauche : tout le jeu actuel ; droite : tout le fichier ajouté ; externe : au moins les deux
@@ -57,21 +57,21 @@ def test_jointure_on_avec_deux_noms_et_gardes_fous(client):
     assert p["propose"]["mode"] == "on"
     assert (p["propose"]["gauche"], p["propose"]["droite"]) == ("code", "ref")
     apercu = "/api/projet/ajout/apercu"
-    interne = client.post(apercu, json=p["propose"]).json()
+    interne = client.post(apercu, json={**p["propose"], "garder": "inner"}).json()
     assert interne["lignes"] == 2 and any("perdues" in a for a in interne["avertissements"])
     ext = client.post(apercu, json={**p["propose"], "garder": "outer"}).json()
     assert ext["lignes"] == 5                    # A, B, C, C, Z
     sans = client.post(apercu, json={"mode": "on", "garder": "inner"}).json()
     assert sans["lignes"] is None and sans["avertissements"]     # choix incomplet : on explique
     client.delete("/api/projet/ajout")
-    assert client.post(apercu, json=p["propose"]).status_code == 422
+    assert client.post(apercu, json={**p["propose"], "garder": "inner"}).status_code == 422
 
 
 def test_les_cles_vides_ne_s_associent_pas_et_la_casse_est_signalee(client):
     _projet(client, "essai vides", "k;v\na;1\n;2\nB;3\n")
     p = _envoyer(client, b"k;w\na;10\n;20\nb;30\n", "k.csv").json()["proposition"]
     assert p["propose"]["mode"] == "using"
-    r = client.post("/api/projet/ajout/apercu", json=p["propose"]).json()
+    r = client.post("/api/projet/ajout/apercu", json={**p["propose"], "garder": "inner"}).json()
     assert r["lignes"] == 1            # seul « a » correspond ; deux vides ne se joignent pas
     assert any("majuscules" in a for a in r["avertissements"])
     assert any("pas de valeur pour la clé" in a for a in r["avertissements"])

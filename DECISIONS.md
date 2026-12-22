@@ -392,6 +392,11 @@
 | T336 | Vérification | On peut retirer des doublons une seconde fois : une modification faite après le premier retrait (regrouper des écritures) peut en créer de nouveaux, et les analyses restaient bloquées sans issue | 22/12 |
 | T337 | Outils | openpyxl fait partie de « Installer l'essentiel » : un fichier Excel ne doit pas être refusé après une installation standard | 22/12 |
 | T338 | Import | Plus de « 100 % de valeurs différentes » quand certaines se répètent ; une jointure dit combien de lignes du jeu actuel elle répète | 22/12 |
+| T339 | Exploitation R | Chaque « Télécharger et ouvrir » ou « Écrire dans mon espace » crée un dossier daté dans `espace/exports_r/`, qui reste en place quand on change de projet ou de fichier : un script modifié n'est jamais effacé | 22/12 |
+| T340 | Projets | Un seul écrivain à la fois sur le projet (verrou dans `server.py`) et écriture des fichiers JSON en deux temps : deux requêtes simultanées ne s'écrasent plus | 22/12 |
+| T341 | Jointure | Les clés sont comparées après les regroupements et corrections de la Vérification ; les étapes, types et noms suivent les colonnes renommées « _base » ; les valeurs corrigées à la main suivent leur ligne | 22/12 |
+| T342 | Données | Boutons Annuler et Rétablir sur Import et Vérification (30 pas, `moteur/historique.py`), jointure comprise ; bouton « Annuler l'ajout » sur l'Import | 22/12 |
+| T343 | Jointure | Choix proposé par défaut : garder toutes les lignes du jeu actuel (jointure à gauche) | 22/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
@@ -448,6 +453,7 @@
 - H46 (à corriger si faux) : **tailles de téléchargement** : « environ 15 Mo » par modèle de langue et « environ 60 Mo » quand spaCy manque aussi, pour toutes les langues (une seule taille par langue, demande du 20/12). Les tailles réelles varient d'une langue à l'autre : non mesurées ici (pas d'internet).
 - H47 (à corriger si faux) : **intervalle de confiance d'une taille d'effet** : bootstrap par percentiles à 95 %, 1 000 tirages par défaut (réglage `bootstrap_n`), graine du projet. Pas de correction de biais. **Non reproduit dans le code R** (le bootstrap R ne donnerait pas les mêmes bornes) : exception à S30, à lever (ROADMAP).
 - H62 (à corriger si faux) : **intervalles de η², ε², V de Cramér** : loi non centrée (F pour η², khi-deux pour V et ε²) à 95 %, borne haute prise un peu large ; pour ε² l'approximation par le khi-deux est plus grossière. Le bootstrap de H47 ne vaut plus que pour d et r. **Non reproduit dans le code R**.
+- H63 (à corriger si faux) : **Annuler / Rétablir** ne couvre que les données (Import, Vérification) : ni les modèles, ni la pile d'exploitation, ni le remplacement du fichier par un autre (qui vide l'historique). « Annuler l'ajout » annule aussi les étapes faites après la jointure, qu'on peut rétablir une à une.
 - H48 (à corriger si faux) : **analyse de sensibilité** : « valeur atypique » = au-delà de 1,5 écart interquartile des quartiles (dans chaque groupe pour une comparaison) ; la force de l'effet est dite « nettement changée » à partir de 0,1 de différence de corrélation, ou de 30 % de différence relative d'une taille d'effet. Seuils choisis par Claude.
 - H49 (à corriger si faux) : **versions figées** : `requirements.txt` borne chaque paquet à sa version majeure (ex. `numpy>=2.0,<3`) au lieu de figer au chiffre près, car les versions exactes testées ici (Python 3.13) peuvent ne pas exister pour le Python 3.11 de Windows. Non testé sur Windows.
 - H50 (à corriger si faux) : **MTLD** : seuil de 0,72 (valeur usuelle de McCarthy et Jarvis), moyenne de la lecture avant et arrière. Fenêtre du MATTR ramenée à 50 mots (au lieu de 100) parce que les textes d'exemple font environ 170 mots.
@@ -609,3 +615,9 @@
 | Relecture 22/12, X02 (point 3) | Excel refusé après une installation standard | Fait (T337) |
 | Relecture 22/12, point 4 et capture du propriétaire | « 100 % de valeurs différentes » ; jointure qui répète des lignes | Fait (T338) |
 | Relecture 22/12, T05 (point 19) | Bivariée lente sur gros fichiers | Fait (T335) : sur 200 000 lignes synthétiques, deux qualitatives 15,4 s avant, 0,4 s après |
+| Relecture 22/12, T02 (point 6) | Aucun verrou sur le projet | Fait (T340), reproduit : 1 modification perdue sur 6 sans le verrou ; test ajouté (ajout 13) |
+| Relecture 22/12, T03 (point 5) | L'export R effaçait le dossier précédent | Fait (T339) |
+| Relecture 22/12, T04 (point 7) | La jointure ignorait le nettoyage de la clé | Fait (T341) ; test ajouté |
+| Relecture 22/12, T06 (point 8) | La jointure défaisait du travail sans retour possible | Fait (T341, T342) |
+| Relecture 22/12, point 20 | Jointure interne par défaut | Fait (T343) |
+| Relecture 22/12, ajout 11 (accepté par le propriétaire) | Annuler / Rétablir | Fait (T342), limites en H63 |

@@ -120,6 +120,30 @@
       </div>
     </header>`);
 
+  /* Annuler / Rétablir : sur les pages qui modifient les données */
+  if (['import', 'verification'].includes(document.body.dataset.page)) {
+    main.querySelector('.top-r').insertAdjacentHTML('afterbegin',
+      `<span class="histo"><button type="button" class="btn sm" id="annulerBtn" disabled>↶ Annuler</button>
+       <button type="button" class="btn sm" id="retablirBtn" disabled>↷ Rétablir</button></span>`);
+    const boutons = [['annuler', 'annulerBtn', 'Annuler'], ['retablir', 'retablirBtn', 'Rétablir']];
+    const majHisto = () => fetch('/api/historique').then(r => r.json()).then(h => {
+      boutons.forEach(([sens, id, verbe]) => {
+        const b = document.getElementById(id);
+        b.disabled = !h[sens];
+        b.title = h[sens] ? `${verbe} : ${h[sens]}` : `Rien à ${verbe.toLowerCase()}`;
+        b.setAttribute('aria-label', b.title);
+      });
+    }).catch(() => {});
+    boutons.forEach(([sens, id]) => {
+      document.getElementById(id).onclick = ev => {
+        ev.target.disabled = true;
+        fetch('/api/historique/' + sens, { method: 'POST' }).then(() => location.reload());
+      };
+    });
+    window.addEventListener('dst-change', majHisto);
+    majHisto();
+  }
+
   /* Taille du texte : 4 niveaux, gardés d'une page à l'autre (le zoom du navigateur marche aussi) */
   const TAILLES = [0.9, 1, 1.15, 1.3];
   const appliqueTaille = () => { main.style.zoom = TAILLES[Math.min(3, Math.max(0, +get('dst.taille', '1')))]; };

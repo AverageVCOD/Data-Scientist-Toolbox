@@ -18,7 +18,8 @@ import reglages as prefs
 ESPACE = prefs.ESPACE
 RANGEMENT = ESPACE / "projets"
 ACTIF = ESPACE / "actif.json"
-GARDES = {"config.json", "projets", "actif.json", "taches"}   # ce qui ne suit pas le projet
+# ce qui ne suit pas le projet
+GARDES = {"config.json", "projets", "actif.json", "taches", "exports_r"}
 META = "meta.json"
 
 

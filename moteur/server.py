@@ -4,6 +4,7 @@ Tout tourne sur l'ordinateur de l'étudiant : aucun compte, aucune clé, aucun s
 distant. Les fichiers créés par DST vivent dans le dossier « espace » : le supprimer
 remet DST à zéro.
 """
+import asyncio
 import importlib
 import importlib.metadata as md
 import importlib.util
@@ -39,6 +40,7 @@ import ouvrir_r
 import fuites
 import miseajour
 import graphiques
+import historique
 import modeles
 import exemples
 import fusion
@@ -777,6 +779,34 @@ ANALYSES_POST = ("/api/multivarie/", "/api/clustering/", "/api/serie", "/api/car
 HOTES_LOCAUX = {"127.0.0.1", "localhost", "[::1]"}
 
 
+# Un seul écrivain à la fois : deux requêtes qui modifient le projet au même instant (deux
+# onglets, double clic) se succèdent au lieu de s'écraser. Les calculs seuls ne sont pas concernés.
+_verrou_projet = threading.Lock()
+ECRITURES = ("/api/projet", "/api/verification", "/api/exploitation", "/api/graphiques",
+             "/api/parametres", "/api/decoupage", "/api/modeles", "/api/architectures",
+             "/api/regression", "/api/clustering", "/api/entrainer", "/api/texte/lexiques",
+             "/api/historique")
+
+
+@app.middleware("http")
+async def ecritures_en_file(requete: Request, suite):
+    chemin = requete.url.path
+    if requete.method in ("GET", "HEAD", "OPTIONS") or not chemin.startswith(ECRITURES):
+        return await suite(requete)
+    while not _verrou_projet.acquire(blocking=False):
+        await asyncio.sleep(0.02)
+    try:
+        cliche = None
+        if chemin in historique.CHEMINS:
+            cliche = historique.photo(chemin == historique.AJOUT)
+        reponse = await suite(requete)
+        if cliche and reponse.status_code == 200:
+            historique.noter(cliche, chemin)
+        return reponse
+    finally:
+        _verrou_projet.release()
+
+
 @app.middleware("http")
 async def garde_locale(requete: Request, suite):
     """DST ne répond qu'à ce qui vient de cet ordinateur et de sa propre page : un autre site
@@ -813,6 +843,18 @@ def _importe(fonction, *args):
         return fonction(*args)
     except prefs.ErreurImport as e:
         raise HTTPException(422, str(e))
+
+
+@app.get("/api/historique")
+def api_annulations():
+    return historique.etat()
+
+
+@app.post("/api/historique/{sens}")
+def api_annulations_deplacer(sens: str):
+    if sens == "jointure":
+        return _importe(historique.annuler_jointure)
+    return _importe(historique.deplacer, sens)
 
 
 @app.get("/api/projet")

@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 
@@ -14,7 +15,18 @@ from reglages import ErreurImport
 
 
 def _dossier_sortie():
-    return prefs.DOSSIER / "exports_r"
+    return prefs.ESPACE / "exports_r"
+
+
+def _dossier_date():
+    """Un dossier neuf à chaque export : un script que tu as modifié n'est jamais remplacé."""
+    nom = time.strftime("%Y-%m-%d_%Hh%Mm%S")
+    base = _dossier_sortie()
+    cible, n = base / nom, 2
+    while cible.exists():
+        cible, n = base / f"{nom}_{n}", n + 1
+    cible.mkdir(parents=True)
+    return cible
 
 
 def _candidats_rstudio():
@@ -48,17 +60,15 @@ def _ecrire():
     tmp = Path(tempfile.mkdtemp(prefix="dst_r_"))
     try:
         chemin, nom, _ = exploitation.telecharger(tmp)
-        base = _dossier_sortie()
+        base = _dossier_date()
         if etat["mode"] == "projet":
             with zipfile.ZipFile(chemin) as z:
                 racine = z.namelist()[0].split("/")[0]
                 cible = base / racine
-                shutil.rmtree(cible, ignore_errors=True)
                 z.extractall(base)
             projets = sorted(cible.glob("*.Rproj"))
             return cible, (projets[0] if projets else cible)
         cible = base / Path(nom).stem
-        shutil.rmtree(cible, ignore_errors=True)
         (cible / "data").mkdir(parents=True)
         shutil.copyfile(chemin, cible / nom)
         try:

@@ -91,3 +91,9 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 - **Doublons** : on peut les retirer une seconde fois quand une modification en a créé de nouveaux.
 - **Excel** : l'outil nécessaire est installé avec « Installer l'essentiel ».
 - **Import** : plus de « 100 % de valeurs différentes » quand des valeurs se répètent ; une jointure indique les lignes qu'elle répète.
+
+### Lot du 22/12, B : ne rien perdre
+- **Annuler / Rétablir** sur les pages Import et Vérification, ajout d'un fichier compris.
+- **Jointure** : elle tient compte du nettoyage des clés, garde tes étapes et tes types sur les colonnes renommées, et garde par défaut toutes les lignes du jeu actuel.
+- **Code R** : chaque export va dans un nouveau dossier daté (`espace/exports_r/`), rien n'est remplacé.
+- **Projets** : deux actions simultanées ne peuvent plus s'écraser.

@@ -33,6 +33,7 @@
         <div><h2 id="nomFichier"></h2><div class="muted small" id="infoFichier"></div></div>
         <span class="sp"></span>
         <button class="btn" id="ajouter" title="Ajoute un autre fichier à ce jeu : empilement ou jointure, DST propose le plus adapté">Ajouter un fichier</button>
+        <button class="btn" id="annulerJointure" style="display:none" title="Revient au jeu d'avant le dernier fichier ajouté">Annuler l'ajout</button>
         <button class="btn" id="changer">Changer de fichier</button>
         <button class="btn" id="retirer">Retirer</button>
       </div>
@@ -203,8 +204,8 @@
     const opt = (cols, val, attr) => cols.map(c => `<option value="${esc(c)}" ${c === val ? 'selected' : ''}>${esc(c)}</option>`).join('');
     const cles = o.cles || [];
     const choixGarder = o.mode === 'empiler' ? '' : `<div style="margin:10px 0 0"><b class="small">Lignes sans correspondance</b>
-      <label class="row small" style="gap:8px"><input type="radio" name="garder" value="inner" ${!['outer', 'left', 'right'].includes(o.garder) ? 'checked' : ''}> On ne garde que les lignes qui ont une correspondance dans l'autre jeu (jointure interne<span class="adv">, inner join</span>)</label>
-      <label class="row small" style="gap:8px"><input type="radio" name="garder" value="left" ${o.garder === 'left' ? 'checked' : ''}> On garde toutes les lignes du jeu actuel, et on y ajoute ce que le fichier apporte quand il y a correspondance<span class="adv"> (left join)</span></label>
+      <label class="row small" style="gap:8px"><input type="radio" name="garder" value="inner" ${o.garder === 'inner' ? 'checked' : ''}> On ne garde que les lignes qui ont une correspondance dans l'autre jeu (jointure interne<span class="adv">, inner join</span>)</label>
+      <label class="row small" style="gap:8px"><input type="radio" name="garder" value="left" ${!['inner', 'outer', 'right'].includes(o.garder) ? 'checked' : ''}> On garde toutes les lignes du jeu actuel, et on y ajoute ce que le fichier apporte quand il y a correspondance<span class="adv"> (left join)</span></label>
       <label class="row small" style="gap:8px"><input type="radio" name="garder" value="right" ${o.garder === 'right' ? 'checked' : ''}> On garde toutes les lignes du fichier ajouté, et on y ajoute ce que le jeu actuel apporte quand il y a correspondance<span class="adv"> (right join)</span></label>
       <label class="row small" style="gap:8px"><input type="radio" name="garder" value="outer" ${o.garder === 'outer' ? 'checked' : ''}> On garde toutes les lignes des deux jeux, avec des valeurs manquantes là où il n'y a pas de correspondance (jointure externe<span class="adv">, outer join</span>)</label></div>`;
     const resultat = !ap || ap.lignes == null ? '' : `<p style="margin:12px 0 0"><b>Résultat :</b> ${fr(ap.lignes)} lignes, ${fr(ap.colonnes)} colonnes.</p>`;
@@ -324,6 +325,12 @@
   }
 
   /* ---------------- affichage */
+  $('annulerJointure').onclick = async () => {
+    if (!confirm("Revenir au jeu d'avant le dernier fichier ajouté ?\n\nLes modifications faites depuis cet ajout sont annulées aussi ; le bouton « Rétablir » les remet une à une.")) return;
+    await post('/api/historique/jointure', {});
+    location.reload();
+  };
+
   function dessinerStats() {
     const m = etat.manquants;
     const lignes = etat.partiel ? `${fr(etat.lignes)} sur ${fr(etat.lignes_total)}` : fr(etat.lignes);
@@ -332,6 +339,7 @@
       <div class="stat"><b>${fr(m.cellules)}</b><span>valeurs manquantes (${fr(m.lignes)} ligne${m.lignes > 1 ? 's' : ''} concernée${m.lignes > 1 ? 's' : ''})</span></div>
       <div class="stat ${etat.a_verifier ? 'warn' : ''}"><b>${etat.a_verifier}</b><span>colonne${etat.a_verifier > 1 ? 's' : ''} au type à confirmer</span></div>`;
     const f = etat.fusion;
+    fetch('/api/historique').then(r => r.json()).then(h => { $('annulerJointure').style.display = h.jointure ? '' : 'none'; });
     const liste = l => l.map(c => `« ${esc(c)} »`).join(', ');
     const sig = f ? f.sources.join('|') + '|' + f.lignes.join('+') + '|' + f.mode : '';
     const compris = f && window.DST.memo('fusion.compris') === sig;
