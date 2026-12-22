@@ -138,3 +138,20 @@ def test_routes(client):
     rep = client.get("/api/dev/arbre?n=abc")
     assert rep.status_code == 422 and "nombre" in rep.json()["detail"]
     assert client.get("/api/dev/etat").status_code == 422
+
+
+def test_pensebete_lecture_et_coches(tmp_path):
+    import dev
+    assert dev.lire_pensebete(tmp_path)["present"] is False
+    (tmp_path / dev.PENSE_BETE).write_text("Intro\n[ ] Premier point\n[ ] Second point\nfin\n",
+                                           encoding="utf-8")
+    p = dev.lire_pensebete(tmp_path)
+    assert p["present"] and [i["texte"] for i in p["items"]] == ["Premier point", "Second point"]
+    assert not any(i["fait"] for i in p["items"])
+    assert dev.cocher("Second point", True, tmp_path)["items"][1]["fait"]
+    # une retouche du fichier garde la coche de la case qui subsiste
+    (tmp_path / dev.PENSE_BETE).write_text("[ ] Second point\n", encoding="utf-8")
+    assert dev.lire_pensebete(tmp_path)["items"][0]["fait"]
+    assert not dev.cocher("Second point", False, tmp_path)["items"][0]["fait"]
+    with pytest.raises(dev.ErreurGit):
+        dev.cocher("Inconnu", True, tmp_path)

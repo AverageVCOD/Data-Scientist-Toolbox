@@ -95,7 +95,7 @@ OUTILS = [
     _outil("scipy", "scipy", "SciPy", "Calculs scientifiques et tests statistiques", True,
            ["Nécessaire à scikit-learn", "Les tests statistiques (univariée, bivariée…)"],
            "scikit-learn ne démarre pas."),
-    _outil("openpyxl", "openpyxl", "openpyxl", "Ouvrir les fichiers Excel", False,
+    _outil("openpyxl", "openpyxl", "openpyxl", "Ouvrir les fichiers Excel", True,
            ["Importer un fichier .xlsx"],
            "Tu pourras importer des CSV, mais pas des fichiers Excel.", cat="donnees"),
     _outil("pyreadstat", "pyreadstat", "pyreadstat", "Ouvrir les fichiers SPSS (.sav)", False,

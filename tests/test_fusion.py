@@ -171,3 +171,36 @@ def test_code_r_ne_met_pas_en_facteur_une_colonne_absorbee(client):
     assert "espece_ajout" in code and 'df[[\\"espece_ajout\\"]] <- NULL' in code
     liste = code.split("Types finaux")[1].split("factor(df[[v]])")[0]
     assert "espece" in liste and "espece_ajout" not in liste
+
+
+def test_jointure_dit_qu_elle_repete_des_lignes():
+    import fusion
+    import pandas as pd
+    avant = pd.DataFrame({"id": [1, 2, 3]})
+    apres = pd.DataFrame({"id": [1, 1, 2], "v": [5, 6, 7]})
+    _, _, avert = fusion._jointure({"mode": "using", "cles": ["id"], "garder": "left"},
+                                   avant, apres, pd)
+    assert any("1 ligne(s) du jeu actuel ont plusieurs correspondances" in a for a in avert)
+
+
+def test_pas_de_faux_cent_pour_cent():
+    import lecture
+    assert lecture._pct_uniques(2403 / 2413) == "99,5"
+    assert lecture._pct_uniques(0.99999) == "99,9"
+    assert lecture._pct_uniques(0.5) == "50"
+
+
+def test_on_peut_retirer_des_doublons_apparus_apres_un_premier_retrait(client):
+    """Relecture du 22/12 (X01) : regrouper des écritures crée de nouveaux doublons, qui doivent
+    pouvoir être retirés eux aussi."""
+    _projet(client, "impasse doublons",
+            "ville;n\nParis;1\nparis;1\nLyon;2\nLyon;2\nNice;3\nLille;4\nBrest;5\nMetz;6\n")
+    etape = {"op": "doublons", "col": "*"}
+    assert client.post(OPERATION, json=etape).status_code == 200
+    groupe = {"op": "remplacer", "col": "ville", "table": {"paris": "Paris"}}
+    assert client.post(OPERATION, json=groupe).status_code == 200
+    rep = client.post(OPERATION, json=etape)
+    assert rep.status_code == 200, rep.text
+    assert client.post(OPERATION, json=etape).status_code == 422          # plus aucun doublon
+    code = client.post("/api/projets/exemple/brut")
+    assert code.status_code == 200

@@ -746,7 +746,7 @@
    "id": "bootstrap",
    "terme": "bootstrap",
    "categorie": "methodes",
-   "def": "Une méthode qui refait le calcul sur de nombreux échantillons tirés avec remise dans tes propres données, pour voir à quel point le résultat varie. DST l'utilise pour encadrer les tailles d'effet."
+   "def": "Une méthode qui refait le calcul sur de nombreux échantillons tirés avec remise dans tes propres données, pour voir à quel point le résultat varie. DST l'utilise pour encadrer les tailles d'effet d et r."
   },
   {
    "id": "analyse-sensibilite",

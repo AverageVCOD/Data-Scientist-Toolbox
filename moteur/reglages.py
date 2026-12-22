@@ -181,7 +181,7 @@ LIMITES = [
      "Le t-SNE devient lent sur beaucoup de lignes : au-delà, il travaille sur un tirage au hasard "
      "(même graine).", 4000, 200, 20000, True),
     ("bootstrap_n", "Analyses", "Rééchantillonnages pour les intervalles de confiance",
-     "Nombre de tirages avec remise qui servent à encadrer une taille d'effet (plus il y en a, "
+     "Nombre de tirages avec remise qui servent à encadrer d et r (plus il y en a, "
      "plus l'encadrement est stable, mais plus le calcul est long).", 1000, 200, 10000, True),
     ("seuil_fuite", "Modèles", "Alerte « fuite de données » à partir de",
      "Corrélation (valeur absolue) ou pureté entre une variable et la cible.", 0.98, 0.5, 1.0,

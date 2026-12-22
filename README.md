@@ -83,18 +83,11 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 ## Changelog depuis le dernier push
 *(Cette section s'accumule lot après lot ; elle est vidée quand l'auteur dit avoir poussé : elle décrit ce qui a changé depuis la dernière version envoyée sur GitHub.)*
 
-### Lot du 21/12 (suite)
-- **Carte** : légende de taille (trois repères petit, milieu, grand) sous la légende de couleur quand une variable donne la taille des points.
-- **Carte** : bouton « Recalculer avec les points à l'écran » (puis « Recalcul avec toutes les valeurs ») : la carte, sa légende, ses couleurs et ses tailles ne reposent que sur les points visibles ; les analyses des autres pages gardent toutes les lignes. Le code R exporté filtre la même zone.
-- **Import, onglet « Tableau »** : un filtre ou une recherche s'applique avec Entrée ou en cliquant ailleurs, au lieu de recharger à chaque lettre (on ne perd plus la zone de texte).
-- **Tableaux repliables** : plus de double tableau à dérouler (par exemple dans Séries temporelles).
-- **Boutons figés pendant un calcul** : une bulle « Changement en cours… » explique pourquoi rien ne répond (case « Utiliser le jeu modifié », par exemple).
-- **Code R** : après « Fusionner deux colonnes », le script ne tente plus de transformer en facteur la colonne absorbée (erreur « le tableau de remplacement a 0 ligne »).
-- **Cours** : six cours de Eirini VOTSI (Big Data et les six V, régression linéaire simple et multiple, Ridge, Lasso, validation croisée) dans l'aide « ? » et le lexique, avec son nom à la place de la mention « temporaire ».
-- **Carte, « Cadrer sur »** : sous un pays, une seconde liste pour cadrer sur une de ses régions (niveau « Régions du monde » téléchargé), noms en français ; et un cadrage « Là où il y a le plus de points ».
-- **Code R** : le bouton Télécharger se déroule : « Télécharger et ouvrir dans RStudio », ou ouvrir le dossier des fichiers.
-- **Cases à cocher** : supprimer plusieurs colonnes presque identiques d'un coup (Vérification, Doublons) ; installer ou désinstaller plusieurs outils d'un coup (Mon ordinateur), la sélection survit aux rafraîchissements.
-- **Import, onglet « Tableau »** : un pourcentage de lignes se compte sur tout le jeu (10 % du jeu = 240 lignes), même avec un filtre.
-- **Carte** : « Autres » prend le vrai nom quand il ne cache qu'une modalité ; le recalcul sur les points à l'écran garde la vue.
-- **Ajouter un fichier** : jointures « toutes les lignes du jeu actuel » (left) et « toutes les lignes du fichier ajouté » (right).
-- **README** : nouvelle partie « Vous voulez vous approprier DST ? Faites-vous plaisir » (outils, lancement, tests, repères dans le code).
+### Lot du 21/12 (après le push de 17 h 56)
+- **Cours** : dans « Big Data et les six V », la définition de Volume suit exactement le polycopié de Eirini VOTSI.
+
+### Lot du 22/12, A : justesse et blocages
+- **Bivariée** : les intervalles de confiance de η², ε² et V de Cramér sont corrigés (la valeur observée restait souvent hors de l'intervalle) ; beaucoup plus rapide sur les gros fichiers.
+- **Doublons** : on peut les retirer une seconde fois quand une modification en a créé de nouveaux.
+- **Excel** : l'outil nécessaire est installé avec « Installer l'essentiel ».
+- **Import** : plus de « 100 % de valeurs différentes » quand des valeurs se répètent ; une jointure indique les lignes qu'elle répète.

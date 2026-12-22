@@ -6,6 +6,7 @@ Les lignes où l'une des deux variables est vide sont ignorées et comptées (T3
 """
 import numpy as np
 
+import intervalles
 import reglages as prefs
 import univarie
 from reglages import ErreurImport
@@ -60,16 +61,13 @@ def _etape(question, oui, non, reponse, valeur=None):
             "valeur": valeur}
 
 
-def _ic_effet(fonction, entrees, par_groupe=True):
-    """Intervalle de confiance à 95 % d'une taille d'effet par bootstrap (tirages avec remise,
-    graine fixe : le résultat se reproduit). `entrees` : liste de groupes, ou de couples."""
+def _ic_effet(fonction, groupes):
+    """Intervalle de confiance à 95 % d'une taille d'effet signée par bootstrap (tirages avec
+    remise, graine fixe : le résultat se reproduit). `groupes` : la liste des groupes."""
     tirage = np.random.RandomState(prefs.graine())
     valeurs = []
     for _ in range(lim('bootstrap_n')):
-        if par_groupe:
-            essai = [g[tirage.randint(0, len(g), len(g))] for g in entrees]
-        else:
-            essai = entrees[tirage.randint(0, len(entrees), len(entrees))]
+        essai = [g[tirage.randint(0, len(g), len(g))] for g in groupes]
         try:
             v = fonction(essai)
         except (ValueError, ZeroDivisionError, FloatingPointError):
@@ -89,32 +87,31 @@ def _cohen(gs):
 
 
 def _r_rangs(gs):
+    """Corrélation bisériale des rangs, avec son signe."""
     from scipy import stats
     g1, g2 = gs
-    return abs(2 * stats.mannwhitneyu(g1, g2).statistic / (len(g1) * len(g2)) - 1)
+    return 2 * stats.mannwhitneyu(g1, g2).statistic / (len(g1) * len(g2)) - 1
 
 
-def _eta2(gs):
-    tout = np.concatenate(gs)
-    ssb = sum(len(g) * (g.mean() - tout.mean()) ** 2 for g in gs)
-    return ssb / ((tout - tout.mean()) ** 2).sum()
-
-
-def _epsilon2(gs):
-    from scipy import stats
-    return stats.kruskal(*gs).statistic / (sum(len(g) for g in gs) - 1)
-
-
-def _cramer(lignes):
-    """V de Cramér d'un échantillon de couples (modalité de a, modalité de b)."""
-    from scipy import stats
-    croise = np.zeros((lignes[:, 0].max() + 1, lignes[:, 1].max() + 1))
-    np.add.at(croise, (lignes[:, 0], lignes[:, 1]), 1)
-    croise = croise[croise.sum(axis=1) > 0][:, croise.sum(axis=0) > 0]
-    if min(croise.shape) < 2:
-        return None
-    khi = stats.chi2_contingency(croise, correction=False)[0]
-    return np.sqrt(khi / (croise.sum() * (min(croise.shape) - 1)))
+def _ic_deux_groupes(mesure, gs, valeur):
+    """Intervalle du d de Cohen ou de r (deux groupes) : bootstrap, ou formule des grands
+    effectifs au-delà de 20 000 lignes (le résultat est le même, sans l'attente). r est affiché
+    sans signe : s'il peut être nul, son intervalle part de 0."""
+    n1, n2 = len(gs[0]), len(gs[1])
+    if n1 + n2 <= 20000:
+        ic = _ic_effet(mesure, gs)
+    else:
+        if mesure is _cohen:
+            centre, ecart = valeur, np.sqrt((n1 + n2) / (n1 * n2) + valeur ** 2 / (2 * (n1 + n2)))
+        else:
+            centre, ecart = _r_rangs(gs), np.sqrt((n1 + n2 + 1) / (3 * n1 * n2))
+        ic = [_f(centre - 1.96 * ecart), _f(centre + 1.96 * ecart)]
+    if not ic or mesure is _cohen:
+        return ic
+    bas, haut = ic
+    if bas <= 0 <= haut:
+        return [0.0, _f(max(-bas, haut))]
+    return [_f(min(abs(bas), abs(haut))), _f(max(abs(bas), abs(haut)))]
 
 
 def _sans_atypiques(sous, a, b, quanti):
@@ -387,11 +384,13 @@ def _ll(a, b, sous, ordres):
                "Test exact de Fisher", "Khi-deux d'indépendance",
                obs.shape == (2, 2) and bool((attendu < 5).any()),
                f"{100 * faibles:.0f} % des cases ont un effectif attendu < 5")]}
-    codes = np.column_stack([pd.factorize(ta)[0], pd.factorize(tb)[0]])
+    khi_v = stats.chi2_contingency(obs, correction=False)[0]
+    ic_v = intervalles.cramer(khi_v, (obs.shape[0] - 1) * (obs.shape[1] - 1), obs.sum(),
+                              min(obs.shape)) if min(obs.shape) > 1 else None
     return {"cas": "ll", "arbre": arbre, "choix": choix, "principal": principal,
             "phrase": phrase,
             "autres": tests + [{"nom": "V de Cramér (force de la liaison)", "stat": _f(v),
-                                "p": None, "ic": _ic_effet(_cramer, codes, par_groupe=False)}],
+                                "p": None, "ic": [_f(x) for x in ic_v] if ic_v else None}],
             "lignes": [str(m) for m in croise.index], "colonnes": [str(m) for m in croise.columns],
             "effectifs": obs.tolist(), "attendus": [[_f(c) for c in r] for r in attendu],
             "residus": [[_f(c) for c in r] for r in residus],
@@ -564,9 +563,13 @@ def _ql(a, b, sous, ordres, discrete=False, forcer=False, sensibilite=True):
         elif principal["p"] < lim('seuil_alpha'):
             post = _games_howell(noms, gs) if param else _paires_rangs(noms, gs)
     if taille and taille["valeur"] is not None:
-        mesure = _cohen if k == 2 and param else _r_rangs if k == 2 else \
-            _eta2 if param else _epsilon2
-        taille["ic"] = _ic_effet(mesure, gs)
+        n_tot = sum(len(g) for g in gs)
+        if k == 2:
+            taille["ic"] = _ic_deux_groupes(_cohen if param else _r_rangs, gs, taille["valeur"])
+        elif param:
+            taille["ic"] = intervalles.eta2(taille["valeur"], k - 1, n_tot - k)
+        else:
+            taille["ic"] = intervalles.epsilon2(principal["stat"], k, n_tot)
     sig = principal["p"] < lim('seuil_alpha')
     phrase = f"{principal['nom']} : {principal['stat_nom']} = {nb(principal['stat'])}, "
     ddl = principal.get("ddl")

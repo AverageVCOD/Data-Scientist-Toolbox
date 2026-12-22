@@ -255,6 +255,12 @@ def _jointure(options, avant, apres, pd):
                      f"celles de l'autre jeu qui ont la même clé. Le résultat compte "
                      f"{len(fusion)} lignes (jeu actuel : {len(avant)}, fichier ajouté : "
                      f"{len(apres)}).")
+    fois = cle_a[~vide_a].map(cle_b[~vide_b].value_counts()).fillna(0)
+    repetees = int((fois > 1).sum())
+    if repetees and not (dup_a and dup_b):
+        avert.append(f"{repetees} ligne(s) du jeu actuel ont plusieurs correspondances : elles "
+                     f"sont répétées (jusqu'à {int(fois.max())} fois). Une colonne qui ne se "
+                     "répétait pas, comme un identifiant, se répétera dans le résultat.")
     if not len(fusion):
         avert.append("Aucune ligne n'a de correspondance : la jointure donnerait un jeu vide.")
     elif not (cle_a[~vide_a].isin(ens_b)).any():

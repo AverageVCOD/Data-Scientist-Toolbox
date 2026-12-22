@@ -92,8 +92,8 @@ def feuilles_excel(chemin):
         classeur.close()
         return noms
     except ImportError:
-        raise ErreurImport("Il manque l'outil openpyxl pour lire Excel. Ouvre l'Accueil, onglet "
-                           "« Mon ordinateur », puis clique sur « Tout installer ».")
+        raise ErreurImport("Il manque l'outil openpyxl pour lire Excel. Sur l'Accueil, clique sur "
+                           "« Installer l'essentiel ».")
     except Exception:
         raise ErreurImport("Ce fichier n'est pas un classeur Excel (.xlsx) valide.")
 
@@ -275,6 +275,13 @@ def unite_dominante(valeurs):
     return float(len(avec) / len(lus)), str(unite.index[0])
 
 
+def _pct_uniques(part):
+    """Pourcentage à afficher : jamais « 100 » quand certaines valeurs se répètent."""
+    if part < 0.99:
+        return str(round(100 * part))
+    return f"{int(1000 * part) / 10:.1f}".replace(".", ",")
+
+
 def _type(serie, nom, pd):
     """Renvoie (type, pourquoi, indice). L'indice signale une colonne à vérifier."""
     nn = int(serie.notna().sum())
@@ -351,9 +358,9 @@ def _type(serie, nom, pd):
                 "Toutes les valeurs sont différentes : identifiant ou texte ?"
         return "texte", "Chaque valeur est unique", indice or "Identifiant ou texte ?"
     if part_uniques > SEUIL_TEXTE:
-        return "texte", f"{round(100 * part_uniques)} % de valeurs différentes", indice
+        return "texte", f"{_pct_uniques(part_uniques)} % de valeurs différentes", indice
     if part_uniques > SEUIL_CATEGORIE:
-        return "texte", f"{round(100 * part_uniques)} % de valeurs différentes", \
+        return "texte", f"{_pct_uniques(part_uniques)} % de valeurs différentes", \
             indice or "Texte ou catégorie ?"
     return "qualitative nominale", f"{uniques} valeurs différentes", \
         indice or "Beaucoup de modalités : catégorie ou texte ?"

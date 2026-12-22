@@ -489,8 +489,6 @@ def ajouter_operation(corps):
     if op == "doublons":
         if not doublons(df, types)["n"]:
             raise ErreurImport("Il n'y a aucune ligne en double.")
-        if any(e["op"] == "doublons" for e in _operations_actives()):
-            raise ErreurImport("Les lignes en double ont déjà été retirées.")
         ops = lire_operations()
         ops["etapes"].append({"op": "doublons", "col": "*"})
         _ecrire_json(OPERATIONS, ops)
