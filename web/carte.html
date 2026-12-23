@@ -14,10 +14,10 @@
     <div class="split">
       <div class="card">
         <h2 data-aide="latitude-longitude">Les coordonnées</h2>
-        <label class="small muted" for="lat">Colonne de latitude</label>
+        <label class="small muted" for="lat">Variable de latitude</label>
         <select class="sel" id="lat" style="width:100%"></select>
         <p class="small muted" id="infoLat" style="margin:4px 0 0"></p>
-        <label class="small muted" for="lon" style="display:block;margin-top:12px">Colonne de longitude</label>
+        <label class="small muted" for="lon" style="display:block;margin-top:12px">Variable de longitude</label>
         <select class="sel" id="lon" style="width:100%"></select>
         <p class="small muted" id="infoLon" style="margin:4px 0 0"></p>
         <h2 style="margin-top:18px">L'aspect des points</h2>
@@ -44,10 +44,10 @@
       </div>
       <div>
         <div id="exploit" style="margin:0 0 10px"></div>
-        <div id="resultat"><div class="tip">Choisis la colonne de latitude et la colonne de longitude : la carte s'affiche aussitôt. Molette pour zoomer, glisser pour se déplacer.</div></div>
+        <div id="resultat"><div class="tip">Choisis la variable de latitude et la variable de longitude : la carte s'affiche aussitôt. Molette pour zoomer, glisser pour se déplacer.</div></div>
         <details class="plus" style="margin-top:14px"><summary class="small"><b>Ce que cette carte fait, et ce qu'elle ne fait pas</b></summary>
           <ul class="small" style="margin:8px 0 0;padding-left:18px">
-            <li>Elle ne lit que <b>deux colonnes de nombres : la latitude et la longitude</b>, en degrés décimaux (par exemple 48,85 et 2,35). Elle ne lit ni GeoJSON, ni Shapefile, ni adresses, ni polygones.</li>
+            <li>Elle ne lit que <b>deux variables de nombres : la latitude et la longitude</b>, en degrés décimaux (par exemple 48,85 et 2,35). Elle ne lit ni GeoJSON, ni Shapefile, ni adresses, ni polygones.</li>
             <li>« Pays » et « Continent » sont <b>calculés d'après les coordonnées</b>, avec les contours embarqués (Natural Earth) : un point en mer à moins de 200 km d'une côte est rattaché au pays le plus proche, plus loin il reste gris. Le continent suit Natural Earth (la Russie est en Europe, la Turquie en Asie). Les frontières contestées ou récentes peuvent différer de ce que tu attends.</li>
             <li>Elle ne dessine que des <b>points</b> : pas de zones colorées, de routes ni de trajets.</li>
             <li>Le fond est par défaut un <b>contour des pays du monde</b>, embarqué dans DST : pas de villes ni de routes. En option, tu peux télécharger (une fois) un <b>relief</b>, les <b>régions du monde</b> ou les <b>départements de France</b> : ressources open source (Natural Earth, domaine public ; contours français sous Licence Ouverte 2.0).</li>
@@ -75,7 +75,7 @@
   const RAD = Math.PI / 180;
   const CONTINENTS = { 'Europe': [-25, 34, 45, 72], 'Afrique': [-20, -36, 52, 38], 'Asie': [30, -11, 150, 60],
     'Amérique du Nord': [-170, 7, -50, 75], 'Amérique du Sud': [-85, -56, -33, 14], 'Océanie': [110, -48, 180, -2] };
-  const ASTUCE = '<div class="tip">Choisis la colonne de latitude et la colonne de longitude : la carte s\'affiche aussitôt. Molette pour zoomer, glisser pour se déplacer.</div>';
+  const ASTUCE = '<div class="tip">Choisis la variable de latitude et la variable de longitude : la carte s\'affiche aussitôt. Molette pour zoomer, glisser pour se déplacer.</div>';
   let ressources = [], reliefImg = null, detailDonnees = {};
   let cand = null, res = null, vue = null, pays = [], fond = { petit: null, grand: null }, cadrage = 'auto';
   const exploit = { lat: null, lon: null, couleur: null, taille: null, zone: null, cadre: null, pt: 1, detail: 'pays', relief: false };
@@ -307,11 +307,14 @@
       + res.avis.map(a => `<div class="tip" style="margin-top:8px">${esc(a)}</div>`).join('');
   }
   function menus() {
-    $('lat').innerHTML = '<option value="">— choisir —</option>' + cand.nums.map(n => `<option>${esc(n.nom)}</option>`).join('');
+    /* latitude et longitude : les variables de type « coordonnée » quand il y en a au moins deux */
+    const coords = cand.nums.filter(n => cand.coord.includes(n.nom)), pos = coords.length >= 2 ? coords : cand.nums;
+    const mesures = cand.nums.filter(n => !cand.coord.includes(n.nom));
+    $('lat').innerHTML = '<option value="">— choisir —</option>' + pos.map(n => `<option>${esc(n.nom)}</option>`).join('');
     $('lon').innerHTML = $('lat').innerHTML;
-    const tous = [...cand.nums, ...cand.cats].sort((a, b) => cand.ordre.indexOf(a.nom) - cand.ordre.indexOf(b.nom));
+    const tous = [...mesures, ...cand.cats].sort((a, b) => cand.ordre.indexOf(a.nom) - cand.ordre.indexOf(b.nom));
     $('couleur').innerHTML = '<option value="">— aucune —</option>' + cand.calculees.map(c => `<option value="${c.id}">${esc(c.nom)}</option>`).join('') + '<option disabled>──────────</option>' + tous.map(n => `<option>${esc(n.nom)}</option>`).join('');
-    $('taille').innerHTML = '<option value="">— aucune —</option><option disabled>──────────</option>' + cand.nums.map(n => `<option>${esc(n.nom)}</option>`).join('');
+    $('taille').innerHTML = '<option value="">— aucune —</option><option disabled>──────────</option>' + mesures.map(n => `<option>${esc(n.nom)}</option>`).join('');
     const monde = '<option value="auto">Tous mes points</option><option value="dense">Là où il y a le plus de points</option><option value="monde">Le monde entier</option>';
     $('cadrer').innerHTML = monde + '<optgroup label="Un continent">' + Object.keys(CONTINENTS).map(c => `<option value="c:${esc(c)}">${esc(c)}</option>`).join('') + '</optgroup>'
       + (pays.length ? '<optgroup label="Un pays (son plus grand morceau)">' + pays.map(p => `<option value="p:${p.iso}">${esc(p.nom)}</option>`).join('') + '</optgroup>' : '');
@@ -347,7 +350,7 @@
     note(''); infos();
     const r = reglages(); window.DST.memo(CLE, r);
     if (!r.lat || !r.lon) { res = null; $('resultat').innerHTML = ASTUCE; $('exploit').innerHTML = ''; bilan(); return; }
-    if (r.lat === r.lon) { note('Choisis deux colonnes différentes pour la latitude et la longitude.'); return; }
+    if (r.lat === r.lon) { note('Choisis deux variables différentes pour la latitude et la longitude.'); return; }
     const mien = ++jeton;
     try {
       const nouveau = await post('/api/carte', { lat: r.lat, lon: r.lon, couleur: r.couleur || null, taille: r.taille || null, zone: exploit.zone });
@@ -386,8 +389,8 @@
       cand.ordre = [...cand.nums, ...cand.cats].map(n => n.nom);
       const assez = cand.nums.length >= 2;
       if (!assez) {
-        $('vide').hidden = false; $('videTitre').textContent = 'Il manque deux colonnes de nombres';
-        $('videTexte').innerHTML = 'Une carte a besoin d\'une colonne de <b>latitude</b> et d\'une colonne de <b>longitude</b>, toutes deux numériques. Vérifie les types dans l\'<a href="importer.html">Import</a> (une latitude écrite avec une virgule ou des degrés « 48°51′ » n\'est pas lue comme un nombre).';
+        $('vide').hidden = false; $('videTitre').textContent = 'Il manque deux variables de nombres';
+        $('videTexte').innerHTML = 'Une carte a besoin d\'une variable de <b>latitude</b> et d\'une variable de <b>longitude</b>, toutes deux numériques. Vérifie les types dans l\'<a href="importer.html">Import</a> (une latitude écrite avec une virgule ou des degrés « 48°51′ » n\'est pas lue comme un nombre).';
         return;
       }
       try { ressources = await api('/api/ressources'); } catch (e) { ressources = []; }
@@ -406,7 +409,7 @@
       if (m && Array.isArray(m.zone) && m.zone.length === 4) exploit.zone = m.zone;
       menuDetail(); await Promise.all([chargerDetail(), chargerRelief()]);
       if (!cadrage.startsWith('r:')) cadrage = cadrageActuel(); majSous(cadrage.startsWith('r:') ? cadrage : ''); infos();
-      if (!lat || !lon) { $('resultat').innerHTML = '<div class="tip">DST n\'a pas reconnu de colonne de latitude et de longitude (noms comme « latitude », « lon »). Choisis-les dans les menus : la carte s\'affiche aussitôt.</div>'; return; }
+      if (!lat || !lon) { $('resultat').innerHTML = '<div class="tip">DST n\'a pas reconnu de variable de latitude et de longitude (noms comme « latitude », « lon »). Choisis-les dans les menus : la carte s\'affiche aussitôt.</div>'; return; }
       await calculer();
     } catch (e) { note(e.message); }
   })();

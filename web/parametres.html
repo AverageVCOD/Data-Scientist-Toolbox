@@ -28,7 +28,7 @@
   <div class="card" id="pagesInutiles">
     <h2>Pages du menu</h2>
     <label class="small"><input type="checkbox" id="masquer_inutiles"> Masquer les pages inutiles pour ce jeu de données (elles disparaissent du menu)</label>
-    <p class="muted small">Activé par défaut : une page qui ne peut rien faire avec tes données (la série temporelle sans colonne de date, l'AFCM sans colonne qualitative…) est retirée du menu. La liste complète reste visible, grisée avec la raison, dans le bilan de l'Accueil, et une page ouverte à la main explique ce qui lui manque.</p>
+    <p class="muted small">Activé par défaut : une page qui ne peut rien faire avec tes données (la série temporelle sans variable de date, l'AFCM sans variable qualitative…) est retirée du menu. La liste complète reste visible, grisée avec la raison, dans le bilan de l'Accueil, et une page ouverte à la main explique ce qui lui manque.</p>
   </div>
   <div class="card" id="graphiquesCarte">
     <h2>Graphiques</h2>
@@ -41,14 +41,14 @@
   <div class="card" id="gigo">
     <h2 data-aide="gigo">Mode GIGO (Garbage In, Garbage Out)</h2>
     <label class="small"><input type="checkbox" id="gigo_actif"> Mode GIGO activé</label>
-    <p class="muted small" style="margin-bottom:0">Activé par défaut : DST refuse de lancer une analyse tant que le type d'une colonne n'est pas confirmé (page Import), ou qu'il reste des lignes en double (Vérification et nettoyage). Des données douteuses donnent des résultats douteux : ce garde-fou t'oblige à les regarder d'abord. Désactivé, tu peux analyser sans valider, à tes risques.</p>
+    <p class="muted small" style="margin-bottom:0">Activé par défaut : DST refuse de lancer une analyse tant que le type d'une variable n'est pas confirmé (page Import), ou qu'il reste des lignes en double (Vérification et nettoyage). Des données douteuses donnent des résultats douteux : ce garde-fou t'oblige à les regarder d'abord. Désactivé, tu peux analyser sans valider, à tes risques.</p>
   </div>
   <div class="card">
     <h2>Affichage des nombres des données</h2>
     <p class="muted small">Dans l'import et la vérification : aucune décimale pour une variable discrète ; pour une variable continue, autant de décimales que dans ton fichier (au moins une, ainsi 5 s'affiche 5,0).</p>
     <label class="muted small" for="decimales_max">Décimales affichées au maximum</label>
     <input class="in" id="decimales_max" type="number" min="1" max="8" style="width:90px">
-    <p class="muted small" style="margin-bottom:0">Quand une colonne en a davantage, DST l'indique : « affichage limité à N décimales ». Les calculs gardent toute la précision.</p>
+    <p class="muted small" style="margin-bottom:0">Quand une variable en a davantage, DST l'indique : « affichage limité à N décimales ». Les calculs gardent toute la précision.</p>
   </div>
   <div class="card">
     <h2>Tableau de l'Import</h2>
@@ -58,9 +58,9 @@
     <p class="muted small" style="margin-bottom:0">Un nombre de lignes (1200) ou un pourcentage du jeu (15 %) : « 1200 » et « 15 % » sont tous deux valables.</p>
   </div>
   <div class="card adv">
-    <h2>Types de colonnes</h2>
+    <h2>Types de variables</h2>
     <label class="small"><input type="checkbox" id="forcer_types"> Forcer les types</label>
-    <p class="muted small">Par défaut, DST ne propose pas un type qui n'aurait pas de sens : un identifiant avec des doublons ou des valeurs manquantes, une mesure à 1 200 valeurs différentes en catégorie, du texte en nombre. Activé, tu peux tout choisir, à tes risques, et DST ne te demande plus confirmation avant de forcer une colonne en nombre (Vérification › Valeurs en nombres).</p>
+    <p class="muted small">Par défaut, DST ne propose pas un type qui n'aurait pas de sens : un identifiant avec des doublons ou des valeurs manquantes, une mesure à 1 200 valeurs différentes en catégorie, du texte en nombre. Activé, tu peux tout choisir, à tes risques, et DST ne te demande plus confirmation avant de forcer une variable en nombre (Vérification › Valeurs en nombres).</p>
     <label class="small"><input type="checkbox" id="types_techniques"> Afficher les types en noms techniques</label>
     <p class="muted small" style="margin-bottom:0">Désactivé : « quantitative discrète », « quantitative continue ». Activé : « entier (int) », « réel (float) », « facteur (factor) », « liste ordonnée (enum) »… pour faire le lien avec le code.</p>
   </div>
@@ -181,14 +181,19 @@
   try { const n = sessionStorage.getItem('dst.parametres'); if (n && document.getElementById('p-' + n)) montrer(n); } catch (e) { /* facultatif */ }
   function filtrer() {
     const q = sans($('chercher').value.trim());
-    let n = 0;
+    let n = 0, avances = 0;
     document.querySelectorAll('.tabpane .card').forEach(c => {
       if (!q) { c.hidden = false; return; }
       const texte = sans(c.textContent + ' ' + [...c.querySelectorAll('select option')].map(o => o.textContent).join(' '));
-      c.hidden = !texte.includes(q); if (!c.hidden) n++;
+      let trouve = texte.includes(q);
+      /* un réglage caché par le mode simple n'est pas compté comme affiché */
+      c.hidden = false;
+      if (trouve && getComputedStyle(c).display === 'none') { trouve = false; avances++; }
+      c.hidden = !trouve; if (trouve) n++;
     });
     document.querySelectorAll('.tabpane').forEach(p => { p.classList.toggle('on', q ? !!p.querySelector('.card:not([hidden])') : document.querySelector(`#tabs button.on`).dataset.t === p.id.slice(2)); });
-    $('trouves').textContent = q ? (n ? `${n} réglage(s) trouvé(s), toutes rubriques confondues` : 'Aucun réglage ne correspond.') : '';
+    $('trouves').textContent = q ? (n ? `${n} réglage(s) trouvé(s), toutes rubriques confondues` : 'Aucun réglage ne correspond.')
+      + (avances ? ` (${avances} autre(s) en mode avancé)` : '') : '';
   }
   $('chercher').oninput = filtrer;
   const remplir = () => {

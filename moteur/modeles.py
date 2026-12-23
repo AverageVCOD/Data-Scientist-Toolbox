@@ -234,7 +234,7 @@ def problemes(spec):
     par_nom, res = {c["nom"]: c for c in cols}, []
     cible = spec.get("cible")
     if not cible:
-        res.append("Choisis la colonne à prédire (la cible).")
+        res.append("Choisis la variable à prédire (la cible).")
     elif cible not in par_nom:
         res.append(f"La cible « {cible} » n'existe plus dans le jeu de données.")
     elif not par_nom[cible]["cible_ok"]:

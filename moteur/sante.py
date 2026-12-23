@@ -25,7 +25,8 @@ def _indisponibles(etat):
         return []
     cols = [c for c in etat["colonnes"] if not c["supprimee"]]
     fam = [(c, donnees.famille(c)) for c in cols]
-    nums = [c for c, f in fam if f == "numérique"]
+    # les coordonnées sont des nombres, mais seule la Carte les analyse
+    nums = [c for c, f in fam if f == "numérique" and c["type"] != "coordonnée"]
     cats = [c for c, f in fam if f == "catégorielle"]
     dates = [c for c, f in fam if f == "date"]
     textes = [c for c, f in fam if f == "texte"]
@@ -35,31 +36,31 @@ def _indisponibles(etat):
                and (donnees.famille(c) == "catégorielle" or c.get("uniques", 0) <= 20)]
     cibles_reg = [c for c in nums if c.get("uniques", 0) >= 10]
     manque = {
-        "univarie": (not utiles, "Il n'y a aucune colonne à décrire."),
-        "bivarie": (len(nums) + len(cats) < 2, "Il faut au moins 2 colonnes quantitatives ou "
+        "univarie": (not utiles, "Il n'y a aucune variable à décrire."),
+        "bivarie": (len(nums) + len(cats) < 2, "Il faut au moins 2 variables quantitatives ou "
                                                 "qualitatives."),
-        "multiples": (len(nums) + len(cats) < 3, "Il faut au moins 3 colonnes quantitatives ou "
+        "multiples": (len(nums) + len(cats) < 3, "Il faut au moins 3 variables quantitatives ou "
                                                   "qualitatives."),
-        "acp": (len(nums) < 2, "Il faut au moins 2 colonnes quantitatives."),
-        "corr": (len(nums) < 2, "Il faut au moins 2 colonnes quantitatives."),
-        "afcm": (len(cats) < 2, "Il faut au moins 2 colonnes qualitatives."),
-        "serie": (not (dates and nums), "Il faut une colonne de dates et une colonne "
+        "acp": (len(nums) < 2, "Il faut au moins 2 variables quantitatives."),
+        "corr": (len(nums) < 2, "Il faut au moins 2 variables quantitatives."),
+        "afcm": (len(cats) < 2, "Il faut au moins 2 variables qualitatives."),
+        "serie": (not (dates and nums), "Il faut une variable de dates et une variable "
                                         "quantitative."),
-        "carte": (not carte.possible(), "Il faut deux colonnes de nombres : une latitude "
+        "carte": (not carte.possible(), "Il faut deux variables de nombres : une latitude "
                                         "(entre −90 et 90) et une longitude (entre −180 et 180)."),
-        "texte": (not textes, "Il faut une colonne de texte (des phrases, des avis…)."),
-        "kmeans": (len(nums) < 2, "Il faut au moins 2 colonnes quantitatives."),
-        "cah": (len(nums) < 2, "Il faut au moins 2 colonnes quantitatives."),
-        "archi": (not (classes and utiles > 1), "Il faut une colonne qualitative à prédire "
-                                                 "(2 à 50 modalités) et une autre colonne."),
-        "decoupage": (not utiles, "Il n'y a aucune colonne utilisable.")}
+        "texte": (not textes, "Il faut une variable de texte (des phrases, des avis…)."),
+        "kmeans": (len(nums) < 2, "Il faut au moins 2 variables quantitatives."),
+        "cah": (len(nums) < 2, "Il faut au moins 2 variables quantitatives."),
+        "archi": (not (classes and utiles > 1), "Il faut une variable qualitative à prédire "
+                                                 "(2 à 50 modalités) et une autre variable."),
+        "decoupage": (not utiles, "Il n'y a aucune variable utilisable.")}
     for k in PAGES_REGRESSION.values():
         manque[k] = (not (cibles_reg and utiles > 1),
-                     "Il faut une colonne quantitative à prédire (au moins 10 valeurs "
-                     "différentes) et au moins une autre colonne.")
+                     "Il faut une variable quantitative à prédire (au moins 10 valeurs "
+                     "différentes) et au moins une autre variable.")
     for k in CLASSIFICATIONS:
-        manque[k] = (not (classes and utiles > 1), "Il faut une colonne qualitative à prédire "
-                                                   "(2 à 50 modalités) et une autre colonne.")
+        manque[k] = (not (classes and utiles > 1), "Il faut une variable qualitative à prédire "
+                                                   "(2 à 50 modalités) et une autre variable.")
     return [{"id": k, "texte": f"Page inutilisable avec ce jeu de données : {t}"}
             for k, (hors, t) in manque.items() if hors]
 
@@ -73,12 +74,12 @@ def bilan():
     points = []
     if not noms:
         points.append({"id": "verification", "bloc": "donnees",
-                       "texte": "Le jeu modifié n'a plus aucune colonne : annule une suppression "
+                       "texte": "Le jeu modifié n'a plus aucune variable : annule une suppression "
                                 "dans la Vérification."})
     if etat["a_verifier"]:
         n = etat["a_verifier"]
         points.append({"id": "import", "bloc": "donnees",
-                       "texte": f"{n} colonne{'s' if n > 1 else ''} au type à vérifier."})
+                       "texte": f"{n} variable{'s' if n > 1 else ''} au type à vérifier."})
     for m in modeles.etat_modeles():
         if m["statut"] == "jamais":
             continue
@@ -125,7 +126,7 @@ def preparation():
     etat = donnees.etat()
     if etat.get("vide"):
         return {"vide": True}
-    cle = (donnees.signature(), etat.get("a_verifier", 0))
+    cle = (donnees.signature(), etat.get("a_verifier", 0), str(donnees.lire_normaux()))
     if _PREP.get("cle") != cle:
         _PREP.update(cle=cle, val=_preparation(etat))
     return {**_PREP["val"], "gigo": bool(prefs.lire_config()["gigo"])}
@@ -135,25 +136,27 @@ def _preparation(etat):
     bloquants, conseils = [], []
     n = etat.get("a_verifier", 0)
     if n:
-        bloquants.append({"texte": f"le type de {n} colonne{'s' if n > 1 else ''} n'est pas "
+        bloquants.append({"texte": f"le type de {n} variable{'s' if n > 1 else ''} n'est pas "
                                    "confirmé", "code": "types", "page": "Import",
                           "href": "importer.html"})
     diag = donnees.diagnostic()
     doublons = diag["doublons"]["n"]
-    if doublons:
+    normaux = diag["normaux"]
+    if doublons > normaux["doublons"]:
         phrase = "il reste 1 ligne en double" if doublons == 1 \
             else f"il reste {doublons} lignes en double"
         bloquants.append({"texte": phrase, "code": "doublons", "page": "Vérification et nettoyage",
                           "href": "verification.html#doub"})
-    if diag["atypiques"]:
+    atypiques = [a for a in diag["atypiques"] if a["nom"] not in normaux["atyp"]]
+    if atypiques:
         # une valeur rare n'est pas une erreur (une latitude sud, un sauropode) : on le signale
         # sans bloquer, et le graphique de la variable est dans l'Univariée
-        conseils.append({"texte": f"{len(diag['atypiques'])} variable(s) avec des valeurs "
+        conseils.append({"texte": f"{len(atypiques)} variable(s) avec des valeurs "
                                   "atypiques, à regarder : rares ne veut pas dire fausses",
                          "page": "Vérification et nettoyage", "href": "verification.html#atyp"})
-    na = sum(1 for c in diag["colonnes"] if c["na"])
+    na = sum(1 for c in diag["colonnes"] if c["na"] and c["nom"] not in normaux["na"])
     if na:
-        conseils.append({"texte": f"{na} colonne(s) avec des valeurs manquantes (chaque analyse "
+        conseils.append({"texte": f"{na} variable(s) avec des valeurs manquantes (chaque analyse "
                                   "ignore seulement les lignes incomplètes dans ses propres "
                                   "variables)", "page": "Vérification et nettoyage",
                          "href": "verification.html#na"})

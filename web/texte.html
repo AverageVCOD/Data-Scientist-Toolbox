@@ -9,7 +9,7 @@
   .mots span.tk{border-radius:4px;padding:1px 0;line-height:2.1}
   .mots span.ent{border-bottom:3px solid #3d9b5a}
   .mots sup{font-size:10px;color:#3d9b5a;font-weight:700;margin-left:1px}
-  .barre{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto;gap:8px;align-items:center;font-size:13px;padding:2px 0}
+  .barre{display:grid;grid-template-columns:minmax(90px,190px) minmax(70px,1fr) minmax(0,max-content);gap:8px;align-items:center;font-size:13px;padding:2px 0}
   .barre i{display:block;height:12px;border-radius:3px;background:var(--orange)}
   .barre.gris i{background:#bfc3c8}
   .barre button{background:none;border:0;text-align:left;padding:0;font:inherit;cursor:pointer}
@@ -31,7 +31,7 @@
     <div class="split">
       <div class="card">
         <h2>Tes textes</h2>
-        <p class="small muted" style="margin:0 0 4px">Colonne(s) à analyser</p>
+        <p class="small muted" style="margin:0 0 4px">Variable(s) à analyser</p>
         <div id="colonnes"></div>
         <p class="small muted" style="margin:14px 0 4px">Langue des textes</p>
         <select class="sel" id="langue" aria-label="Langue des textes" style="width:100%"></select>
@@ -97,13 +97,13 @@
     let s = '';
     groupes.forEach(([nom, st], i) => {
       const y = 12 + i * 36;
-      s += `<text x="${g - 8}" y="${y + 15}" text-anchor="end" style="font:12px system-ui;fill:#444">${esc(nom.length > 16 ? nom.slice(0, 15) + '…' : nom)}</text>
+      s += `<text x="${g - 8}" y="${y + 15}" text-anchor="end" style="font:12px system-ui;fill:var(--ink,#444)">${esc(nom.length > 16 ? nom.slice(0, 15) + '…' : nom)}</text>
         <rect x="${sx(st.q1)}" y="${y}" width="${Math.max(2, sx(st.q3) - sx(st.q1))}" height="20" rx="3" fill="${ORANGE}" opacity=".3" stroke="${ORANGE}"/>
         <line x1="${sx(st.mediane)}" y1="${y}" x2="${sx(st.mediane)}" y2="${y + 20}" stroke="#a85a10" stroke-width="2.4"/>
-        <circle cx="${sx(st.moyenne)}" cy="${y + 10}" r="4.2" fill="#fff" stroke="#242424" stroke-width="1.6"/>`;
+        <circle cx="${sx(st.moyenne)}" cy="${y + 10}" r="4.2" style="fill:var(--white,#fff);stroke:var(--ink,#242424)" stroke-width="1.6"/>`;
     });
     const pas = (b - a) / 4;
-    for (let k = 0; k <= 4; k++) { const v = a + k * pas, x = g + k * (l - g - 14) / 4; s += `<line x1="${x}" y1="${h - 22}" x2="${x}" y2="${h - 18}" stroke="#aaa"/><text x="${x}" y="${h - 6}" text-anchor="middle" style="font:11px system-ui;fill:#6b6e72">${fr(v, chiffres(v))}</text>`; }
+    for (let k = 0; k <= 4; k++) { const v = a + k * pas, x = g + k * (l - g - 14) / 4; s += `<line x1="${x}" y1="${h - 22}" x2="${x}" y2="${h - 18}" stroke="#aaa"/><text x="${x}" y="${h - 6}" text-anchor="middle" style="font:12px system-ui;fill:var(--mut,#6b6e72)">${fr(v, chiffres(v))}</text>`; }
     return `<svg viewBox="0 0 ${l} ${h}" style="width:100%;max-width:${l}px" role="img" aria-label="Boîtes par groupe">${s}</svg>`;
   }
   function zipf(z) {
@@ -114,8 +114,8 @@
     return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:${w}px" role="img" aria-label="Loi de Zipf">
       <line x1="${g}" y1="${h - 34}" x2="${w - 12}" y2="${h - 34}" stroke="#aaa"/><line x1="${g}" y1="12" x2="${g}" y2="${h - 34}" stroke="#aaa"/>
       ${pts.map(([x, y]) => `<circle cx="${sx(x)}" cy="${sy(y)}" r="3" fill="${ORANGE}"/>`).join('')}${droite}
-      <text x="${w / 2}" y="${h - 8}" text-anchor="middle" style="font:12px system-ui;fill:#6b6e72">rang du mot (échelle logarithmique)</text>
-      <text x="12" y="${h / 2}" transform="rotate(-90 12 ${h / 2})" text-anchor="middle" style="font:12px system-ui;fill:#6b6e72">fréquence (log)</text></svg>`;
+      <text x="${w / 2}" y="${h - 8}" text-anchor="middle" style="font:12px system-ui;fill:var(--mut,#6b6e72)">rang du mot (échelle logarithmique)</text>
+      <text x="12" y="${h / 2}" transform="rotate(-90 12 ${h / 2})" text-anchor="middle" style="font:12px system-ui;fill:var(--mut,#6b6e72)">fréquence (log)</text></svg>`;
   }
   const barres = (liste, cle, gris) => {
     const mx = Math.max(...liste.map(x => x[cle]), 1);
@@ -301,7 +301,7 @@
   }
   async function lancer() {
     note(''); choisies = [...document.querySelectorAll('#colonnes input:checked')].map(i => i.value);
-    if (!choisies.length) { note('Choisis au moins une colonne de texte.'); return; }
+    if (!choisies.length) { note('Choisis au moins une variable de texte.'); return; }
     const l = cand.langues.find(x => x.id === langue());
     if (!l.pret) {
       /* rien ne s'installe au simple choix de la langue : c'est le clic sur « Analyser » qui le demande, avec la taille */
@@ -416,17 +416,17 @@
       cand = await api('/api/texte/candidats');
       cand.alpha = (await window.DST.reglages).seuil_alpha; cand.freq_min = (await window.DST.reglages).texte_freq_min;
       if (!cand.textes.length) {
-        $('vide').hidden = false; $('videTitre').textContent = 'Aucune colonne de texte';
-        $('videTexte').innerHTML = 'Cette page analyse des colonnes de type <b>texte</b> (des phrases, des avis, des descriptions…). Vérifie les types dans l\'<a href="importer.html">Import</a>, ou essaie le jeu d\'exemple « avis de lecteurs ».'
-          + (cand.courtes.length ? ` ${cand.courtes.length} colonne(s) de texte très court (moins de ${fr(cand.mots_min, 0)} mots en moyenne : ${cand.courtes.slice(0, 4).map(esc).join(', ')}…) ne sont pas proposées ; le seuil se règle dans <a href="parametres.html">Paramètres</a>.` : '');
+        $('vide').hidden = false; $('videTitre').textContent = 'Aucune variable de texte';
+        $('videTexte').innerHTML = 'Cette page analyse des variables de type <b>texte</b> (des phrases, des avis, des descriptions…). Vérifie les types dans l\'<a href="importer.html">Import</a>, ou essaie le jeu d\'exemple « avis de lecteurs ».'
+          + (cand.courtes.length ? ` ${cand.courtes.length} variable(s) de texte très court (moins de ${fr(cand.mots_min, 0)} mots en moyenne : ${cand.courtes.slice(0, 4).map(esc).join(', ')}…) ne sont pas proposées ; le seuil se règle dans <a href="parametres.html">Paramètres</a>.` : '');
         return;
       }
       lex = cand.listes;
       dessinerLateral();
-      if (cand.courtes.length) $('colonnes').insertAdjacentHTML('afterend', `<p class="small muted" style="margin:6px 0 0">${cand.courtes.length} colonne(s) de texte très court (moins de ${fr(cand.mots_min, 0)} mots en moyenne) ne sont pas proposées : ${cand.courtes.map(esc).join(', ')}.</p>`);
+      if (cand.courtes.length) $('colonnes').insertAdjacentHTML('afterend', `<p class="small muted" style="margin:6px 0 0">${cand.courtes.length} variable(s) de texte très court (moins de ${fr(cand.mots_min, 0)} mots en moyenne) ne sont pas proposées : ${cand.courtes.map(esc).join(', ')}.</p>`);
       majLangueNote();
       $('plein').hidden = false;
-      $('resultat').innerHTML = `<div class="tip">Choisis la ou les colonnes de texte, la langue, et si tu veux une variable pour comparer des groupes (par exemple le profil de l'auteur). DST lit chaque texte avec <b>spaCy</b>, puis mesure sa longueur, son vocabulaire, sa grammaire, sa ponctuation et sa lisibilité. Tout reste sur ton ordinateur.</div>`;
+      $('resultat').innerHTML = `<div class="tip">Choisis la ou les variables de texte, la langue, et si tu veux une variable pour comparer des groupes (par exemple le profil de l'auteur). DST lit chaque texte avec <b>spaCy</b>, puis mesure sa longueur, son vocabulaire, sa grammaire, sa ponctuation et sa lisibilité. Tout reste sur ton ordinateur.</div>`;
       const m = window.DST.memo(CLE);
       if (m) {
         perso = m.perso || []; diviseur = m.diviseur || 1000; vue = m.vue || 'ensemble'; classe = m.classe || 'tous';

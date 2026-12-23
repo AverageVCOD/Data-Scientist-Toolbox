@@ -142,7 +142,7 @@
     if (!dispo.length) return '';
     return `<div class="card" style="margin-top:16px"><h3>Comparer les groupes à une autre variable</h3>
       <p class="small">Choisis une variable : DST regarde si les groupes trouvés se distinguent aussi sur elle. Rien n'est recalculé.</p>
-      <select class="sel" id="comparable" style="width:100%;max-width:420px"><option value="">Aucune</option>${dispo.map(c => `<option value="${esc(c.nom)}" ${comparees[0] === c.nom ? 'selected' : ''}>${esc(c.nom)} (${c.genre === 'quali' ? 'catégories' : 'nombres'})</option>`).join('')}</select>
+      <select class="sel" id="comparable" style="width:100%;max-width:420px"><option value="">Aucune</option>${dispo.map(c => `<option value="${esc(c.nom)}" ${comparees[0] === c.nom ? 'selected' : ''}>${esc(c.nom)} (${c.genre === 'quali' ? 'qualitative' : 'quantitative'})</option>`).join('')}</select>
       <div id="comparaisons" style="margin-top:12px"></div></div>`;
   }
 

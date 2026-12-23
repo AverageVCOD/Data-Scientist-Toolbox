@@ -14,7 +14,7 @@
     <div class="split">
       <div class="card">
         <h2>Ta série</h2>
-        <label class="small muted" for="date">Colonne de dates</label>
+        <label class="small muted" for="date">Variable de dates</label>
         <select class="sel" id="date" style="width:100%"></select>
         <label class="small muted" for="valeur" style="display:block;margin-top:12px">Variable à suivre</label>
         <select class="sel" id="valeur" style="width:100%"></select>
@@ -33,7 +33,7 @@
         <p class="small muted" id="raison" style="margin:8px 0 0"></p>
       </div>
       <div id="exploit" style="margin:0 0 10px"></div>
-      <div id="resultat"><div class="tip">Choisis la colonne de dates et la variable à suivre. DST range les lignes dans l'ordre du temps, en regroupe plusieurs par période si besoin, puis te montre la série, sa décomposition (tendance, saison, reste), ses autocorrélations et la prévision des périodes à venir, testée d'abord sur la fin de ta série.</div></div>
+      <div id="resultat"><div class="tip">Choisis la variable de dates et la variable à suivre. DST range les lignes dans l'ordre du temps, en regroupe plusieurs par période si besoin, puis te montre la série, sa décomposition (tendance, saison, reste), ses autocorrélations et la prévision des périodes à venir, testée d'abord sur la fin de ta série.</div></div>
     </div>
   </section>
 </main>
@@ -52,6 +52,22 @@
 
   /* ----------------------------------------------------------- graphiques */
   const lisible = e => e.length > 7 && /^\d{4}-\d{2}-\d{2}/.test(e) ? e.slice(0, 10) : e;
+  /* graduations de l'axe du temps : des années, des mois ou des jours selon la durée montrée,
+     assez espacées pour ne jamais se chevaucher */
+  function graduations(etiq) {
+    const n = etiq.length, d = etiq.map(e => /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(String(e)));
+    const reguliers = (lib, max) => {
+      const pas = Math.max(1, Math.ceil(n / max));
+      return etiq.map((e, i) => [i, lib(i)]).filter(([i]) => i % pas === 0);
+    };
+    if (d.some(x => !x)) return reguliers(i => lisible(etiq[i]), 6);
+    const mois = i => 12 * d[i][1] + +d[i][2], duree = mois(n - 1) - mois(0);
+    if (duree < 4) return reguliers(i => d[i][3] ? `${d[i][3]}/${d[i][2]}` : `${d[i][2]}/${d[i][1]}`, 7);
+    const annees = duree >= 36, cle = i => annees ? d[i][1] : d[i][1] + d[i][2];
+    const debuts = etiq.map((e, i) => i).filter(i => i ? cle(i) !== cle(i - 1) : !annees || d[0][2] === '01');
+    const pas = Math.max(1, Math.ceil(debuts.length / (annees ? 8 : 6)));
+    return debuts.filter((i, k) => k % pas === 0).map(i => [i, annees ? d[i][1] : `${d[i][2]}/${d[i][1]}`]);
+  }
   function lignes(series, etiq, o = {}) {
     const h = o.h || 240, n = etiq.length;
     const vals = series.flatMap(s => s.v).concat(o.bande ? o.bande.haut.concat(o.bande.bas) : []).filter(v => v !== null && v !== undefined);
@@ -59,8 +75,7 @@
     let a = Math.min(...vals), b = Math.max(...vals); if (a === b) { a -= 1; b += 1; }
     const marge = (b - a) * .06, sx = i => G + i * (W - G - D) / Math.max(n - 1, 1), sy = echelle(a - marge, b + marge, h - B, Hh);
     let s = axes(sx, sy, [], ticks(a - marge, b + marge, 4), '', o.ly || '', h);
-    const pas = Math.max(1, Math.round(n / 6));
-    for (let i = 0; i < n; i += pas) s += `<line x1="${sx(i)}" y1="${h - B}" x2="${sx(i)}" y2="${h - B + 4}" stroke="#aaa"/><text x="${sx(i)}" y="${h - B + 17}" text-anchor="middle">${esc(lisible(etiq[i]))}</text>`;
+    graduations(etiq).forEach(([i, lib]) => { s += `<line x1="${sx(i)}" y1="${h - B}" x2="${sx(i)}" y2="${h - B + 4}" stroke="#aaa"/><text x="${sx(i)}" y="${h - B + 17}" text-anchor="middle">${esc(lib)}</text>`; });
     if (o.zero) s += `<g data-info="Ligne zéro"><line x1="${G}" y1="${sy(0)}" x2="${W - D}" y2="${sy(0)}" stroke="#c9c7c0" stroke-dasharray="3 3"/></g>`;
     if (o.bande) {
       const dec = o.bande.decalage, pts = o.bande.haut.map((v, i) => `${sx(dec + i)},${sy(v)}`).concat(o.bande.bas.map((v, i) => `${sx(dec + i)},${sy(v)}`).reverse());
@@ -126,7 +141,7 @@
   }
 
   /* Quel modèle sert à prévoir l'avenir : le meilleur sur la période de test, ou celui que l'utilisateur choisit */
-  let choix = null, toutes = false, tabPrev = true, corps = null;
+  let choix = null, toutes = false, tabPrev = false, corps = null;
   const COULEURS = [VERT, GRIS, '#9b6bd6', '#5b6fd6', '#c0392b', '#2f8f9d'];
   function vuePrevision() {
     const r = res, t = r.test, p = r.prevision, deb = r.n - t.n;
@@ -146,7 +161,7 @@
       <p class="small">Modèle : <b>${esc(m.nom)}</b> ${m.detail ? `(${esc(m.detail)})` : ''}. La zone orange est un intervalle approximatif à 95 % ; il s'élargit avec l'horizon, car l'incertitude s'accumule.</p>
       ${lignes(traces, etiq, { titre: 'Prévision de ' + r.valeur, bande: { haut: m.haut, bas: m.bas, decalage: historique.length }, coupe: historique.length - 0.5, ly: r.valeur })}
       ${toutes ? legende([[ORANGE, 'Réalité'], [VERT, m.nom], ...autres.map((k, i) => [COULEURS[(i + 1) % COULEURS.length], p.modeles[k].nom])]) : ''}
-      <details id="detPrev" ${tabPrev ? 'open' : ''}><summary class="small"><b>Tableau des prévisions</b> (${p.horizon} périodes, clique pour réduire ou ouvrir)</summary><div class="scroll"><table class="tbl"><tr><th>Période</th><th>Prévision</th><th>Entre</th><th>et</th></tr>${p.etiquettes.map((e, i) => `<tr><td>${esc(lisible(e))}</td><td><b>${nb(m.valeurs[i])}</b></td><td>${nb(m.bas[i])}</td><td>${nb(m.haut[i])}</td></tr>`).join('')}</table></div></details>
+      <details id="detPrev" ${tabPrev ? 'open' : ''}><summary class="small"><b>Tableau des prévisions</b> (${p.horizon} périodes, clique pour ouvrir ou réduire)</summary><div class="scroll"><table class="tbl"><tr><th>Période</th><th>Prévision</th><th>Entre</th><th>et</th></tr>${p.etiquettes.map((e, i) => `<tr><td>${esc(lisible(e))}</td><td><b>${nb(m.valeurs[i])}</b></td><td>${nb(m.bas[i])}</td><td>${nb(m.haut[i])}</td></tr>`).join('')}</table></div></details>
       <p class="muted small">Une prévision prolonge ce que la série a fait : elle ne peut pas anticiper un événement qu'elle n'a jamais connu (crise, nouvelle règle…). Pour changer le nombre de périodes prévues, modifie « Périodes à prévoir » à gauche puis relance l'analyse.</p></div>
       <div class="card" style="margin-top:16px"><h3>Ces prévisions sont-elles fiables ? Le test sur le passé</h3>
       <p class="small">Pour juger les modèles, les ${t.n} dernières périodes de ta série (après le trait pointillé) ont été <b>cachées</b> aux modèles, puis prévues et comparées à ce qui s'est réellement passé. Ce test ne sert qu'à les comparer : la prévision de l'avenir ci-dessus utilise toute la série. Les modèles sont classés selon l'erreur quadratique moyenne (RMSE). Le <b>MASE</b> compare à la prévision naïve : sous 1, le modèle fait mieux qu'elle.</p>
@@ -197,8 +212,8 @@
       if (etat.vide) { $('vide').hidden = false; return; }
       cand = await api('/api/serie/candidats');
       if (!cand.dates.length || !cand.valeurs.length) {
-        $('vide').hidden = false; $('videTitre').textContent = 'Il manque une colonne de dates ou une variable quantitative';
-        $('videTexte').innerHTML = 'Une série temporelle a besoin d\'une colonne de type <b>date</b> et d\'une variable <b>quantitative</b>. Vérifie les types dans l\'<a href="importer.html">Import</a>.';
+        $('vide').hidden = false; $('videTitre').textContent = 'Il manque une variable de dates ou une variable quantitative';
+        $('videTexte').innerHTML = 'Une série temporelle a besoin d\'une variable de type <b>date</b> et d\'une variable <b>quantitative</b>. Vérifie les types dans l\'<a href="importer.html">Import</a>.';
         return;
       }
       $('date').innerHTML = cand.dates.map(d => `<option>${esc(d.nom)}</option>`).join('');

@@ -15,7 +15,7 @@
   {
    "id": "02-import",
    "titre": "2. Importer un fichier",
-   "texte": "Dépose ton fichier (CSV, Excel…) dans la zone prévue, ou charge un jeu d'exemple pour essayer. DST lit le fichier, devine le type de chaque colonne et ne l'envoie nulle part : tout reste sur ton ordinateur.",
+   "texte": "Dépose ton fichier (CSV, Excel…) dans la zone prévue, ou charge un jeu d'exemple pour essayer. DST lit le fichier, devine le type de chaque variable et ne l'envoie nulle part : tout reste sur ton ordinateur.",
    "image": "guide/02-import.png",
    "legende": [
     "Glisse ton fichier ici, ou clique pour le choisir.",
@@ -24,12 +24,12 @@
   },
   {
    "id": "03-types",
-   "titre": "3. Contrôler les types des colonnes",
-   "texte": "Après l'import, DST propose un <b>type</b> pour chaque colonne (nombre, catégorie, date, texte…). Vérifie-les : c'est de là que dépend le choix des tests et des graphiques.",
+   "titre": "3. Contrôler les types des variables",
+   "texte": "Après l'import, DST propose un <b>type</b> pour chaque variable (nombre, catégorie, date, texte…). Vérifie-les : c'est de là que dépend le choix des tests et des graphiques.",
    "image": "guide/03-types.png",
    "legende": [
-    "Le type deviné pour chaque colonne. Tu peux le corriger.",
-    "Une ligne par colonne de ton fichier : nom, type, valeurs manquantes…"
+    "Le type deviné pour chaque variable. Tu peux le corriger.",
+    "Une ligne par variable de ton fichier : nom, type, valeurs manquantes…"
    ]
   },
   {

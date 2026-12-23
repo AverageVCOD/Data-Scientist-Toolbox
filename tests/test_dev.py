@@ -1,6 +1,7 @@
 """Page développeur (moteur/dev.py, ignoré par git) : testée sur un dépôt temporaire, avec un
 dépôt distant local. Sans ce fichier (clone public), les tests sont simplement sautés."""
 import subprocess
+from datetime import datetime
 
 import pytest
 
@@ -57,7 +58,7 @@ def test_ajouter_enregistrer_et_arbre(depot):
     dev.creer_dev(depot)
     (depot / "a.txt").write_text("a", encoding="utf-8")
     assert "a.txt" in dev.tout_ajouter(depot)
-    with pytest.raises(dev.ErreurGit, match="Écris un message"):
+    with pytest.raises(dev.ErreurGit, match="au moins un point"):
         dev.enregistrer("   ", depot)
     dev.enregistrer("Ajout de a\n\n- détail", depot)
     a = dev.arbre(depot, 8)
@@ -126,11 +127,22 @@ def test_pousser(depot):
 
 def test_changelog(depot):
     assert dev.lire_changelog(depot).startswith("- **Un** point")
-    assert dev.message_propose(depot) == "Mise à jour de DST\n\n- Un point\n- Un autre"
     dev.vider_changelog(depot)
     texte = (depot / "README.md").read_text(encoding="utf-8")
     assert "Rien de nouveau" in texte and "## Fin\nx" in texte and "Un autre" not in texte
-    assert dev.message_propose(depot) == ""
+
+
+def test_modele_de_commit(depot):
+    modele = dev.message_propose(datetime(2026, 12, 22, 15, 10))
+    assert modele == "Mise à jour DST (22/12/2026 15:10) :\n\nfix : \nfeat : \ndoc : "
+    (depot / "a.txt").write_text("a", encoding="utf-8")
+    dev.tout_ajouter(depot)
+    with pytest.raises(dev.ErreurGit, match="au moins un point"):
+        dev.enregistrer(modele, depot)
+    dev.enregistrer(modele.replace("fix : ", "fix : un bug").replace("doc : ", "doc :\n- a"),
+                    depot, datetime(2026, 12, 23, 8, 0))
+    message = dev.commit(dev.arbre(depot, 1)["commits"][0]["hash"], depot)["message"]
+    assert message.strip() == "Mise à jour DST (23/12/2026 08:00) :\n\nfix : un bug\ndoc :\n- a"
 
 
 def test_routes(client):

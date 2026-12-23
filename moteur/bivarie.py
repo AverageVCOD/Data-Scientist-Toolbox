@@ -177,31 +177,31 @@ def _redaction(res, a, b, n):
     fin = f"{p['nom']} : {stat}, p {pval(p['p'])}, n = {n}"
     if res["cas"] == "qq":
         if not sig:
-            return f"Aucune liaison n'a été détectée entre « {a} » et « {b} » ({fin})."
+            return f"Aucune liaison n'a été détectée entre « {a} » et « {b} »\n({fin})."
         sens = "positive" if p["stat"] > 0 else "négative"
         mot = "très faible" if abs(p["stat"]) < .2 else "faible" if abs(p["stat"]) < .4 else \
             "modérée" if abs(p["stat"]) < .6 else "forte" if abs(p["stat"]) < .8 else "très forte"
         return (f"« {a} » et « {b} » sont liées par une corrélation {mot} et {sens} "
-                f"({fin}{_intervalle(res.get('ic'))}).")
+                f"\n({fin}{_intervalle(res.get('ic'))}).")
     if res["cas"] == "ll":
         v = next(x for x in res["autres"] if x["nom"].startswith("V de Cramér"))
         force = f"V de Cramér = {nb(v['stat'], 3)}{_intervalle(v.get('ic'))}"
         if not sig:
-            return f"Aucun lien n'a été détecté entre « {a} » et « {b} » ({fin})."
-        return f"« {a} » et « {b} » sont liées ({fin} ; {force})."
+            return f"Aucun lien n'a été détecté entre « {a} » et « {b} »\n({fin})."
+        return f"« {a} » et « {b} » sont liées\n({fin} ; {force})."
     groupes = res["groupes"]
     rangs = p["nom"].startswith(("Test de Mann", "Test de Kruskal"))
     mesure, cle = ("médiane", "mediane") if rangs else ("moyenne", "moyenne")
     ordre = sorted(groupes, key=lambda g: g[cle])
     bas, haut = ordre[0], ordre[-1]
     if not sig:
-        return f"« {a} » ne diffère pas de façon détectable selon « {b} » ({fin})."
+        return f"« {a} » ne diffère pas de façon détectable selon « {b} »\n({fin})."
     taille = res.get("taille")
     effet = (f" ; {taille['nom']} = {nb(taille['valeur'], 3)}{_intervalle(taille.get('ic'))}"
              if taille and taille.get("valeur") is not None else "")
-    return (f"« {a} » diffère selon « {b} » : {mesure} de {nb(haut[cle], 3)} pour "
-            f"« {haut['groupe']} » (n = {haut['n']}) contre {nb(bas[cle], 3)} pour "
-            f"« {bas['groupe']} » (n = {bas['n']}) ({fin}{effet}).")
+    return (f"« {a} » diffère selon « {b} » :\n{mesure} de {nb(haut[cle], 3)} pour "
+            f"« {haut['groupe']} » (n = {haut['n']})\ncontre {nb(bas[cle], 3)} pour "
+            f"« {bas['groupe']} » (n = {bas['n']})\n({fin}{effet}).")
 
 
 def analyse(a, b, forcer=False):

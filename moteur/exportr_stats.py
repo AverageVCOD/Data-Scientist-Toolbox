@@ -101,8 +101,7 @@ def elements_univarie(variable):
     df, types, ordres = _jeu()
     genre = univarie.genre_de(variable, types, ordres)
     if genre == "quanti":
-        discret = variable in univarie.discretes()
-        return [e for e in ELEMENTS_QUANTI if not (discret and e[0] == "shapiro")]
+        return ELEMENTS_QUANTI
     if genre == "quali":
         return ELEMENTS_QUALI
     if genre == "date":
@@ -150,6 +149,9 @@ def univarie_variable(variable, elements=None, centiles=None):
                          f"boxplot(x, main = paste(\"Boîte à moustaches de\", {v}), "
                          f"ylab = {v}, col = {rs(ORANGE)})", "par(mfrow = c(1, 1))"]
         if "shapiro" in choix:
+            if variable in univarie.discretes():
+                code += ["", "# Variable discrète : Shapiro-Wilk est conçu pour des variables "
+                         "continues, résultat indicatif"]
             code += ["", f"# Shapiro-Wilk : accepte au plus {univarie.MAX_SHAPIRO} valeurs",
                      "xs <- na.omit(x)",
                      f"if (length(xs) > {univarie.MAX_SHAPIRO}) {{",

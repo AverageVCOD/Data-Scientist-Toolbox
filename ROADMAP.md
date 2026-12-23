@@ -144,3 +144,6 @@ Fait : désinstallation sans orphelins, 21 langues, formes ciblées, infos masqu
 - **Après la V1** : découper `server.py` page par page.
 - **Non tranché** : exemple de jeu de gestion ; calcul de puissance.
 
+
+## 13. Après le review du 22/12
+- Revoir le Guide un jour (propriétaire, sans échéance).

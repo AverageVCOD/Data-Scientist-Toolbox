@@ -152,7 +152,7 @@
    "id": "variable-cible",
    "terme": "variable cible",
    "categorie": "concepts",
-   "def": "La colonne que l'on veut deviner. Les autres colonnes utilisées pour la deviner s'appellent les variables explicatives."
+   "def": "La variable que l'on veut deviner. Les autres variables utilisées pour la deviner s'appellent les variables explicatives."
   },
   {
    "id": "valeur-manquante",
@@ -494,7 +494,7 @@
    "id": "latitude-longitude",
    "terme": "latitude et longitude",
    "categorie": "donnees",
-   "def": "Les deux nombres qui placent un point sur la Terre, en degrés : la latitude (−90 au sud, 90 au nord) et la longitude (−180 à l'ouest, 180 à l'est). La page Carte ne lit que ces deux colonnes."
+   "def": "Les deux nombres qui placent un point sur la Terre, en degrés : la latitude (−90 au sud, 90 au nord) et la longitude (−180 à l'ouest, 180 à l'est). La page Carte ne lit que ces deux variables."
   },
   {
    "id": "spacy",
@@ -524,7 +524,7 @@
    "id": "corpus",
    "terme": "corpus",
    "categorie": "concepts",
-   "def": "Ensemble de textes étudiés ensemble : dans DST, la colonne de texte choisie (une ligne = un texte)."
+   "def": "Ensemble de textes étudiés ensemble : dans DST, la variable de texte choisie (une ligne = un texte)."
   },
   {
    "id": "token",
@@ -764,13 +764,13 @@
    "id": "jointure",
    "terme": "jointure",
    "categorie": "methodes",
-   "def": "Relier deux tableaux en associant chaque ligne de l'un à la ligne de l'autre qui porte la même valeur dans une colonne (la clé). Dans DST : « Joindre sur une colonne commune » (même nom des deux côtés) ou « avec deux colonnes de noms différents »."
+   "def": "Relier deux tableaux en associant chaque ligne de l'un à la ligne de l'autre qui porte la même valeur dans une variable (la clé). Dans DST : « Joindre sur une variable commune » (même nom des deux côtés) ou « avec deux variables de noms différents »."
   },
   {
    "id": "cle-jointure",
    "terme": "clé de jointure",
    "categorie": "donnees",
-   "def": "La colonne dont les valeurs servent à relier deux tableaux (un identifiant, par exemple id_fossile). Une bonne clé identifie une ligne sans ambiguïté : si elle se répète des deux côtés, la jointure multiplie les lignes."
+   "def": "La variable dont les valeurs servent à relier deux tableaux (un identifiant, par exemple id_fossile). Une bonne clé identifie une ligne sans ambiguïté : si elle se répète des deux côtés, la jointure multiplie les lignes."
   },
   {
    "id": "jointure-interne-externe",
@@ -782,13 +782,13 @@
    "id": "empiler-fichiers",
    "terme": "empiler des fichiers",
    "categorie": "methodes",
-   "def": "Mettre les lignes d'un second fichier sous celles du premier, quand les deux ont les mêmes colonnes (par exemple deux années de relevés). Les colonnes sont associées par leur nom exact."
+   "def": "Mettre les lignes d'un second fichier sous celles du premier, quand les deux ont les mêmes variables (par exemple deux années de relevés). Les variables sont associées par leur nom exact."
   },
   {
    "id": "fusion-colonnes",
-   "terme": "fusion de colonnes",
+   "terme": "fusion de variables",
    "categorie": "methodes",
-   "def": "Réunir deux colonnes qui disent la même chose en une seule (taille_cm et taille_m). On commence par mettre les deux dans la même unité ; si au plus une des deux est remplie par ligne, la fusion est naturelle, sinon il faut choisir laquelle prime."
+   "def": "Réunir deux variables qui disent la même chose en une seule (taille_cm et taille_m). On commence par mettre les deux dans la même unité ; si au plus une des deux est remplie par ligne, la fusion est naturelle, sinon il faut choisir laquelle prime."
   },
   {
    "id": "facteur-factor",

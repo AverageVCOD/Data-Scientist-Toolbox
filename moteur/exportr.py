@@ -396,7 +396,7 @@ def importer(mode_propre=False, decoupage=False):
         code += ["# Ton fichier d'origine n'est jamais modifié : tout se passe dans `df`.",
                  _lecture(proj, noms_orig), "df[[\".ligne\"]] <- seq_len(nrow(df))   # n° de ligne"]
         code += [f"names(df)[names(df) == {rs(a)}] <- {rs(b)}" for a, b in renom if a != b]
-        code += ["", "# Types des colonnes"] + lignes_types
+        code += ["", "# Types des variables"] + lignes_types
         if ops:
             code += ["", "# Opérations de la Vérification, dans l'ordre"]
             for e in ops:

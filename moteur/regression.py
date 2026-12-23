@@ -140,7 +140,8 @@ def colonnes():
         cible = t == "numérique" and c["uniques"] >= 10
         raison_cible = "" if cible else {
             "numérique": "moins de 10 valeurs différentes : c'est plutôt une classification",
-            "catégorielle": "une catégorie : c'est une classification", "date": "une date",
+            "catégorielle": "une variable qualitative : c'est une classification",
+            "date": "une date",
             "texte": "du texte libre", "identifiant": "un identifiant"}.get(t, "")
         var = t in ("numérique", "catégorielle", "date")
         raison_var = "" if var else {
@@ -170,7 +171,7 @@ def _preparer(cible, variables):
     from sklearn.model_selection import train_test_split
     df, types, _ = donnees.jeu()
     if cible not in df.columns:
-        raise ErreurImport(f"La colonne « {cible} » n'existe pas dans le jeu de données actuel.")
+        raise ErreurImport(f"La variable « {cible} » n'existe pas dans le jeu de données actuel.")
     if types[cible] != "numérique":
         raise ErreurImport(f"« {cible} » n'est pas une variable quantitative : une régression "
                            "prédit un nombre.")
@@ -207,7 +208,7 @@ def _preparer(cible, variables):
     noms = [prepro.noms[i] for i in garder]
     if X.shape[1] >= len(tr):
         raise ErreurImport("Il y a plus de colonnes que de lignes d'entraînement : retire des "
-                           "variables (une catégorie à nombreuses valeurs crée une colonne par "
+                           "variables (une qualitative à nombreuses modalités crée une colonne par "
                            "valeur).")
     parts = {"train": np.sort(tr), "test": np.sort(te)}
     return {"X": X, "y": y, "noms": noms, "echelles": echelles, "parts": parts,

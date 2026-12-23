@@ -24,14 +24,14 @@
      v = version prévue ; un élément sans href n'est pas encore construit (affiché grisé). */
   const CARTE = [
     { id: 'donnees', nom: 'Données', desc: 'Faire entrer les données et vérifier qu\'elles sont saines.', items: [
-      { id: 'import', nom: 'Import', v: 'V1', href: 'importer.html' },
-      { id: 'verification', nom: 'Vérification et nettoyage', v: 'V1', href: 'verification.html' },
-      { id: 'decoupage', nom: 'Découpage', v: 'V1', href: 'decoupage.html' },
-      { nom: 'Génération', v: 'V3' }] },
+      { id: 'import', nom: 'Import', v: 'V1', href: 'importer.html', rubrique: 'Entrée et contrôle' },
+      { id: 'verification', nom: 'Vérification et nettoyage', v: 'V1', href: 'verification.html', rubrique: 'Entrée et contrôle' },
+      { id: 'decoupage', nom: 'Découpage', v: 'V1', href: 'decoupage.html', rubrique: 'Préparation' },
+      { nom: 'Génération', v: 'V3', rubrique: 'Préparation' }] },
     { id: 'analyse', nom: 'Analyse', desc: 'Comprendre les données, les modéliser, les comparer.', items: [
       { id: 'univarie', nom: 'Univariée', href: 'univarie.html', rubrique: 'Analyse descriptive' },
       { id: 'bivarie', nom: 'Bivariée', href: 'bivarie.html', rubrique: 'Analyse descriptive', plus: ['multiples'] },
-      { nom: 'Multivariée', v: 'V1', rubrique: 'Analyse descriptive', sous: [
+      { nom: 'Multivariée', v: 'V1', defaut: 'corr', rubrique: 'Analyse descriptive', sous: [
         { id: 'acp', nom: 'ACP', href: 'multivarie.html?m=acp' },
         { id: 'afcm', nom: 'AFCM', href: 'multivarie.html?m=afcm' },
         { id: 'tsne', nom: 't-SNE', href: 'tsne.html' },
@@ -39,12 +39,12 @@
       { id: 'serie', nom: 'Série temporelle', href: 'serie.html', rubrique: 'Analyses spécialisées' },
       { id: 'carte', nom: 'Carte', href: 'carte.html', rubrique: 'Analyses spécialisées' },
       { id: 'texte', nom: 'Analyse de texte', href: 'texte.html', rubrique: 'Analyses spécialisées' },
-      { nom: 'Régression', v: 'V1', rubrique: 'Modèles', sous: [
+      { nom: 'Régression', v: 'V1', defaut: 'lineaire', rubrique: 'Modèles', sous: [
         { id: 'lineaire', nom: 'Régression linéaire', href: 'regression.html?kind=lineaire' },
         { id: 'ridge', nom: 'Ridge', href: 'regression.html?kind=ridge' },
         { id: 'lasso', nom: 'Lasso', href: 'regression.html?kind=lasso' },
         { id: 'mlpreg', nom: 'MLP', href: 'regression.html?kind=mlp' }] },
-      { nom: 'Classification supervisée', v: 'V1', rubrique: 'Modèles', sous: [
+      { nom: 'Classification supervisée', v: 'V1', defaut: 'logreg', rubrique: 'Modèles', sous: [
         { id: 'logreg', nom: 'Régression logistique', href: 'modele.html?kind=logreg' },
         { id: 'mlp', nom: 'MLP', href: 'modele.html?kind=mlp' },
         { id: 'cart', nom: 'CART', href: 'modele.html?kind=cart' },
@@ -53,14 +53,14 @@
         { id: 'nb', nom: 'Naive Bayes', href: 'modele.html?kind=nb' },
         { id: 'knn', nom: 'KNN', href: 'modele.html?kind=knn' },
         { id: 'svm', nom: 'SVM', href: 'modele.html?kind=svm' }] },
-      { nom: 'Classification non supervisée (clustering)', v: 'V1', rubrique: 'Modèles', sous: [
+      { nom: 'Classification non supervisée (clustering)', v: 'V1', defaut: 'kmeans', rubrique: 'Modèles', sous: [
         { id: 'kmeans', nom: 'K-means', href: 'clustering.html' },
         { id: 'cah', nom: 'CAH', href: 'cah.html' }] },
       { id: 'archi', nom: 'Architectures', href: 'architectures.html', fin: true, rubrique: 'Modèles' }] },
     { id: 'exploitation', nom: 'Exploitation', desc: 'Retrouver, réutiliser et montrer son travail.', items: [
-      { id: 'coder', nom: 'Code R', href: 'exploitation.html' },
-      { nom: 'Code Python', v: 'V2 ou V3' },
-      { nom: 'Visualisation', v: 'V2' }] }
+      { id: 'coder', nom: 'Code R', href: 'exploitation.html', rubrique: 'Code' },
+      { nom: 'Code Python', v: 'V2 ou V3', rubrique: 'Code' },
+      { nom: 'Visualisation', v: 'V2', rubrique: 'Restitution' }] }
   ];
   const key = document.body.dataset.page;
   const tag = v => `<i class="tag" title="${/^V\d/.test(v) ? 'Version prévue' : 'En attente de validation de l\'utilisateur'}">${v}</i>`;
@@ -74,7 +74,7 @@
     return `<details class="sub"${ouvert}><summary class="it ${dispo ? '' : 'off'}" title="${dispo ? 'Certaines méthodes ne sont pas encore disponibles' : 'Pas encore disponible'}"><span>${it.nom}</span>${dispo ? '' : tag(it.v)}</summary>`
       + it.sous.map(s => s.href ? lien(s, 's2') : off(s, it.v, 's2')).join('') + '</details>';
   };
-  const groupes = CARTE.map(g => `<details class="grp" data-bloc="${g.id}"${g.items.some(i => i.id === key || (i.sous || []).some(x => x.id === key)) || !CARTE.some(x => x.items.some(i => i.id === key || (i.sous || []).some(y => y.id === key))) && g === CARTE[0] ? ' open' : ''}><summary>${g.nom}</summary>${g.items.map((it, k) => (it.rubrique && (k === 0 || g.items[k - 1].rubrique !== it.rubrique) ? `<div class="rub">${it.rubrique}</div>` : '') + entree(it)).join('')}</details>`).join('');
+  const groupes = CARTE.map(g => `<details class="grp" data-bloc="${g.id}"${g.items.some(i => i.id === key || (i.sous || []).some(x => x.id === key)) || !CARTE.some(x => x.items.some(i => i.id === key || (i.sous || []).some(y => y.id === key))) && g === CARTE[0] ? ' open' : ''}><summary>${g.nom}</summary>${g.items.map((it, k) => (it.rubrique && (k === 0 || g.items[k - 1].rubrique !== it.rubrique) ? `<div class="rub ${g.items.some(x => x.rubrique === it.rubrique && (x.href || x.sous)) ? '' : 'adv'}">${it.rubrique}</div>` : '') + entree(it)).join('')}</details>`).join('');
   document.body.insertAdjacentHTML('afterbegin',
     `<aside class="side">
       <div class="brand"><span class="logo">D</span><div><b>DST</b><small>Data Science Toolbox</small></div></div>
@@ -219,6 +219,14 @@
       const visibles = [...d.querySelectorAll('.it')].some(a => !a.hidden);
       d.hidden = !visibles;
       if (q && visibles) d.open = true;
+    });
+    carte.querySelectorAll('.rub').forEach(r => {
+      let e = r.nextElementSibling, vu = false;
+      while (e && !e.classList.contains('rub')) {
+        vu = vu || (!e.hidden && (e.matches('.it') || !!e.querySelector('.it:not([hidden])')));
+        e = e.nextElementSibling;
+      }
+      r.hidden = !vu;
     });
     document.getElementById('rienTrouve').hidden = !q || trouve > 0;
   };
@@ -513,7 +521,7 @@
   }
 
   /* Réglages de l'utilisateur, lus une fois ; types affichés avec leur nom technique s'il le veut */
-  const TYPES_TECH = { 'quantitative continue': 'réel (float)', 'quantitative discrète': 'entier (int)',
+  const TYPES_TECH = { 'coordonnée': 'réel (float)', 'quantitative continue': 'réel (float)', 'quantitative discrète': 'entier (int)',
     'qualitative nominale': 'facteur (factor)', 'qualitative ordinale': 'liste ordonnée (enum)',
     'date': 'date (datetime)', 'texte': 'texte (string)', 'identifiant': 'identifiant (id)' };
   let technique = false;
@@ -574,4 +582,16 @@
     }, 250);
   }
   window.DST = { confirmer, occupe, txt, perte, api, post, esc, fr, onglets, memo, sante, carte: CARTE, reglages, typeAff, get seuilNa() { return seuilNa; } };
+
+  /* « Pourquoi ce test ? » : les questions posées aux données, et la branche suivie */
+  window.DST.arbre = a => {
+    if (!a) return '';
+    const e = window.DST.esc, n = (txt, cls) => `<div class="noeud ${cls || ''}">${e(txt)}</div>`, fleche = '<div class="fleche">↓</div>';
+    const etapes = a.etapes.map(x => `${fleche}<div class="noeud q">${e(x.question)}${x.valeur ? `<div class="small muted">${e(x.valeur)}</div>` : ''}
+      <div class="branches"><div class="br ${x.reponse ? 'pris' : ''}"><b>Oui</b><span>${e(x.oui)}</span></div>
+      <div class="br ${x.reponse ? '' : 'pris'}"><b>Non</b><span>${e(x.non)}</span></div></div></div>`).join('');
+    return `<details class="card" style="margin-top:16px"><summary><b data-aide="arbre-test">Pourquoi ce test ? L'arbre de décision</b></summary>
+      <p class="muted small">DST choisit le test en posant ces questions à tes données. La branche orange est celle qu'elles ont suivie.</p>
+      <div class="arbre">${n(a.depart, 'depart')}${etapes}${fleche}${n(a.fin, 'fin')}</div></details>`;
+  };
 })();
