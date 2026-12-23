@@ -90,20 +90,21 @@ def liste():
 # --------------------------------------------------------------- variable quantitative
 def _shapiro(x, discrete=False):
     """Test de Shapiro-Wilk. Il suppose une variable continue : sur un comptage (valeurs entières
-    qui se répètent) il est faussé, donc DST ne le lance pas et ne suppose pas la loi normale."""
+    qui se répètent) son résultat n'est qu'indicatif (`compatible`), et DST ne suppose pas la loi
+    normale pour choisir ses tests (`normale` reste faux)."""
     from scipy import stats
     if len(x) < 3:
         return None
-    if discrete:
-        return {"constante": False, "discrete": True, "W": None, "p": None, "normale": False}
     if float(np.ptp(x)) == 0:
         return {"constante": True}
     echant = len(x) > MAX_SHAPIRO
     tirage = np.random.RandomState(prefs.graine())
     y = tirage.choice(x, MAX_SHAPIRO, replace=False) if echant else x
     w, p = stats.shapiro(y)
-    return {"constante": False, "W": _f(w), "p": _f(p), "n": int(len(y)), "echantillon": echant,
-            "normale": bool(p >= lim('seuil_alpha'))}
+    compatible = bool(p >= lim('seuil_alpha'))
+    return {"constante": False, "discrete": bool(discrete), "W": _f(w), "p": _f(p),
+            "n": int(len(y)), "echantillon": echant, "compatible": compatible,
+            "normale": compatible and not discrete}
 
 
 def _atypiques(x, q1, q3):
@@ -186,16 +187,18 @@ def _phrase_forme(r):
 def _phrase_shapiro(sh, n):
     if sh is None:
         return "Il faut au moins 3 valeurs pour tester la normalité."
-    if sh.get("discrete"):
-        return ("C'est une variable discrète (un comptage) : DST ne lance pas le test de "
-                "Shapiro-Wilk, conçu pour des variables continues et faussé par les valeurs qui "
-                "se répètent. Juge la forme sur le diagramme en barres ; les tests de DST "
-                "ne supposent pas ici une loi normale.")
     if sh["constante"]:
         return "Toutes les valeurs sont identiques : il n'y a rien à tester."
     base = f"Test de Shapiro-Wilk : W = {nb(sh['W'])}, p-value {pval(sh['p'])}"
     if sh["echantillon"]:
         base += f" (sur un échantillon de {sh['n']} valeurs tirées au hasard)"
+    if sh.get("discrete"):
+        verdict = ("ne relève pas d'écart à la loi normale" if sh["compatible"]
+                   else "relève un écart à la loi normale")
+        return (f"{base} : le test {verdict}. Attention : c'est une variable discrète (un "
+                "comptage), et ce test est conçu pour des variables continues ; les valeurs qui "
+                "se répètent le faussent. Prends-le comme une indication, regarde aussi les "
+                "graphiques ; les tests de DST ne supposent pas ici une loi normale.")
     if sh["normale"]:
         return (base + ". Rien n'indique que la distribution s'écarte d'une loi normale. Cela ne "
                 "prouve pas qu'elle est normale : avec peu de données, le test voit mal les "
@@ -258,15 +261,33 @@ def _contre_valeur(x, ref, sh):
               f"(p-value {pval(res['p'])}).")
     if res["centre_nom"] == "médiane" and res["centre"] == _f(ref):
         # une médiane égale à la référence ne peut pas en « différer » : on dit ce qui diffère
-        dessus, dessous = (nb(round(100 * float(np.mean(c)), 1)) for c in (x > ref, x < ref))
+        dessus, dessous, egales = (nb(round(100 * float(np.mean(c)), 1))
+                                   for c in (x > ref, x < ref, x == ref))
         bilan = ("les écarts au-dessus et en dessous ne se compensent pas"
                  if res["p"] < lim('seuil_alpha')
                  else "le test ne relève pas de déséquilibre entre les deux côtés")
         phrase = (f"La médiane observée vaut exactement {nb(ref)}. Autour d'elle, {dessus} % des "
-                  f"valeurs sont au-dessus et {dessous} % en dessous : {bilan} "
+                  f"valeurs sont strictement au-dessus, {dessous} % strictement en dessous et "
+                  f"{egales} % égales : {bilan} "
                   f"(p-value {pval(res['p'])}).")
-    res.update(valeur=ref, phrase=f"{pourquoi} {phrase}")
+    res.update(valeur=ref, phrase=f"{pourquoi} {phrase}", arbre=_arbre_reference(sh, res))
     return res
+
+
+def _arbre_reference(sh, res):
+    """Les questions posées pour comparer une variable à une valeur."""
+    discrete = bool(sh and sh.get("discrete"))
+    etapes = [{"question": "La variable est-elle continue (pas un comptage) ?",
+               "oui": "on regarde sa forme", "non": "Wilcoxon (rangs signés)",
+               "reponse": not discrete, "valeur": None}]
+    if not discrete:
+        etapes.append({"question": "La distribution est-elle compatible avec une loi normale ?",
+                       "oui": "Student (moyenne)", "non": "Wilcoxon (rangs signés)",
+                       "reponse": bool(sh and sh.get("normale")),
+                       "valeur": sh and sh.get("p") is not None
+                       and f"Shapiro-Wilk : p-value {pval(sh['p'])}" or None})
+    return {"depart": "Une variable quantitative comparée à une valeur", "etapes": etapes,
+            "fin": res["test"]}
 
 
 def _quanti(s, ref, discrete, centiles):
@@ -329,6 +350,12 @@ def _quali(s, ordre):
             f"ddl = {k - 1}, p-value {pval(p)}. {verdict}."
             + ("" if fiable else " Attention : moins de 5 valeurs attendues par modalité, le "
                "résultat est peu fiable."))
+        res["arbre"] = {
+            "depart": "Une variable qualitative : ses modalités sont-elles équiréparties ?",
+            "etapes": [{"question": "Attend-on au moins 5 lignes par modalité ?",
+                        "oui": "le résultat est fiable", "non": "résultat à lire avec prudence",
+                        "reponse": bool(fiable), "valeur": f"{nb(round(attendu, 1))} attendues"}],
+            "fin": "Khi-deux d'adéquation"}
     return res
 
 
@@ -381,8 +408,8 @@ def ensemble():
                 disc = nom in discret
                 sh = _shapiro(x, disc) if len(x) else None
                 quanti.append({**base, **(r or {}), "discrete": disc,
-                               "normale": None if not sh or sh["constante"] or disc
-                               else sh["normale"], "w_shapiro": sh.get("W") if sh else None,
+                               "normale": None if not sh or sh["constante"]
+                               else sh["compatible"], "w_shapiro": sh.get("W") if sh else None,
                                "p_shapiro": sh.get("p") if sh else None})
             elif genre == "quali":
                 v = _quali(df[nom], ordres.get(nom))

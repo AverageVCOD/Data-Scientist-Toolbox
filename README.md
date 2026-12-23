@@ -95,3 +95,8 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 - **Page Développeur** : lisible en mode nuit ; incohérences au-dessus de l'arbre ; pense-bête réduit à ses cases, texte complet replié.
 - **Analyse de texte** : graphiques lisibles en mode nuit, barres des mots visibles.
 - **Largeur** : les pages occupent tout l'écran.
+
+### Lot du 22/12, analyses
+- **Univariée** : chaque graphique a son sens (horizontal ou vertical) ; test de Shapiro-Wilk aussi sur les variables entières, avec une mise en garde ; « Pourquoi ce test ? ».
+- **Bivariée** : « Que peut-on en conclure ? », replié et aéré.
+- **ACP** : case pour masquer les variables mal représentées dans le cercle.

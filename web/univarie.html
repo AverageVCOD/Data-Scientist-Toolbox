@@ -43,7 +43,7 @@
   const { nb, W, H, G, D, Hh, B, ticks, echelle, axes, cadre } = GRAPHES;
   const pc = x => x == null ? '—' : fr(x, 1) + ' %';
   let liste = [], courant = null, normale = false, centilesTxt = window.DST.memo('univarie.centiles') || '0, 5, 25, 50, 75, 90, 95';
-  const vue = Object.assign({ axe: 'h', sens: 'cr', tri: 'usuel' }, window.DST.memo('univarie.vue') || {});
+  const vue = Object.assign({ axe: 'h', boite: 'h', compB: 'v', compQ: 'h', sens: 'cr', tri: 'usuel' }, window.DST.memo('univarie.vue') || {});
 
   window.DST.onglets('tabs');
   const note = (t, cls) => { $('note').innerHTML = t ? `<div class="${cls || 'alert'}">${esc(t)}</div>` : ''; };
@@ -54,8 +54,10 @@
   function histo(r, options) {
     const h = r.histogramme, e = h.effectifs, a = h.bords[0], b = h.bords[h.bords.length - 1];
     const x0 = options.ref != null ? Math.min(a, options.ref) : a, x1 = options.ref != null ? Math.max(b, options.ref) : b;
-    /* variable discrète : le réglage parle des barres, donc « verticales » = valeurs à l'horizontale */
-    const vert = vue.axe === (r.diagramme ? 'h' : 'v'), inv = vue.sens === 'dec', ymax = Math.max(...e) * 1.1;
+    /* variable discrète : le réglage parle des barres, donc « verticales » = valeurs à l'horizontale.
+       Le graphique de comparaison a son propre réglage */
+    const sensAxe = options.ref == null ? vue.axe : r.diagramme ? vue.compB : vue.compQ;
+    const vert = sensAxe === (r.diagramme ? 'h' : 'v'), inv = vue.sens === 'dec', ymax = Math.max(...e) * 1.1;
     /* vs : valeur -> position le long de l'axe des valeurs ; cs : effectif -> position le long de l'axe des effectifs */
     const vs = vert ? echelle(x0, x1, inv ? Hh : H - B, inv ? H - B : Hh) : echelle(x0, x1, inv ? W - D : G, inv ? G : W - D);
     const cs = vert ? echelle(0, ymax, G, W - D) : echelle(0, ymax, H - B, Hh);
@@ -89,7 +91,7 @@
 
   function boite(r) {
     const k = r.boite, h = r.histogramme, a = Math.min(h.bords[0], ...(k.hors.length ? k.hors : [Infinity])), b = Math.max(h.bords[h.bords.length - 1], ...(k.hors.length ? k.hors : [-Infinity]));
-    const vert = vue.axe === 'v', inv = vue.sens === 'dec', hh = 34, c0 = vert ? W / 2 : 40 + hh / 2;
+    const vert = vue.boite === 'v', inv = vue.sens === 'dec', hh = 34, c0 = vert ? W / 2 : 40 + hh / 2;
     const vs = vert ? echelle(a, b, inv ? 20 : 206, inv ? 206 : 20) : echelle(a, b, inv ? W - D : G, inv ? G : W - D);
     const seg = (v1, c1, v2, c2, ep) => vert ? `<line x1="${c1}" y1="${vs(v1)}" x2="${c2}" y2="${vs(v2)}" stroke="#586880" stroke-width="${ep}"/>`
       : `<line x1="${vs(v1)}" y1="${c1}" x2="${vs(v2)}" y2="${c2}" stroke="#586880" stroke-width="${ep}"/>`;
@@ -170,15 +172,15 @@
     voir(nom);
   };
   /* l'info-bulle de « Loi normale ? » donne le résultat du test */
-  const titreShapiro = c => c.discrete ? 'Variable discrète (un comptage) : le test de Shapiro-Wilk, conçu pour des variables continues, n\'est pas lancé.'
-    : c.p_shapiro == null ? 'Pas de test : variable constante ou trop courte.'
-    : `Test de Shapiro-Wilk : W = ${nb(c.w_shapiro)}, p-value ${c.p_shapiro < 0.001 ? '< 0,001' : '= ' + nb(c.p_shapiro)} (seuil 0,05)`;
+  const titreShapiro = c => c.p_shapiro == null ? 'Pas de test : variable constante ou trop courte.'
+    : `Test de Shapiro-Wilk : W = ${nb(c.w_shapiro)}, p-value ${c.p_shapiro < 0.001 ? '< 0,001' : '= ' + nb(c.p_shapiro)} (seuil 0,05)`
+      + (c.discrete ? '. Variable discrète : résultat à prendre avec prudence, le test est conçu pour des variables continues.' : '');
   async function ensemble() {
     const e = await api('/api/univarie/ensemble');
     const ligne = (c, cases) => `<tr data-voir="${esc(c.nom)}" tabindex="0" role="button" style="cursor:pointer"><td><b>${esc(c.nom)}</b></td>${cases}</tr>`;
     let h = '';
     if (e.quanti.length) h += `<div class="card"><h2>Variables quantitatives</h2><p class="muted small">Clique une ligne pour l'étudier en détail. Les valeurs manquantes sont ignorées.</p><div class="scroll"><table class="tbl"><tr><th>Variable</th><th>Valeurs</th><th>Vides</th><th>Moyenne</th><th>Médiane</th><th>Variance</th><th>Écart-type</th><th>Min</th><th>Max</th><th class="adv">Asymétrie</th><th>Atypiques</th><th>Loi normale ?</th></tr>`
-      + e.quanti.map(c => ligne(c, `<td>${fr(c.n || 0)}</td><td>${fr(c.na)}${vides(c)}</td><td>${nb(c.moyenne)}</td><td>${nb(c.mediane)}</td><td>${nb(c.variance)}</td><td>${nb(c.ecart_type)}</td><td>${nb(c.min)}</td><td>${nb(c.max)}</td><td class="adv">${nb(c.asymetrie)}</td><td>${c.atypiques ?? '—'}</td><td title="${esc(titreShapiro(c))}">${c.normale == null ? '—' : c.normale ? '<span class="pill ok">compatible</span>' : '<span class="pill warn">non</span>'}</td>`)).join('') + '</table></div><p class="muted small" style="margin:10px 0 0">« Loi normale ? » : test de Shapiro-Wilk à 5 %. Avec plusieurs centaines de lignes, il répond « non » pour le moindre écart : regarde aussi l\'histogramme de la variable avant de conclure. « Atypiques » : valeurs au-delà de 1,5 fois l\'écart interquartile (cela ne veut pas dire erreur).</p></div>';
+      + e.quanti.map(c => ligne(c, `<td>${fr(c.n || 0)}</td><td>${fr(c.na)}${vides(c)}</td><td>${nb(c.moyenne)}</td><td>${nb(c.mediane)}</td><td>${nb(c.variance)}</td><td>${nb(c.ecart_type)}</td><td>${nb(c.min)}</td><td>${nb(c.max)}</td><td class="adv">${nb(c.asymetrie)}</td><td>${c.atypiques ?? '—'}</td><td title="${esc(titreShapiro(c))}">${c.normale == null ? '—' : c.normale ? '<span class="pill ok">compatible</span>' : '<span class="pill warn">non</span>'}${c.discrete && c.normale != null ? ' <span class="muted" aria-label="à prendre avec prudence">⚠</span>' : ''}</td>`)).join('') + '</table></div><p class="muted small" style="margin:10px 0 0">« Loi normale ? » : test de Shapiro-Wilk à 5 %. Avec plusieurs centaines de lignes, il répond « non » pour le moindre écart : regarde aussi l\'histogramme de la variable avant de conclure. « Atypiques » : valeurs au-delà de 1,5 fois l\'écart interquartile (cela ne veut pas dire erreur).</p></div>';
     if (e.quali.length) h += `<div class="card" style="margin-top:16px"><h2>Variables qualitatives (nominales et ordinales)</h2><div class="scroll"><table class="tbl"><tr><th>Variable</th><th>Type</th><th>Modalités</th><th>Plus fréquente</th><th>Vides</th></tr>`
       + e.quali.map(c => ligne(c, `<td>${c.ordinale ? 'qualitative ordinale' : 'qualitative nominale'}</td><td>${c.modalites}</td><td>${esc(c.mode)} (${pc(c.mode_pct)})</td><td>${fr(c.na)}${vides(c)}</td>`)).join('') + '</table></div></div>';
     if (e.dates.length) h += `<div class="card" style="margin-top:16px"><h2>Dates</h2><div class="scroll"><table class="tbl"><tr><th>Variable</th><th>Première</th><th>Dernière</th><th>Vides</th></tr>`
@@ -215,10 +217,10 @@
       + `<div class="card" style="margin-top:16px"><h3>À quoi elle ressemble</h3><p class="small">${esc(r.forme)}</p>`
       + (r.diagramme ? `${reglages('discret')}${barres(ordonner(r.diagramme, true), null, '', r.nom)}<p class="muted small">Variable discrète : une barre par valeur (un histogramme regrouperait des valeurs qui n'existent pas).</p>`
         : `${reglages('quanti')}${histo(r, { normale })}<label class="small"><input type="checkbox" id="cNormale" ${normale ? 'checked' : ''}> Superposer la courbe d'une loi normale de même moyenne et même écart-type</label>`)
-      + `<h3 style="margin-top:18px">Valeurs atypiques</h3>${boite(r)}<p class="small">${s.atypiques ? `<b>${s.atypiques}</b> valeur(s) au-delà de 1,5 fois l'écart interquartile (cercles rouges). Une valeur atypique n'est pas forcément une erreur : vérifie-la avant de la retirer.` : 'Aucune valeur atypique selon la règle de 1,5 fois l\'écart interquartile.'}</p></div>`
-      + `<div class="card" style="margin-top:16px"><h3>Est-elle normale ?</h3><p class="small">${esc(r.phrase_shapiro)}</p>${r.shapiro && !r.shapiro.constante && !r.shapiro.discrete ? qq(r) : ''}</div>`
+      + `<h3 style="margin-top:18px">Valeurs atypiques</h3><div class="row" style="margin:8px 0">${selecteur('boite', 'Boîte', [['h', 'horizontale'], ['v', 'verticale']])}</div>${boite(r)}<p class="small">${s.atypiques ? `<b>${s.atypiques}</b> valeur(s) au-delà de 1,5 fois l'écart interquartile (cercles rouges). Une valeur atypique n'est pas forcément une erreur : vérifie-la avant de la retirer.` : 'Aucune valeur atypique selon la règle de 1,5 fois l\'écart interquartile.'}</p></div>`
+      + `<div class="card" style="margin-top:16px"><h3>Est-elle normale ?</h3><p class="small">${esc(r.phrase_shapiro)}</p>${r.shapiro && !r.shapiro.constante ? qq(r) : ''}<details class="small" style="margin-top:8px"><summary>Pourquoi ce test ?</summary><p class="small muted">Shapiro-Wilk est l'un des tests de normalité les plus sensibles sur de petits et moyens effectifs. Avec plusieurs centaines de lignes, il relève le moindre écart : le graphique quantile-quantile dit alors si cet écart compte.</p></details></div>`
       + `<div class="card" style="margin-top:16px"><h3>La comparer à une valeur</h3><p class="muted small">Par exemple : la moyenne est-elle égale à 100 ? DST choisit le test selon la forme de la distribution.</p><div class="row"><input class="in" id="ref" type="text" inputmode="decimal" placeholder="Valeur de référence" value="${cv ? String(cv.valeur).replace('.', ',') : ''}" style="width:180px"><button class="btn" id="tester">Tester</button></div>`
-      + (cv ? `<p class="small" style="margin-top:12px">${esc(cv.phrase)}</p>${cv.test ? `<p class="small muted adv">${esc(cv.test)} : statistique = ${nb(cv.stat)}${cv.ic ? ` · intervalle de confiance à 95 % de la moyenne : [${nb(cv.ic[0])} ; ${nb(cv.ic[1])}]` : ''}</p>` : ''}${histo(r, { ref: cv.valeur })}` : '') + '</div>';
+      + (cv ? `<p class="small" style="margin-top:12px">${esc(cv.phrase)}</p>${cv.test ? `<p class="small muted adv">${esc(cv.test)} : statistique = ${nb(cv.stat)}${cv.ic ? ` · intervalle de confiance à 95 % de la moyenne : [${nb(cv.ic[0])} ; ${nb(cv.ic[1])}]` : ''}</p>` : ''}<div class="row" style="margin:8px 0">${r.diagramme ? selecteur('compB', 'Barres', [['h', 'horizontales'], ['v', 'verticales']]) : selecteur('compQ', 'Axe des valeurs', [['h', 'horizontal'], ['v', 'vertical']])}</div>${histo(r, { ref: cv.valeur })}${DST.arbre(cv.arbre)}` : '') + '</div>';
   }
 
   function quali(r) {
@@ -228,7 +230,7 @@
     const k = r.khi2;
     return entete(r, tuile(r.modalites, 'modalités') + tuile(esc(r.mode), 'la plus fréquente (' + pc(r.mode_pct) + ')') + (r.ordinale ? tuile(esc(r.mediane), 'modalité médiane') : ''))
       + `<div class="card" style="margin-top:16px"><h3>Répartition</h3>${tab}</div>`
-      + `<div class="card" style="margin-top:16px"><h3>Les modalités sont-elles équiréparties ?</h3>${k ? `<p class="small">${esc(r.phrase_khi2)}</p>${reglages('quali')}${barres(ordonner(r.lignes), k.attendu, 'effectif attendu', r.nom)}` : '<p class="small muted">Il faut au moins 2 modalités pour tester.</p>'}</div>`;
+      + `<div class="card" style="margin-top:16px"><h3>Les modalités sont-elles équiréparties ?</h3>${k ? `<p class="small">${esc(r.phrase_khi2)}</p>${reglages('quali')}${barres(ordonner(r.lignes), k.attendu, 'effectif attendu', r.nom)}${DST.arbre(r.arbre)}` : '<p class="small muted">Il faut au moins 2 modalités pour tester.</p>'}</div>`;
   }
 
   function date(r) {

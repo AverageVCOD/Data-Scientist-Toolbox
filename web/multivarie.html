@@ -53,10 +53,10 @@
   const { nb, W, G, D, Hh, B, ticks, echelle, axes, cadre } = GRAPHES;
   const M = document.body.dataset.m, ACP = M === 'acp';
   const PAL = ['#e9872c', '#586880', '#3d9b5a', '#9b6bd6', '#c0392b', '#2c9ab5', '#b58a2c', '#7a7a7a', '#d65b9b', '#6b8e23', '#4a4a9b', '#a0522d'];
-  let cand = null, res = null, ax = 0, ay = 1, masques = new Set(), corps = null;
+  let cand = null, res = null, ax = 0, ay = 1, masques = new Set(), corps = null, nettes = false;
   const CLE = 'multi.' + M;
   const choisies = () => [...document.querySelectorAll('#vars input:checked')].map(i => i.dataset.v);
-  const sauver = () => window.DST.memo(CLE, { variables: choisies(), colorer: $('colorer').value, ax, ay, vue, masques: [...masques], lance: !!res });
+  const sauver = () => window.DST.memo(CLE, { variables: choisies(), colorer: $('colorer').value, ax, ay, vue, masques: [...masques], nettes, lance: !!res });
 
   const note = (t, cls) => { $('note').innerHTML = t ? `<div class="${cls || 'alert'}">${esc(t)}</div>` : ''; };
   const pct = x => x == null ? '—' : fr(x, 1) + ' %';
@@ -146,9 +146,10 @@
   function variables() {
     if (ACP) {
       const tous = res.vars.map((v, i) => ({ x: v.coord[ax], y: v.coord[ay], fleche: true, label: v.nom, coul: v.cos2[ax] + v.cos2[ay] >= .5 ? PAL[i % PAL.length] : '#cfcfcf' }));
-      const pts = tous.filter(p => !masques.has(p.label));
+      const mal = res.vars.filter(v => v.cos2[ax] + v.cos2[ay] < .5).length;
+      const pts = tous.filter(p => !masques.has(p.label) && !(nettes && p.coul === '#cfcfcf'));
       const panneau = panneauMasques([{ items: res.vars.map(v => ({ cle: v.nom, texte: v.nom })) }], 'Variables affichées');
-      return `<div class="card">${selecteurs()}<h3 style="margin-top:14px">Cercle des corrélations</h3><div class="row" style="align-items:flex-start;gap:16px"><div style="flex:1 1 200px;min-width:0">${plan(pts, { lx: axeNom(ax), ly: axeNom(ay), bornes: [-1, 1], cercle: true, titre: 'Cercle des corrélations' })}</div>${panneau}</div>
+      return `<div class="card">${selecteurs()}<h3 style="margin-top:14px">Cercle des corrélations</h3><label class="small" style="display:block;margin:6px 0"><input type="checkbox" id="nettes" ${nettes ? 'checked' : ''}> Masquer les variables mal représentées sur ce plan (${mal})</label><div class="row" style="align-items:flex-start;gap:16px"><div style="flex:1 1 200px;min-width:0">${plan(pts, { lx: axeNom(ax), ly: axeNom(ay), bornes: [-1, 1], cercle: true, titre: 'Cercle des corrélations' })}</div>${panneau}</div>
         <p class="small">Plus une flèche est longue (proche du cercle), mieux la variable est représentée sur ce plan ; les flèches grisées sont mal représentées. Deux flèches proches : variables corrélées positivement ; opposées : corrélées négativement ; perpendiculaires : sans lien.</p></div>`;
     }
     const noms = res.variables, tout = res.modalites, cle = m => m.variable + '=' + m.valeur;
@@ -193,7 +194,8 @@
     else if (g) {
       const nom = g.dataset.groupe;
       res.modalites.filter(m => m.variable === nom).forEach(m => { if (g.checked) masques.delete(m.variable + '=' + m.valeur); else masques.add(m.variable + '=' + m.valeur); });
-    } else if (s) { if (s.dataset.ax === 'x') ax = +s.value; else ay = +s.value; } else return;
+    } else if (e.target.id === 'nettes') { nettes = e.target.checked; }
+    else if (s) { if (s.dataset.ax === 'x') ax = +s.value; else ay = +s.value; } else return;
     sauver(); afficher();
   };
   $('resultat').onclick = e => {
@@ -232,7 +234,7 @@
     if ([...$('colorer').options].some(o => o.value === m.colorer)) $('colorer').value = m.colorer;
     majBouton();
     if (!m.lance) return;
-    ax = m.ax || 0; ay = m.ay || 1; vue = VUES[m.vue] ? m.vue : 'synth'; masques = new Set(m.masques || []);
+    ax = m.ax || 0; ay = m.ay || 1; vue = VUES[m.vue] ? m.vue : 'synth'; masques = new Set(m.masques || []); nettes = !!m.nettes;
     await lancer(true);
   }
 

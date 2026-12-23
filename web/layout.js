@@ -582,4 +582,16 @@
     }, 250);
   }
   window.DST = { confirmer, occupe, txt, perte, api, post, esc, fr, onglets, memo, sante, carte: CARTE, reglages, typeAff, get seuilNa() { return seuilNa; } };
+
+  /* « Pourquoi ce test ? » : les questions posées aux données, et la branche suivie */
+  window.DST.arbre = a => {
+    if (!a) return '';
+    const e = window.DST.esc, n = (txt, cls) => `<div class="noeud ${cls || ''}">${e(txt)}</div>`, fleche = '<div class="fleche">↓</div>';
+    const etapes = a.etapes.map(x => `${fleche}<div class="noeud q">${e(x.question)}${x.valeur ? `<div class="small muted">${e(x.valeur)}</div>` : ''}
+      <div class="branches"><div class="br ${x.reponse ? 'pris' : ''}"><b>Oui</b><span>${e(x.oui)}</span></div>
+      <div class="br ${x.reponse ? '' : 'pris'}"><b>Non</b><span>${e(x.non)}</span></div></div></div>`).join('');
+    return `<details class="card" style="margin-top:16px"><summary><b data-aide="arbre-test">Pourquoi ce test ? L'arbre de décision</b></summary>
+      <p class="muted small">DST choisit le test en posant ces questions à tes données. La branche orange est celle qu'elles ont suivie.</p>
+      <div class="arbre">${n(a.depart, 'depart')}${etapes}${fleche}${n(a.fin, 'fin')}</div></details>`;
+  };
 })();

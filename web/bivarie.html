@@ -118,10 +118,10 @@
     return `<div class="card"><h3 data-aide="test-statistique">Le test</h3><p class="small">${esc(DST.txt(r.choix))}</p>
       <div class="tip" style="margin:10px 0"><b>${esc(DST.txt(r.phrase))}</b></div>
       <p class="small muted">${fr(r.n)} lignes utilisées${r.ignorees ? `, ${fr(r.ignorees)} ignorée(s) car une des deux valeurs manque` : ''}. Seuil : p-value < 0,05.</p>
-      ${r.redaction ? `<div class="card" style="margin:10px 0;background:var(--pale2)"><h4 style="margin:0 0 4px">Ce que tu peux écrire</h4>
-        <p style="margin:0 0 6px" id="redaction">${esc(r.redaction).replace(/‹‹(.*?)››/gs, '<span class="adv">$1</span>')}</p>
+      ${r.redaction ? `<details class="card" style="margin:10px 0;background:var(--pale2)"><summary><b>Que peut-on en conclure ?</b></summary>
+        <p style="margin:8px 0 6px;white-space:pre-line" id="redaction">${esc(r.redaction).replace(/‹‹(.*?)››/gs, '<span class="adv">$1</span>')}</p>
         <div class="row"><button class="btn sm" id="copierRedac">Copier la phrase</button><span class="small muted" id="copieOk"></span></div>
-        <p class="small muted" style="margin:6px 0 0">Phrase construite avec les seuls nombres calculés ci-dessus. Relis-la et adapte-la à ta question : DST ne connaît pas ton sujet.</p></div>` : ''}
+        <p class="small muted" style="margin:6px 0 0">Phrase construite avec les seuls nombres calculés ci-dessus.</p></details>` : ''}
       ${sensibilite(r)}
       ${r.autres.length ? `<div class="adv"><h4 style="margin:12px 0 4px">Autres mesures</h4><div class="scroll"><table class="tbl"><tr><th>Mesure</th><th>Valeur</th><th>p-value</th></tr>${r.autres.map(ligne).join('')}</table></div></div>` : ''}
       <details class="plus" style="margin-top:8px"><summary class="small muted">Précautions de lecture</summary><p class="small muted">${esc(r.attention)}</p></details></div>`;
@@ -138,17 +138,6 @@
       : z.effet_change ? `La conclusion (${apres ? 'significatif' : 'non significatif'}) reste la même, mais <b>la force de l'effet change nettement</b>.${effet} Regarde le graphique : ces valeurs pèsent beaucoup.`
       : `La conclusion reste la même et l'effet change peu.${effet}`;
     return `<div class="adv"><h4 style="margin:12px 0 4px" data-aide="analyse-sensibilite">Analyse de sensibilité</h4><p class="small">En retirant les ${fr(z.retirees)} ligne(s) qui contiennent une valeur atypique (au-delà de 1,5 écart interquartile) et en refaisant le test (${esc(z.principal.nom)} : p-value ${pv(z.principal.p)}, ${fr(z.n)} lignes) : ${verdict}${z.meme_test ? '' : ' Attention : le test choisi par DST n\'est plus le même.'}</p></div>`;
-  }
-
-  function arbre(r) {
-    const a = r.arbre, f = (txt, cls) => `<div class="noeud ${cls || ''}">${esc(txt)}</div>`;
-    const fleche = '<div class="fleche">↓</div>';
-    const etapes = a.etapes.map(e => `${fleche}<div class="noeud q">${esc(e.question)}${e.valeur ? `<div class="small muted">${esc(e.valeur)}</div>` : ''}
-      <div class="branches"><div class="br ${e.reponse ? 'pris' : ''}"><b>Oui</b><span>${esc(e.oui)}</span></div>
-      <div class="br ${e.reponse ? '' : 'pris'}"><b>Non</b><span>${esc(e.non)}</span></div></div></div>`).join('');
-    return `<details class="card" style="margin-top:16px"><summary><b data-aide="arbre-test">Pourquoi ce test ? L'arbre de décision</b></summary>
-      <p class="muted small">DST choisit le test en posant ces questions à tes données. La branche orange est celle qu'elles ont suivie.</p>
-      <div class="arbre">${f(a.depart, 'depart')}${etapes}${fleche}${f(a.fin, 'fin')}</div></details>`;
   }
 
   /* Tableau de contingence : effectifs avec leurs marges, fréquences, profils, attendus, résidus */
@@ -209,14 +198,14 @@
   }
 
   function dessiner(r) {
-    let h = tests(r) + arbre(r);
+    let h = tests(r) + DST.arbre(r.arbre);
     if (r.cas === 'qq') h += `<div class="card" style="margin-top:16px"><h3 data-aide="correlation">Nuage de points</h3><p class="small">Chaque point est une ligne. La droite orange est la droite des moindres carrés : ${esc(r.b)} ≈ ${nb(r.droite.origine)} ${r.droite.pente >= 0 ? '+' : '−'} ${nb(Math.abs(r.droite.pente))} × ${esc(r.a)} (${r.r2_nom} = ${nb(r.r2)}).${r.ic ? ` Intervalle de confiance à 95 % de ${r.ic_nom}, la mesure retenue : [${nb(r.ic[0])} ; ${nb(r.ic[1])}].` : ''}</p>${nuage(r)}${r.echantillon ? `<p class="muted small">${fr(r.points.length)} points tirés au hasard sont dessinés.</p>` : ''}</div>`;
     else if (r.cas === 'll') h += `<div class="card" style="margin-top:16px"><h3>Répartition</h3>${barresEmpilees(r)}</div>${tableauCroise(r)}`;
     else h += `<div class="card" style="margin-top:16px"><h3>Les groupes en images</h3><p class="small">${esc(r.a)} selon ${esc(r.b)}.</p>${boites(r)}</div>${resumeGroupes(r)}`;
     $('resultat').innerHTML = '<div id="exploitBiv" style="margin-bottom:10px"></div>' + h;
     window.DST.exploitation.bouton($('exploitBiv'), { type: 'bivarie', params: { a: r.a, b: r.b } });
     if ($('copierRedac')) $('copierRedac').onclick = async () => {
-      try { await navigator.clipboard.writeText($('redaction').innerText); $('copieOk').textContent = 'Copiée.'; }
+      try { await navigator.clipboard.writeText($('redaction').innerText.replace(/\s*\n\s*/g, ' ')); $('copieOk').textContent = 'Copiée.'; }
       catch (e) { $('copieOk').textContent = 'Copie impossible ici : sélectionne la phrase et copie-la.'; }
     };
   }

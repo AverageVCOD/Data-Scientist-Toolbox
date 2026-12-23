@@ -406,6 +406,7 @@
 | T350 | Review du 22/12 | Découpé en lots A (bugs), B (apparence), C (analyses), D (Accueil et Vérification), E (vocabulaire). Lot A : comparaison orientée selon les barres, phrase de Wilcoxon quand la médiane égale la référence, une classe par entier, graduations de dates, prévisions repliées, date du commit mise à l'enregistrement | 22/12 |
 | T351 | Vocabulaire, coordonnées | « variable » = une colonne du tableau, « modalité » = une valeur d'une variable qualitative, « colonne » seulement pour le fichier. Latitude et longitude auront un type « coordonnée » : proposées dans la Carte, écartées des analyses, cochables à la main dans les modèles (validé par le propriétaire) | 22/12 |
 | T352 | Apparence | Lot B : plus de largeur maximale sur les pages ; page Développeur aux couleurs du thème, état au-dessus de l'arbre, pense-bête en cases avec le texte replié ; couleurs des graphiques de texte suivant le thème | 22/12 |
+| T353 | Analyses | Lot C : Shapiro-Wilk calculé sur les variables discrètes, à titre indicatif (le choix des tests ne change pas) ; orientation réglée par graphique ; arbre « Pourquoi ce test ? » partagé avec l'univariée ; phrase de conclusion repliée, sur plusieurs lignes ; ACP : variables mal représentées masquables (affichage seulement) | 22/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
@@ -660,13 +661,13 @@
 | Propriétaire 22/12 | t-SNE : « colorer par » oblige à relancer, contrairement à l'ACP et à l'AFCM | Fait : la page ne redessinait pas (seul le serveur était prêt depuis T285) |
 | Review 22/12, Import | « 100 % de valeurs différentes » encore affiché | Fait (lot A) : phrase recalculée pour les projets déjà importés |
 | Review 22/12, Univariée | Graphique de comparaison inversé ; valeur testée peu lisible de nuit ; « 3 différente de 3 » | Fait (lot A) |
-| Review 22/12, Univariée | Orientation par graphique ; Shapiro sur les entiers avec mise en garde ; « Pourquoi ce test ? » | Lot C |
+| Review 22/12, Univariée | Orientation par graphique ; Shapiro sur les entiers avec mise en garde ; « Pourquoi ce test ? » | Fait (lot C) |
 | Review 22/12, Série | Axe des dates illisible ; tableau des prévisions replié | Fait (lot A) |
 | Review 22/12, Recherche et réglages | Titres de catégories sans résultat ; texte décalé dans les réglages | Fait (lot A) |
 | Review 22/12, Régression | Résultats douteux avec des variables qualitatives ? (coût selon nombre d'os, puis habitat) | Vérifié : pas de défaut. Dans le jeu d'exemple, coût et nombre d'os ne sont pas liés (corrélation 0,000) ; coût et habitat à peine |
 | Review 22/12, Global | Espace vide à droite (90 et 100 %) | Fait (lot B) |
 | Review 22/12, Développeur et Texte | Mode nuit ; cases seules, texte brut replié ; incohérences au-dessus du schéma | Fait (lot B) |
-| Review 22/12, Bivariée et ACP | Conclusion repliée et aérée ; masquer les variables mal représentées | Lot C |
+| Review 22/12, Bivariée et ACP | Conclusion repliée et aérée ; masquer les variables mal représentées | Fait (lot C) |
 | Review 22/12, Accueil | Catégories pour Données et Exploitation ; étiquettes cliquables | Lot D |
 | Review 22/12, Vérification | « Désigner comme normal » ; repères sur les sections à problèmes | Lot D |
 | Review 22/12, Carte | Type latitude / longitude | Lot D (T351) |
