@@ -79,7 +79,7 @@ button{font:inherit;cursor:pointer}
 .sidefoot{margin-top:auto;border-top:1px solid var(--line);padding:14px 8px 0}
 
 /* Page */
-.main{margin-left:250px;padding:26px 38px 60px;max-width:1500px}
+.main{margin-left:250px;padding:26px 38px 60px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px;
   position:relative;padding-right:70px}
 .top>div:first-child{flex:1;min-width:0}

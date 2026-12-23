@@ -90,3 +90,8 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 - **Dates** : axes de la série temporelle et numéros d'axes de l'AFCM qui ne se chevauchent plus ; tableau des prévisions replié.
 - **Recherche** : plus de titres de catégories vides dans le menu ; réglages mieux espacés et bien comptés.
 - **Import** : plus de « 100 % de valeurs différentes » sur un projet déjà importé.
+
+### Lot du 22/12, apparence
+- **Page Développeur** : lisible en mode nuit ; incohérences au-dessus de l'arbre ; pense-bête réduit à ses cases, texte complet replié.
+- **Analyse de texte** : graphiques lisibles en mode nuit, barres des mots visibles.
+- **Largeur** : les pages occupent tout l'écran.
