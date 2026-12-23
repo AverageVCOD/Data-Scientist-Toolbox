@@ -334,6 +334,10 @@ def _pct_uniques(part):
     return f"{int(1000 * part) / 10:.1f}".replace(".", ",")
 
 
+NOMS_COORD = ("lat", "latitude", "latitudes", "lat_deg", "lon", "lng", "long", "longitude",
+              "longitudes", "lon_deg")
+
+
 def _type(serie, nom, pd):
     """Renvoie (type, pourquoi, indice). L'indice signale une colonne à vérifier."""
     nn = int(serie.notna().sum())
@@ -358,6 +362,8 @@ def _type(serie, nom, pd):
             return "qualitative nominale", "Deux valeurs : variable binaire", ""
         if uniques == 1 and nn >= 20:
             indice = "Une seule valeur différente : cette colonne ne sert à rien."
+        if _cle(nom).replace(" ", "_") in NOMS_COORD and serie.dropna().abs().max() <= 180:
+            return "coordonnée", "Le nom et les valeurs évoquent une coordonnée", ""
         return _quanti(serie.dropna()), "Nombres", indice
     valeurs = serie.dropna().astype(str).str.strip()
     echant = valeurs if len(valeurs) <= 2000 else valeurs.sample(2000, random_state=0)
@@ -429,7 +435,8 @@ def types_refuses(c, lignes, convertie=False):
         part = round(100 * c["nombres"])
         raison = (f"Cette colonne contient surtout du texte (seulement {part} % de valeurs "
                   "qui sont des nombres).")
-        refus.update({"quantitative continue": raison, "quantitative discrète": raison})
+        refus.update({"quantitative continue": raison, "quantitative discrète": raison,
+                      "coordonnée": raison})
     if c.get("dec_brut", 0) > 0:
         refus["quantitative discrète"] = (
             f"Cette colonne contient des décimales (jusqu'à {c['dec_brut']}) : ce ne sont pas des "
@@ -514,7 +521,8 @@ def decrire(df, lignes_total, partiel):
         type_auto, pourquoi, indice = _type(s, nom, pd)
         na = int(s.isna().sum())
         colonnes.append({"orig": nom, "type_auto": type_auto, "pourquoi": pourquoi,
-                         "indice": indice, "numerique": type_auto.startswith("quantitative"),
+                         "indice": indice, "numerique": type_auto.startswith("quantitative")
+                         or type_auto == "coordonnée",
                          "na": na, "na_pct": round(100 * na / n, 1) if n else 0.0,
                          "nombres": round(part_nombres(s, pd), 4),
                          "dec_brut": _decimales_brutes(s, pd),

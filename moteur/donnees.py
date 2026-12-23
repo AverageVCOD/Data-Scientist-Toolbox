@@ -93,7 +93,7 @@ def _analyser(source, genre, reg):
 def _affichage(type_, dec_brut):
     """Décimales à afficher pour les valeurs d'une colonne : aucune pour une quantitative
     discrète ; pour une continue, celles du fichier (au moins une), limitées par le réglage."""
-    if type_ != "quantitative continue":
+    if type_ not in ("quantitative continue", "coordonnée"):
         return {"dec": 0, "dec_tronque": False}
     limite = lire_config()["decimales_max"]
     return {"dec": max(1, min(dec_brut, limite)), "dec_tronque": dec_brut > limite}
@@ -255,6 +255,7 @@ def modifier_colonne(orig, type_=None, nom=None):
         for e in ops["etapes"]:
             e["col"] = nom if e["col"] == ancien else e["col"]
         _ecrire_json(OPERATIONS, ops)
+        _renommer_normaux(ancien, nom)
     for c in resume["colonnes"]:
         if c["orig"] == orig:
             auto = c["type_auto"]
@@ -281,6 +282,39 @@ def valider_colonne(orig):
 
 # ------------------------------------------------- jeu modifié (Vérification, T41)
 OPERATIONS = DOSSIER / "operations.json"
+NORMAUX = DOSSIER / "normaux.json"
+
+
+def lire_normaux():
+    """Les points que l'utilisateur a jugés normaux : ils ne sont plus signalés comme à régler.
+    Aucune donnée n'est modifiée ; les repères des pages d'analyse restent."""
+    lus = _lire_json(NORMAUX) or {}
+    return {"na": lus.get("na", []), "atyp": lus.get("atyp", []),
+            "proches": lus.get("proches", []), "doublons": lus.get("doublons", 0)}
+
+
+def _renommer_normaux(ancien, nom):
+    """Un point jugé normal suit sa variable quand on la renomme."""
+    if not NORMAUX.exists():
+        return
+    normaux = lire_normaux()
+    for quoi in ("na", "atyp"):
+        normaux[quoi] = sorted(nom if c == ancien else c for c in normaux[quoi])
+    normaux["proches"] = sorted(" / ".join(nom if p == ancien else p for p in c.split(" / "))
+                                for c in normaux["proches"])
+    _ecrire_json(NORMAUX, normaux)
+
+
+def marquer_normal(quoi, cle, normal):
+    normaux = lire_normaux()
+    if quoi == "doublons":
+        # le nombre est retenu : de nouveaux doublons, apparus ensuite, seront signalés
+        normaux["doublons"] = diagnostic()["doublons"]["n"] if normal else 0
+    elif quoi in ("na", "atyp", "proches") and isinstance(cle, str) and cle:
+        normaux[quoi] = sorted(set(normaux[quoi]) - {cle} | ({cle} if normal else set()))
+    else:
+        raise ErreurImport("Ce point ne peut pas être marqué comme normal.")
+    _ecrire_json(NORMAUX, normaux)
 METHODES_COMBLAGE = {"valeur": "valeur fixe", "mediane": "médiane", "moyenne": "moyenne",
                      "tirage": "tirage au hasard parmi les valeurs observées",
                      "frequente": "valeur la plus fréquente"}
@@ -911,7 +945,7 @@ def diagnostic():
     with _VERROU_DIAG:
         if _DIAG.get("cle") != cle:
             _DIAG.update(cle=cle, val=_diagnostic())
-        return _DIAG["val"]
+        return {**_DIAG["val"], "normaux": lire_normaux()}
 
 
 def _diagnostic():
@@ -934,6 +968,7 @@ def _diagnostic():
             x = df[nom].astype(float)
             cols[-1].update(moy=float(x.mean()), min=float(x.min()), max=float(x.max()),
                             ecart=float(x.std()) if x.notna().sum() > 1 else 0.0)
+    coords = {c["nom"] for c in colonnes_actives() if c["type"] == "coordonnée"}
     convertibles = []
     for nom in df.columns:
         if types[nom] in ("catégorielle", "texte"):
@@ -950,7 +985,9 @@ def _diagnostic():
             "forcables": _forcables(df, types, deja), "max_remplacer": lim('max_valeurs_remplacer'),
             "forcer_actif": lire_config()["forcer_types"], "operations": lire_operations(),
             "corrections": corrections(),
-            "doublons": doublons(df, types), "atypiques": atypiques(df, types),
+            "doublons": doublons(df, types),
+            # une latitude très au sud n'est pas une valeur à corriger
+            "atypiques": [a for a in atypiques(df, types) if a["nom"] not in coords],
             "dec_limite": lire_config()["decimales_max"],
             "dec_tronquees": [c["nom"] for c in colonnes_actives() if c["dec_tronque"]],
             "proches": colonnes_proches(df),

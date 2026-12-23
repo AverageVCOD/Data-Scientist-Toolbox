@@ -1036,6 +1036,12 @@ def api_operation(corps: dict = Body(default={})):
     return _importe(donnees.diagnostic)
 
 
+@app.post("/api/verification/normal")
+def api_normal(corps: dict = Body(default={})):
+    _importe(donnees.marquer_normal, corps.get("quoi"), corps.get("cle"), bool(corps.get("normal")))
+    return _importe(donnees.diagnostic)
+
+
 @app.get("/api/verification/fusion-colonnes")
 def api_fusion_colonnes(a: str, b: str):
     return _importe(donnees.diagnostic_fusion, a, b)

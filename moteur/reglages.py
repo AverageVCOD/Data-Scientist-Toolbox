@@ -12,7 +12,7 @@ CONFIG = ESPACE / "config.json"
 EXTENSIONS = {".csv": "csv", ".txt": "csv", ".tsv": "csv", ".xlsx": "excel",
               ".sav": "spss", ".dta": "stata", ".parquet": "parquet"}
 TYPES = ["quantitative continue", "quantitative discrète", "qualitative nominale",
-         "qualitative ordinale", "date", "texte", "identifiant"]
+         "qualitative ordinale", "date", "coordonnée", "texte", "identifiant"]
 DEFINITIONS = {
     "quantitative continue": "Une mesure qui peut prendre n'importe quelle valeur dans un "
                              "intervalle : taille, prix, température.",
@@ -22,12 +22,14 @@ DEFINITIONS = {
     "qualitative ordinale": "Des catégories qui ont un ordre : faible / moyen / élevé, ou une "
                             "note de 1 à 5.",
     "date": "Un jour, une heure ou une date.",
+    "coordonnée": "Une latitude ou une longitude : elle sert à la Carte, pas aux statistiques.",
     "texte": "Du texte libre (phrases, commentaires). Pas encore utilisé par les modèles.",
     "identifiant": "Un code propre à chaque ligne (numéro de client). Les modèles l'ignorent."}
 # Familles de traitement utilisées par les modèles (le type choisi décide du prétraitement)
 FAMILLES = {"quantitative continue": "numérique", "quantitative discrète": "numérique",
             "qualitative nominale": "catégorielle", "qualitative ordinale": "catégorielle",
-            "date": "date", "texte": "texte", "identifiant": "identifiant"}
+            "date": "date", "coordonnée": "numérique", "texte": "texte",
+            "identifiant": "identifiant"}
 ANCIENS = {"numérique": "quantitative continue", "catégorielle": "qualitative nominale"}
 
 

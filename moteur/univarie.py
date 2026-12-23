@@ -46,8 +46,17 @@ def jeu_actif():
     sig = donnees.signature()
     if sig is None or _cache["sig"] != sig:
         df, types, partiel = donnees.jeu()
+        # une coordonnée reste un nombre pour le nettoyage et les modèles, pas pour les analyses
+        coords = coordonnees()
+        types = {n: "coordonnée" if n in coords else t for n, t in types.items()}
         _cache.update(sig=sig, jeu=(df, types, partiel, donnees.ordres_colonnes()))
     return _cache["jeu"]
+
+
+def coordonnees():
+    """Noms des variables typées « coordonnée » (latitude, longitude)."""
+    return {c["nom"] for c in donnees.etat()["colonnes"]
+            if c["type"] == "coordonnée" and not c["supprimee"]}
 
 
 def discretes():
@@ -69,7 +78,8 @@ def _libelle(nom, types, ordres, discret=()):
     if types[nom] == "numérique":
         return "quantitative discrète" if nom in discret else "quantitative continue"
     return {"numérique": "quantitative", "catégorielle": "qualitative nominale", "date": "date",
-            "texte": "texte", "identifiant": "identifiant"}[types[nom]]
+            "coordonnée": "coordonnée", "texte": "texte",
+            "identifiant": "identifiant"}[types[nom]]
 
 
 def liste():
@@ -83,7 +93,8 @@ def liste():
                     "ordinale": nom in ordres, "na": na,
                     "na_pct": round(100 * na / len(df), 1) if len(df) else 0.0,
                     "raison": "" if genre != "autre" else
-                    "du texte libre" if types[nom] == "texte" else "un identifiant"})
+                    {"texte": "du texte libre", "coordonnée": "une coordonnée (page Carte)"}.get(
+                        types[nom], "un identifiant")})
     return {"variables": res, "lignes": len(df), "partiel": partiel}
 
 

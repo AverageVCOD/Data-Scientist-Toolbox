@@ -100,3 +100,11 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 - **Univariée** : chaque graphique a son sens (horizontal ou vertical) ; test de Shapiro-Wilk aussi sur les variables entières, avec une mise en garde ; « Pourquoi ce test ? ».
 - **Bivariée** : « Que peut-on en conclure ? », replié et aéré.
 - **ACP** : case pour masquer les variables mal représentées dans le cercle.
+
+### Lot du 22/12 : Accueil, Vérification, coordonnées
+- Accueil et menu : les blocs Données et Exploitation sont rangés par catégories, comme Analyse.
+- Accueil : chaque étiquette des trois blocs ouvre sa page ; un groupe ouvre la méthode signalée, sinon Corrélations, Régression linéaire, Régression logistique ou K-means.
+- Vérification : une case « c'est normal » (valeurs manquantes, atypiques, colonnes proches, doublons) retire le signalement sans modifier les données ; décocher le rétablit.
+- Vérification : chaque onglet de contrôle indique le nombre de points à voir, ou ✓ quand il n'y a rien.
+- Vérification : le bouton « Valider tout » des valeurs atypiques est remplacé par cette case.
+- Nouveau type « coordonnée » (latitude, longitude) : reconnu à l'import, proposé en premier par la Carte, écarté des analyses.

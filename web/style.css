@@ -356,3 +356,7 @@ td.vide{background:repeating-linear-gradient(135deg,var(--white),var(--white) 4p
 .rub[hidden]{display:none}
 /* mode nuit : le halo des étiquettes prend la couleur du fond (les images exportées restent blanches) */
 html[data-theme=dark] svg.graphe text[style*="paint-order"]{stroke:var(--white)!important}
+
+/* étiquettes cliquables de l'Accueil */
+a.chip{text-decoration:none;color:inherit;cursor:pointer}
+a.chip:hover{border-color:var(--ink);text-decoration:underline}

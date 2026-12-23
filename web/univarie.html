@@ -185,7 +185,7 @@
       + e.quali.map(c => ligne(c, `<td>${c.ordinale ? 'qualitative ordinale' : 'qualitative nominale'}</td><td>${c.modalites}</td><td>${esc(c.mode)} (${pc(c.mode_pct)})</td><td>${fr(c.na)}${vides(c)}</td>`)).join('') + '</table></div></div>';
     if (e.dates.length) h += `<div class="card" style="margin-top:16px"><h2>Dates</h2><div class="scroll"><table class="tbl"><tr><th>Variable</th><th>Première</th><th>Dernière</th><th>Vides</th></tr>`
       + e.dates.map(c => ligne(c, `<td>${c.min}</td><td>${c.max}</td><td>${fr(c.na)}${vides(c)}</td>`)).join('') + '</table></div></div>';
-    if (e.autres.length) h += `<div class="card" style="margin-top:16px"><h2>Non analysées</h2><p class="muted small">Du texte libre ou des identifiants : DST ne les analyse pas encore (${e.autres.map(a => esc(a.nom)).join(', ')}).</p></div>`;
+    if (e.autres.length) h += `<div class="card" style="margin-top:16px"><h2>Non analysées</h2><p class="muted small">Du texte libre, des identifiants ou des coordonnées (voir la Carte) : DST ne les analyse pas ici (${e.autres.map(a => esc(a.nom)).join(', ')}).</p></div>`;
     $('ensemble').innerHTML = '<div id="exploitEns" style="margin-bottom:10px"></div>' + h;
     window.DST.exploitation.lot($('exploitEns'), { variables: [...e.quanti.map(c => ({ nom: c.nom, genre: 'quanti' })), ...e.quali.map(c => ({ nom: c.nom, genre: 'quali' })), ...e.dates.map(c => ({ nom: c.nom, genre: 'date' }))] });
   }

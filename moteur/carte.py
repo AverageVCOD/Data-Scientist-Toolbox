@@ -38,9 +38,10 @@ def _nom(texte):
 def candidats():
     df, types, _, ordres = univarie.jeu_actif()
     nums, cats, lat, lon = [], [], None, None
+    coords = univarie.coordonnees()
     for nom in df.columns:
         genre = univarie.genre_de(nom, types, ordres)
-        if genre == "quanti":
+        if genre == "quanti" or nom in coords:
             x = df[nom].astype(float)
             ok = x.dropna()
             if not len(ok):
@@ -53,7 +54,8 @@ def candidats():
                 lon = nom
         elif genre == "quali":
             cats.append({"nom": nom, "n": int(df[nom].nunique())})
-    return {"nums": nums, "cats": cats, "calculees": CALCULEES, "lat": lat, "lon": lon,
+    return {"nums": nums, "coord": sorted(coords & set(df.columns)), "cats": cats,
+            "calculees": CALCULEES, "lat": lat, "lon": lon,
             "max_points": lim('max_points_carte'), "max_modalites": lim('max_modalites_carte'),
             "palette": PALETTE, "degrade": DEGRADE, "gris": GRIS}
 
@@ -73,7 +75,7 @@ def possible():
 def _colonne(df, nom, types, ordres, quoi):
     if nom not in df.columns:
         raise ErreurImport(f"La colonne « {nom} » n'existe plus : recharge la page.")
-    if univarie.genre_de(nom, types, ordres) != "quanti":
+    if types[nom] != "coordonnée" and univarie.genre_de(nom, types, ordres) != "quanti":
         raise ErreurImport(f"{quoi} doit être une colonne quantitative (des nombres), or « {nom} » "
                            "n'en est pas une. Vérifie son type dans l'Import.")
     return df[nom].astype(float)

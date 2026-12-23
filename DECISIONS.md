@@ -407,6 +407,9 @@
 | T351 | Vocabulaire, coordonnées | « variable » = une colonne du tableau, « modalité » = une valeur d'une variable qualitative, « colonne » seulement pour le fichier. Latitude et longitude auront un type « coordonnée » : proposées dans la Carte, écartées des analyses, cochables à la main dans les modèles (validé par le propriétaire) | 22/12 |
 | T352 | Apparence | Lot B : plus de largeur maximale sur les pages ; page Développeur aux couleurs du thème, état au-dessus de l'arbre, pense-bête en cases avec le texte replié ; couleurs des graphiques de texte suivant le thème | 22/12 |
 | T353 | Analyses | Lot C : Shapiro-Wilk calculé sur les variables discrètes, à titre indicatif (le choix des tests ne change pas) ; orientation réglée par graphique ; arbre « Pourquoi ce test ? » partagé avec l'univariée ; phrase de conclusion repliée, sur plusieurs lignes ; ACP : variables mal représentées masquables (affichage seulement) | 22/12 |
+| T354 | Accueil : catégories et étiquettes | Les trois blocs sont rangés par rubriques (Entrée et contrôle, Préparation ; Code, Restitution). Chaque étiquette disponible est un lien ; un groupe mène à la méthode signalée, sinon Corrélations, linéaire, logistique, K-means | 22/12 |
+| T355 | « C'est normal » dans la Vérification | Case à cocher par point (vides, atypiques, colonnes proches, doublons), gardée dans le projet : le point sort des compteurs, des conseils et du blocage GIGO sans toucher aux données. Des doublons nouveaux sont de nouveau signalés. Les repères des pages d'analyse restent | 22/12 |
+| T356 | Type « coordonnée » | Latitude et longitude reconnues au nom et aux valeurs : utilisées par la Carte, écartées des analyses (univariée, corrélations, clustering) et des atypiques ; cochables à la main dans les modèles. Les projets déjà importés gardent leurs types | 22/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
@@ -668,9 +671,9 @@
 | Review 22/12, Global | Espace vide à droite (90 et 100 %) | Fait (lot B) |
 | Review 22/12, Développeur et Texte | Mode nuit ; cases seules, texte brut replié ; incohérences au-dessus du schéma | Fait (lot B) |
 | Review 22/12, Bivariée et ACP | Conclusion repliée et aérée ; masquer les variables mal représentées | Fait (lot C) |
-| Review 22/12, Accueil | Catégories pour Données et Exploitation ; étiquettes cliquables | Lot D |
-| Review 22/12, Vérification | « Désigner comme normal » ; repères sur les sections à problèmes | Lot D |
-| Review 22/12, Carte | Type latitude / longitude | Lot D (T351) |
+| Review 22/12, Accueil | Catégories pour Données et Exploitation ; étiquettes cliquables | Fait (lot D) |
+| Review 22/12, Vérification | « Désigner comme normal » ; repères sur les sections à problèmes | Fait (lot D) |
+| Review 22/12, Carte | Type latitude / longitude | Fait (lot D) |
 | Review 22/12, Vocabulaire | Un seul mot par notion | Lot E (T351) |
 | Review 22/12, Guide | À revoir un jour | Noté dans la ROADMAP |
 | Pense-bête A2 | Code R du jeu Dinosaures nettoyé exécuté dans RStudio | Vérifié par le propriétaire ; notification de Windows Defender sur Rterm à surveiller |

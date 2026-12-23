@@ -66,11 +66,16 @@
         : (siens.length || absentes.length) ? `<ul class="small">${siens.map(p => `<li>${esc(p.texte)}</li>`).join('')}${absentes.join('')}</ul>`
         : '<p class="small" style="margin:8px 0 0;color:var(--ok)">✓ Rien à signaler.</p>';
       const chips = bl.items.map((i, k) => {
-        const entete = i.rubrique && (k === 0 || bl.items[k - 1].rubrique !== i.rubrique) ? `<span class="small muted" style="flex-basis:100%;margin-top:4px"><b>${esc(i.rubrique)}</b></span>` : '';
-        const apres = '';
+        const entete = i.rubrique && (k === 0 || bl.items[k - 1].rubrique !== i.rubrique) ? `<span class="small muted ${bl.items.some(x => x.rubrique === i.rubrique && (x.href || x.sous)) ? '' : 'adv'}" style="flex-basis:100%;margin-top:4px"><b>${esc(i.rubrique)}</b></span>` : '';
         const raisons = siens.filter(p => idsDe(i).includes(p.id)).map(p => p.texte);
         const off = horsJeu(i) ? (indis.find(x => x.id === idsDe(i)[0]) || {}).texte : '';
-        return `${entete}${apres}<span class="chip ${raisons.length ? 'warn' : ''} ${off ? 'off' : ''} ${i.v && !i.href && !(i.sous || []).some(s => s.href) ? 'adv' : ''}" ${raisons.length || off ? `title="${esc(off || raisons.join(' '))}"` : ''}>${esc(nomItem(i))}${i.v && !i.href && !(i.sous || []).some(s => s.href) ? ` <i class="tag">${esc(i.v)}</i>` : ''}</span>`;
+        /* clic sur une étiquette : la page ; pour un groupe, la méthode signalée, sinon la plus courante */
+        const sous = (i.sous || []).filter(x => x.href && !indis.some(y => y.id === x.id));
+        const cible = i.href ? i : sous.find(x => siens.some(p => p.id === x.id)) || sous.find(x => x.id === i.defaut) || sous[0];
+        const balise = cible && !off ? 'a' : 'span';
+        const lien = balise === 'a' ? `href="${cible.href}"` : '';
+        const infobulle = off || raisons.join(' ') || (balise === 'a' && !i.href ? 'Ouvre ' + cible.nom : '');
+        return `${entete}<${balise} ${lien} class="chip ${raisons.length ? 'warn' : ''} ${off ? 'off' : ''} ${i.v && !i.href && !(i.sous || []).some(s => s.href) ? 'adv' : ''}" ${infobulle ? `title="${esc(infobulle)}"` : ''}>${esc(nomItem(i))}${i.v && !i.href && !(i.sous || []).some(s => s.href) ? ` <i class="tag">${esc(i.v)}</i>` : ''}</${balise}>`;
       }).join('');
       return `<div class="card bloc ${etat}"><h2>${esc(bl.nom)}</h2><p class="muted small">${esc(bl.desc)}</p>
         <div class="chips">${chips}</div>${bilan}</div>`;

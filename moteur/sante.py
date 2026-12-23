@@ -25,7 +25,8 @@ def _indisponibles(etat):
         return []
     cols = [c for c in etat["colonnes"] if not c["supprimee"]]
     fam = [(c, donnees.famille(c)) for c in cols]
-    nums = [c for c, f in fam if f == "numérique"]
+    # les coordonnées sont des nombres, mais seule la Carte les analyse
+    nums = [c for c, f in fam if f == "numérique" and c["type"] != "coordonnée"]
     cats = [c for c, f in fam if f == "catégorielle"]
     dates = [c for c, f in fam if f == "date"]
     textes = [c for c, f in fam if f == "texte"]
@@ -125,7 +126,7 @@ def preparation():
     etat = donnees.etat()
     if etat.get("vide"):
         return {"vide": True}
-    cle = (donnees.signature(), etat.get("a_verifier", 0))
+    cle = (donnees.signature(), etat.get("a_verifier", 0), str(donnees.lire_normaux()))
     if _PREP.get("cle") != cle:
         _PREP.update(cle=cle, val=_preparation(etat))
     return {**_PREP["val"], "gigo": bool(prefs.lire_config()["gigo"])}
@@ -140,18 +141,20 @@ def _preparation(etat):
                           "href": "importer.html"})
     diag = donnees.diagnostic()
     doublons = diag["doublons"]["n"]
-    if doublons:
+    normaux = diag["normaux"]
+    if doublons > normaux["doublons"]:
         phrase = "il reste 1 ligne en double" if doublons == 1 \
             else f"il reste {doublons} lignes en double"
         bloquants.append({"texte": phrase, "code": "doublons", "page": "Vérification et nettoyage",
                           "href": "verification.html#doub"})
-    if diag["atypiques"]:
+    atypiques = [a for a in diag["atypiques"] if a["nom"] not in normaux["atyp"]]
+    if atypiques:
         # une valeur rare n'est pas une erreur (une latitude sud, un sauropode) : on le signale
         # sans bloquer, et le graphique de la variable est dans l'Univariée
-        conseils.append({"texte": f"{len(diag['atypiques'])} variable(s) avec des valeurs "
+        conseils.append({"texte": f"{len(atypiques)} variable(s) avec des valeurs "
                                   "atypiques, à regarder : rares ne veut pas dire fausses",
                          "page": "Vérification et nettoyage", "href": "verification.html#atyp"})
-    na = sum(1 for c in diag["colonnes"] if c["na"])
+    na = sum(1 for c in diag["colonnes"] if c["na"] and c["nom"] not in normaux["na"])
     if na:
         conseils.append({"texte": f"{na} colonne(s) avec des valeurs manquantes (chaque analyse "
                                   "ignore seulement les lignes incomplètes dans ses propres "

@@ -218,8 +218,7 @@
     const nom = d.dataset.atyp, zone = d.querySelector('.lignesAtyp');
     try {
       const r = await api('/api/verification/atypiques?col=' + encodeURIComponent(nom));
-      zone.innerHTML = `<div class="row" style="margin-bottom:8px"><button class="btn sm" data-validerat="${esc(nom)}" title="Ces valeurs sont réelles : DST ne les signalera plus">Valider tout (${fr(r.total)})</button>
-        <button class="btn sm danger" data-retirerat="${esc(nom)}" data-n="${r.total}">Retirer les ${fr(r.total)} lignes concernées…</button></div>
+      zone.innerHTML = `<div class="row" style="margin-bottom:8px">${diag.normaux.atyp.includes(nom) ? '' : `<button class="btn sm danger" data-retirerat="${esc(nom)}" data-n="${r.total}">Retirer les ${fr(r.total)} lignes concernées…</button>`}</div>
         <p class="muted small" style="margin:0 0 6px">Ou une par une (${r.total > r.lignes.length ? `les ${fr(r.lignes.length)} plus éloignées sur ${fr(r.total)}` : 'toutes'}) : laisse la valeur telle quelle pour la <b>valider</b>, ou écris la bonne valeur pour la <b>corriger</b>.</p>
         <div class="scroll"><table class="tbl" data-bas="${r.bas}" data-haut="${r.haut}" data-dec="${r.dec}"><tr><th>Ligne n°</th><th>Valeur</th><th>Nouvelle valeur</th><th></th></tr>`
         + r.lignes.map(l => `<tr><td><a href="importer.html?ligne=${l.ligne}#tableau" title="Voir cette ligne en entier, face à l'ensemble">${fr(l.ligne)}</a></td><td>${fr(l.valeur, r.dec)}</td><td><input class="in" data-nv="${l.ligne}" data-ancien="${l.valeur}" value="${String(l.valeur).replace('.', ',')}" style="width:110px" aria-label="Nouvelle valeur pour la ligne ${l.ligne}"></td>
@@ -258,10 +257,14 @@
     $('actif').checked = ops.actif;
 
     const concernees = diag.colonnes.filter(c => c.na);
-    const reste = { na: diag.colonnes.filter(c => c.na).length, atyp: diag.atypiques.length,
-      doub: diag.doublons.n ? 1 : 0 };
+    const norm = diag.normaux, dblSignales = diag.doublons.n > norm.doublons;
+    const reste = { na: diag.colonnes.filter(c => c.na && !norm.na.includes(c.nom)).length,
+      nombre: diag.convertibles.length,
+      atyp: diag.atypiques.filter(a => !norm.atyp.includes(a.nom)).length, doub: dblSignales ? 1 : 0 };
+    const caseNormal = (quoi, cle, coche, texte) => `<label class="small" style="white-space:nowrap"><input type="checkbox" data-normal="${quoi}" data-cle="${esc(cle)}" ${coche ? 'checked' : ''}> ${texte || "c'est normal"}</label>`;
     document.querySelectorAll('#tabs [data-t]').forEach(b => {
       b.querySelector('.cpt')?.remove();
+      if (reste[b.dataset.t] === 0) b.insertAdjacentHTML('beforeend', ' <span class="cpt" style="color:var(--ok)" title="Rien à régler ici" aria-label="rien à régler">✓</span>');
       if (reste[b.dataset.t]) b.insertAdjacentHTML('beforeend', ` <span class="cpt pill ${b.dataset.t === 'doub' ? 'warn' : ''}" title="${b.dataset.t === 'doub' ? 'Bloque les analyses en mode GIGO' : 'À regarder, ne bloque pas les analyses'}">${reste[b.dataset.t]}</span>`);
     });
     const tronq = diag.dec_tronquees.length ? ` Affichage limité à ${diag.dec_limite} décimales pour : ${diag.dec_tronquees.slice(0, 5).join(', ')}${diag.dec_tronquees.length > 5 ? '…' : ''} (réglable dans les Paramètres).` : '';
@@ -270,14 +273,14 @@
     $('statsNa').innerHTML = `<div class="stat"><b>${fr(diag.lignes)}</b><span>lignes</span></div>`
       + `<div class="stat"><b>${fr(diag.incompletes)}</b><span>lignes avec au moins une valeur manquante (toutes colonnes confondues)</span></div>`
       + `<div class="stat"><b>${concernees.length}</b><span>variable(s) concernée(s)</span></div>`;
-    $('tblNa').innerHTML = concernees.length ? '<tr><th>Variable</th><th>Manquantes</th><th>Semble lié à</th><th>Combler ou supprimer</th></tr>' + concernees.map(c => {
+    $('tblNa').innerHTML = concernees.length ? '<tr><th>Variable</th><th>Manquantes</th><th>Semble lié à</th><th>Combler ou supprimer</th><th>À signaler ?</th></tr>' + concernees.map(c => {
       const m = COMBLER[c.type] || [];
       const act = `<div class="row" style="gap:6px">${m.length ? `<select class="sel" aria-label="Méthode pour « ${esc(c.nom)} »" data-m="${esc(c.nom)}">${m.map(k => `<option value="${k}">${esc(diag.methodes[k])}</option>`).join('')}</select>
         <input class="in" data-v="${esc(c.nom)}" placeholder="${c.type === 'numérique' ? 'un nombre' : 'ex. RAS'}" maxlength="200" style="width:120px" ${m[0] === 'valeur' ? '' : 'hidden'} aria-label="Valeur fixe pour ${esc(c.nom)}">
         <button class="btn sm" data-combler="${esc(c.nom)}">Combler</button>` : '<span class="muted small">Pas de comblage pour ce type</span>'}
         <button class="btn sm" data-retirerna="${esc(c.nom)}" title="Retire du jeu modifié les lignes où cette variable est vide">Supprimer ces ${fr(c.na)} lignes</button></div>`;
       const liens = c.liens.length ? c.liens.map(l => `<div class="small"><b>${esc(l.avec)}</b> : ${esc(l.texte)} (force ${fr(l.force, 2)})</div>`).join('') : '<span class="muted small">Rien de net</span>';
-      return `<tr><td><b>${esc(c.nom)}</b><div class="muted small">${esc(c.type)}</div></td><td>${fr(c.na)} (${fr(c.na_pct, 1)} %)${c.na_pct > DST.seuilNa ? ' <span class="pill warn">⚠ plus de ' + DST.seuilNa + ' %</span>' : ''}</td><td>${liens}</td><td>${act}</td></tr>`;
+      return `<tr><td><b>${esc(c.nom)}</b><div class="muted small">${esc(c.type)}</div></td><td>${fr(c.na)} (${fr(c.na_pct, 1)} %)${c.na_pct > DST.seuilNa ? ' <span class="pill warn">⚠ plus de ' + DST.seuilNa + ' %</span>' : ''}</td><td>${liens}</td><td>${act}</td><td>${caseNormal('na', c.nom, norm.na.includes(c.nom))}</td></tr>`;
     }).join('') : '<tr><td class="muted">Aucune valeur manquante dans le jeu actuel.</td></tr>';
     $('aideTirage').hidden = !concernees.length;
 
@@ -303,7 +306,8 @@
       + diag.forcables.map(c => `<div class="kv" style="align-items:center"><span style="flex:1"><b>${esc(c.nom)}</b> <span class="pill warn">${fr(c.perdues)} valeur(s) sur ${fr(c.total)} deviendraient vides</span>${c.exemples.length ? `<div class="small muted">Par exemple : ${c.exemples.map(x => '« ' + esc(x) + ' »').join(' · ')}</div>` : ''}</span><button class="btn sm" data-force="${esc(c.nom)}">Forcer en nombre</button></div>`).join('');
     $('listeAtyp').innerHTML = diag.atypiques.length ? diag.atypiques.map(a => `<details class="atyp" data-cle="atyp:${esc(a.nom)}" data-atyp="${esc(a.nom)}" style="margin-top:10px" ${ouvert['atyp:' + a.nom] ? 'open' : ''}>
         <summary><b>${esc(a.nom)}</b> : ${fr(a.n)} valeur(s) atypique(s) (${fr(a.pct, 1)} %)${a.extremes ? ` <span class="pill warn">${fr(a.extremes)} extrême(s)</span>` : ''}
-          <span class="muted small">· intervalle usuel ${fr(a.bas, a.dec)} à ${fr(a.haut, a.dec)} · les plus éloignées : ${a.exemples.map(v => fr(v, a.dec)).join(' ; ')}</span></summary>
+          ${norm.atyp.includes(a.nom) ? '<span class="pill ok">normal</span>' : ''} <span class="muted small">· intervalle usuel ${fr(a.bas, a.dec)} à ${fr(a.haut, a.dec)} · les plus éloignées : ${a.exemples.map(v => fr(v, a.dec)).join(' ; ')}</span></summary>
+        <div style="margin-top:8px">${caseNormal('atyp', a.nom, norm.atyp.includes(a.nom), "ces valeurs sont normales pour cette variable : ne plus la signaler")}</div>
         <div class="lignesAtyp" style="margin-top:8px"><span class="spin"></span>Chargement…</div></details>`).join('')
       + '<p class="muted small" style="margin-top:8px">« Extrême » : au-delà de 3 fois l\'écart interquartile, un cas plus rare qu\'une simple valeur atypique.</p>'
       : '<p class="muted">Aucune valeur atypique selon cette règle.</p>';
@@ -313,7 +317,7 @@
     const caseP = c => `<label><input type="checkbox" data-pc="${esc(c)}" ${proches.has(c) ? 'checked' : ''} aria-label="Cocher ${esc(c)} pour la supprimer"> <b>${esc(c)}</b></label>`;
     $('listeProches').innerHTML = diag.proches.length ? '<table class="tbl"><tr><th>Colonne</th><th>Colonne</th><th>Valeurs identiques</th><th></th></tr>'
       + diag.proches.map(p => `<tr><td>${caseP(p.a)}</td><td>${caseP(p.b)}</td><td>${fr(p.pct, 1)} %${p.pct === 100 ? ' <span class="pill warn">identiques</span>' : ''}</td>
-        <td><button class="btn sm" data-supprimer="${esc(p.b)}">Supprimer « ${esc(p.b)} »</button> <button class="btn sm" data-supprimer="${esc(p.a)}">Supprimer « ${esc(p.a)} »</button></td></tr>`).join('') + '</table>'
+        <td><button class="btn sm" data-supprimer="${esc(p.b)}">Supprimer « ${esc(p.b)} »</button> <button class="btn sm" data-supprimer="${esc(p.a)}">Supprimer « ${esc(p.a)} »</button> ${caseNormal('proches', p.a + ' / ' + p.b, norm.proches.includes(p.a + ' / ' + p.b))}</td></tr>`).join('') + '</table>'
       + '<div class="row" style="margin-top:8px;gap:8px"><button class="btn primary" id="supprimerPC"></button><span class="muted small">Coche des colonnes ci-dessus pour en supprimer plusieurs d\'un coup.</span></div>'
       : '<p class="muted">Aucune paire de colonnes ne se ressemble à 90 % ou plus.</p>';
     majProches();
@@ -321,6 +325,7 @@
     // après un premier retrait, de nouveaux doublons peuvent apparaître (regroupement d'écritures)
     $('listeDoub').innerHTML = !d.n ? '<p class="muted">Aucune ligne en double.</p>'
       : `<p><b>${fr(d.n)}</b> ligne(s) en double (${fr(100 * d.n / diag.lignes, 1)} % du jeu).</p>
+        <p>${caseNormal('doublons', '*', !dblSignales, 'ces lignes répétées sont normales (des faits distincts) : les garder sans bloquer les analyses')}</p>
         ${diag.operations.etapes.some(e => e.op === 'remplacer') ? '<p class="muted small">Ce nombre peut être plus grand que dans ton fichier d\'origine : en regroupant des modalités (par exemple « Cretace » et « Crétacé »), des lignes différentes deviennent identiques et comptent comme des doublons.</p>' : ''}
         ${deja ? '<p class="muted small">Tu avais déjà retiré des doublons : une modification faite depuis en a créé de nouveaux.</p>' : ''}
         <button class="btn primary" data-doublons="1">Retirer les ${fr(d.n)} lignes en double (garde la première)</button>
@@ -437,6 +442,11 @@
   $('appliquerS').onclick = async () => {
     for (const b of document.querySelectorAll('[data-supp]:checked')) if (!await envoyer('/api/verification/operation', { op: 'supprimer', col: b.dataset.supp })) break;
   };
+  /* « c'est normal » : une case à cocher, donc à décocher pour revenir en arrière */
+  document.querySelector('#plein').addEventListener('change', e => {
+    const c = e.target.closest('[data-normal]');
+    if (c) envoyer('/api/verification/normal', { quoi: c.dataset.normal, cle: c.dataset.cle, normal: c.checked });
+  });
   $('actif').onchange = () => envoyer('/api/verification/actif', { actif: $('actif').checked });
   document.body.addEventListener('input', e => {
     const c = e.target.closest('[data-nv]'); if (!c) return;
@@ -474,7 +484,6 @@
       envoyer('/api/verification/operation', { op: 'retirer_atypiques', col: b.dataset.retirerat });
     }
     if (b.dataset.supprimer) envoyer('/api/verification/operation', { op: 'supprimer', col: b.dataset.supprimer });
-    if (b.dataset.validerat) envoyer('/api/verification/operation', { op: 'valider', col: b.dataset.validerat });
     if (b.dataset.annuler) chargerAtyp(b.closest('details'));
     if (b.dataset.corriger) {
       const ligne = +b.dataset.corriger, champ = document.querySelector(`[data-nv="${ligne}"]`);

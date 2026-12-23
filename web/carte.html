@@ -307,11 +307,14 @@
       + res.avis.map(a => `<div class="tip" style="margin-top:8px">${esc(a)}</div>`).join('');
   }
   function menus() {
-    $('lat').innerHTML = '<option value="">— choisir —</option>' + cand.nums.map(n => `<option>${esc(n.nom)}</option>`).join('');
+    /* latitude et longitude : les variables de type « coordonnée » quand il y en a au moins deux */
+    const coords = cand.nums.filter(n => cand.coord.includes(n.nom)), pos = coords.length >= 2 ? coords : cand.nums;
+    const mesures = cand.nums.filter(n => !cand.coord.includes(n.nom));
+    $('lat').innerHTML = '<option value="">— choisir —</option>' + pos.map(n => `<option>${esc(n.nom)}</option>`).join('');
     $('lon').innerHTML = $('lat').innerHTML;
-    const tous = [...cand.nums, ...cand.cats].sort((a, b) => cand.ordre.indexOf(a.nom) - cand.ordre.indexOf(b.nom));
+    const tous = [...mesures, ...cand.cats].sort((a, b) => cand.ordre.indexOf(a.nom) - cand.ordre.indexOf(b.nom));
     $('couleur').innerHTML = '<option value="">— aucune —</option>' + cand.calculees.map(c => `<option value="${c.id}">${esc(c.nom)}</option>`).join('') + '<option disabled>──────────</option>' + tous.map(n => `<option>${esc(n.nom)}</option>`).join('');
-    $('taille').innerHTML = '<option value="">— aucune —</option><option disabled>──────────</option>' + cand.nums.map(n => `<option>${esc(n.nom)}</option>`).join('');
+    $('taille').innerHTML = '<option value="">— aucune —</option><option disabled>──────────</option>' + mesures.map(n => `<option>${esc(n.nom)}</option>`).join('');
     const monde = '<option value="auto">Tous mes points</option><option value="dense">Là où il y a le plus de points</option><option value="monde">Le monde entier</option>';
     $('cadrer').innerHTML = monde + '<optgroup label="Un continent">' + Object.keys(CONTINENTS).map(c => `<option value="c:${esc(c)}">${esc(c)}</option>`).join('') + '</optgroup>'
       + (pays.length ? '<optgroup label="Un pays (son plus grand morceau)">' + pays.map(p => `<option value="p:${p.iso}">${esc(p.nom)}</option>`).join('') + '</optgroup>' : '');

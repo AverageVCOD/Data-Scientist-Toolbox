@@ -10,6 +10,7 @@
 DST est un outil de data science **local** (aucune donnée ne quitte l'ordinateur), **individuel**, **pour Windows**, en français, qui va du fichier de données à l'analyse commentée et au code R. Il s'ouvre dans le navigateur (`127.0.0.1`), le calcul est en Python.
 
 - **Données** : import CSV, TXT, TSV, Excel, SPSS (.sav), Stata (.dta) et Parquet ; ajout d'un fichier à un jeu (empiler, jointure USING ou ON, interne ou externe) ; tableau type tableur et fiche d'une ligne ; vérification et nettoyage (valeurs manquantes, doublons, atypiques, remplacer, regrouper les écritures proches, fusionner deux colonnes) ; découpage entraînement / validation / test.
+- **Signalements** : un point jugé normal (vides, atypiques, colonnes proches, doublons) se coche et ne compte plus comme à régler ; les latitudes et longitudes ont le type « coordonnée » (Carte uniquement).
 - **Analyse descriptive** : univariée et bivariée (le test est choisi d'après les données, avec l'arbre de décision, la taille d'effet, son intervalle de confiance, l'analyse de sensibilité et une phrase de conclusion calculée) ; ACP, AFCM, t-SNE, corrélations.
 - **Analyses spécialisées** : séries temporelles, carte (points), analyse de texte (21 langues).
 - **Modèles** : régression (linéaire, Ridge, Lasso, MLP), classification supervisée (régression logistique, MLP, CART, forêt aléatoire, boosting, Naive Bayes, KNN, SVM), clustering (K-means, CAH), architectures (empilement de modèles), avec Optuna facultatif.
@@ -511,7 +512,7 @@ La navigation doit organiser les grandes étapes du travail et aider l'utilisate
 
 **Navigation (décision du 13/12/2026).** Il n'y a pas de pipeline imposé : l'utilisateur peut enchaîner les analyses dans l'ordre qu'il veut (par exemple une classification, puis une architecture, puis une analyse univariée). Le menu de gauche est donc organisé en **trois blocs déroulants** qui représentent le chemin de la vie de la donnée, chacun suivi de la liste de toutes les manipulations, avec la version prévue :
 
-- **Données** : Import, Vérification et nettoyage, Découpage, Génération (V3).
+- **Données** : Entrée et contrôle (Import, Vérification et nettoyage) ; Préparation (Découpage, Génération V3).
 - **Analyse** : Analyse descriptive (Univariée, Bivariée, Multivariée : ACP, AFCM, t-SNE, Corrélations) ; Analyses spécialisées (Série temporelle, Carte, Analyse de texte) ; Modèles (Régression, Classification supervisée, Classification non supervisée : K-means et CAH, Architectures).
 - **Exploitation** : Code R (disponible, export `.R` par défaut), Code Python (V2 ou V3), Visualisation (V2).
 
