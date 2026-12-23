@@ -44,10 +44,10 @@
             <button class="btn sm" id="suppr">Supprimer</button>
           </div>
           <h3 style="margin-top:18px" data-aide="cible">1. Que veux-tu prédire ?</h3>
-          <p class="muted small">Choisis la colonne dont tu veux deviner la valeur : c'est la « cible » (un nombre).</p>
+          <p class="muted small">Choisis la variable dont tu veux deviner la valeur : c'est la « cible » (un nombre).</p>
           <select class="sel" id="cible"></select>
-          <h3 style="margin-top:18px" data-aide="variables">2. Avec quelles colonnes ?</h3>
-          <p class="muted small">Nombres, catégories et dates sont acceptés. Les lignes où une valeur manque sont ignorées et comptées.</p>
+          <h3 style="margin-top:18px" data-aide="variables">2. Avec quelles variables ?</h3>
+          <p class="muted small">Variables quantitatives, qualitatives et dates sont acceptées. Les lignes où une valeur manque sont ignorées et comptées.</p>
           <div class="row"><button class="btn sm" id="tout">Tout cocher</button><button class="btn sm" id="rien">Tout décocher</button></div>
           <div class="var" id="vars"></div>
           <div id="fuites"></div>
@@ -239,7 +239,7 @@
       ${ignorees ? `<p class="small muted">${fr(ignorees)} ligne(s) ignorée(s) car une valeur manque${n.cible_vides ? ` (dont ${fr(n.cible_vides)} sans « ${esc(res.cible)} »)` : ''}. Tu peux les combler dans la <a href="verification.html">Vérification</a>.</p>` : ''}
       ${res.avis.map(a => `<div class="tip" style="margin-top:8px">${esc(a)}</div>`).join('')}</div>
       ${res.kind === 'mlp' ? reseauCarte() : `<div class="card" style="margin-top:16px"><h3>La formule</h3><p class="small" style="font-family:ui-monospace,Consolas,monospace;line-height:1.6">${esc(res.equation)}</p>
-        <p class="muted small">Un terme entre crochets, comme [groupe = B], vaut 1 si c'est vrai et 0 sinon.${Object.keys(res.references).length ? ' Catégorie de référence (celle qui sert de point de comparaison) : ' + Object.entries(res.references).map(([v, c]) => `${esc(v)} = ${esc(c)}`).join(', ') + '.' : ''}</p></div>`}
+        <p class="muted small">Un terme entre crochets, comme [groupe = B], vaut 1 si c'est vrai et 0 sinon.${Object.keys(res.references).length ? ' Modalité de référence (celle qui sert de point de comparaison) : ' + Object.entries(res.references).map(([v, c]) => `${esc(v)} = ${esc(c)}`).join(', ') + '.' : ''}</p></div>`}
       <div class="card" style="margin-top:16px"><h3>Entraînement et test</h3><div class="scroll"><table class="tbl"><tr><th>Jeu</th><th>Lignes</th><th>R²</th><th>RMSE</th><th>MAE</th></tr>${lignes}</table></div>
         <p class="muted small">Le test n'a servi qu'à cette mesure. ${res.alpha != null ? `Force de la régularisation retenue : <b>${nb(res.alpha)}</b> ${res.alpha_manuel ? '(choisie par toi)' : '(choisie automatiquement par validation croisée sur l\'entraînement)'}.` : ''}</p></div>`;
   }
@@ -275,7 +275,7 @@
   function coefficients() {
     const ridgeTxt = KIND === 'ridge' ? ' Ridge rapproche les coefficients de zéro sans jamais les annuler.' : KIND === 'lasso' ? ' Les barres grises sont des coefficients que Lasso a mis à zéro : la variable ne sert pas.' : '';
     const lignes = res.coefs.slice().sort((x, y) => Math.abs(y.coef_std) - Math.abs(x.coef_std));
-    return `<div class="card"><h3>Poids de chaque variable</h3><p class="small">Chaque barre dit de combien la prédiction change quand la variable augmente d'un « écart-type » (ou, pour une catégorie, quand elle passe de 0 à 1). Orange : fait monter ${esc(res.cible)} ; gris-bleu : le fait baisser.${ridgeTxt}</p>${barresCoefs(res.coefs)}
+    return `<div class="card"><h3>Poids de chaque variable</h3><p class="small">Chaque barre dit de combien la prédiction change quand la variable augmente d'un « écart-type » (ou, pour une modalité, quand elle passe de 0 à 1). Orange : fait monter ${esc(res.cible)} ; gris-bleu : le fait baisser.${ridgeTxt}</p>${barresCoefs(res.coefs)}
       <div class="scroll" style="margin-top:14px"><table class="tbl"><tr><th>Variable</th><th>Effet (écart-type)</th><th>Coefficient (unités d'origine)</th>${KIND === 'lineaire' ? '<th>p-value</th>' : ''}<th class="adv">VIF</th></tr>
       ${lignes.map(c => `<tr><td><b>${esc(c.nom)}</b>${c.nul ? ' <span class="pill warn">mis à zéro</span>' : ''}</td><td>${sg(c.coef_std)}</td><td>${sg(c.coef)}</td>${KIND === 'lineaire' ? `<td>${pv(c.p)}${c.p != null && c.p < 0.05 ? ' <span class="pill ok">significatif</span>' : ''}</td>` : ''}<td class="adv">${c.vif == null ? '—' : nb(c.vif)}</td></tr>`).join('')}</table></div>
       ${KIND === 'lineaire' ? '<p class="muted small">La p-value teste si le coefficient peut être nul : sous 0,05, la variable a un effet que le hasard explique mal, toutes les autres variables étant gardées.</p>' : ''}</div>`;

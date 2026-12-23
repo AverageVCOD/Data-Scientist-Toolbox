@@ -343,7 +343,7 @@ def _type(serie, nom, pd):
     nn = int(serie.notna().sum())
     if nn == 0:
         return "qualitative nominale", "Aucune valeur", \
-            "Colonne entièrement vide : elle sera inutilisable."
+            "Variable entièrement vide : elle sera inutilisable."
     uniques = int(serie.nunique())
     if pd.api.types.is_bool_dtype(serie):
         return "qualitative nominale", "Vrai ou faux", ""
@@ -361,7 +361,7 @@ def _type(serie, nom, pd):
         if uniques == 2:
             return "qualitative nominale", "Deux valeurs : variable binaire", ""
         if uniques == 1 and nn >= 20:
-            indice = "Une seule valeur différente : cette colonne ne sert à rien."
+            indice = "Une seule valeur différente : cette variable ne sert à rien."
         if _cle(nom).replace(" ", "_") in NOMS_COORD and serie.dropna().abs().max() <= 180:
             return "coordonnée", "Le nom et les valeurs évoquent une coordonnée", ""
         return _quanti(serie.dropna()), "Nombres", indice
@@ -397,7 +397,7 @@ def _type(serie, nom, pd):
     indice = ""
     if 0.5 <= part < 1.0:
         faux = valeurs[lus.isna()].unique()[:3]
-        indice = "Colonne mixte : mélange de nombres et de texte (par exemple " \
+        indice = "Variable mixte : mélange de nombres et de texte (par exemple " \
                  + ", ".join(f"« {v[:20]} »" for v in faux) + ")."
     if uniques <= max(20, 0.05 * nn) or uniques <= 50:
         if not indice:
@@ -433,13 +433,13 @@ def types_refuses(c, lignes, convertie=False):
     refus = {}
     if not convertie and c.get("nombres", 1.0) < (lim('seuil_nombres_pct') / 100):
         part = round(100 * c["nombres"])
-        raison = (f"Cette colonne contient surtout du texte (seulement {part} % de valeurs "
+        raison = (f"Cette variable contient surtout du texte (seulement {part} % de valeurs "
                   "qui sont des nombres).")
         refus.update({"quantitative continue": raison, "quantitative discrète": raison,
                       "coordonnée": raison})
     if c.get("dec_brut", 0) > 0:
         refus["quantitative discrète"] = (
-            f"Cette colonne contient des décimales (jusqu'à {c['dec_brut']}) : ce ne sont pas des "
+            f"Cette variable contient des décimales (jusqu'à {c['dec_brut']}) : ce ne sont pas des "
             "entiers, donc pas une variable discrète.")
     if c["na"] or c["uniques"] != lignes:
         refus["identifiant"] = ("Un identifiant a une valeur différente et renseignée sur chaque "
@@ -477,12 +477,12 @@ LIENS_INDICES = [("Ces valeurs sont des nombres suivis", "verification.html#nomb
                   "Convertir en nombre"),
                  ("Ces valeurs sont des nombres avec", "verification.html#nombre",
                   "Convertir en nombre"),
-                 ("Colonne mixte", "verification.html#nombre", "Convertir en nombre"),
+                 ("Variable mixte", "verification.html#nombre", "Convertir en nombre"),
                  (DEBUT_PROCHES, "verification.html#rempl", "Remplacer des valeurs"),
-                 ("Colonne entièrement vide", "verification.html#supp",
-                  "Supprimer des colonnes"),
+                 ("Variable entièrement vide", "verification.html#supp",
+                  "Supprimer des variables"),
                  ("Une seule valeur différente", "verification.html#supp",
-                  "Supprimer des colonnes")]
+                  "Supprimer des variables")]
 
 
 def lien_indice(indice):

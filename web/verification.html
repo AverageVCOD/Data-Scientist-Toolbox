@@ -6,7 +6,7 @@
 <title>Vérification et nettoyage · DST</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-page="verification" data-title="Vérification et nettoyage" data-sub="Repère ce qui manque dans tes données, remplace des valeurs, retire des colonnes. Ton fichier d'origine n'est jamais modifié.">
+<body data-page="verification" data-title="Vérification et nettoyage" data-sub="Repère ce qui manque dans tes données, remplace des valeurs, retire des variables. Ton fichier d'origine n'est jamais modifié.">
 <main>
 <div id="chargement" class="squelette" aria-label="Calcul de la vérification en cours"><i></i><i></i><i></i><i></i></div>
   <div id="note"></div>
@@ -18,8 +18,8 @@
       <button data-t="nombre">Convertir en nombre</button>
       <button data-t="echelle">Échelle et unités</button>
       <button data-t="rempl">Remplacer des valeurs</button>
-      <button data-t="fus">Fusionner deux colonnes</button>
-      <button data-t="supp">Supprimer des colonnes</button>
+      <button data-t="fus">Fusionner deux variables</button>
+      <button data-t="supp">Supprimer des variables</button>
       <button data-t="atyp">Valeurs atypiques</button>
       <button data-t="doub">Doublons</button>
       <button data-t="avant">Avant / après</button>
@@ -28,7 +28,7 @@
     <section class="tabpane on" id="p-na">
       <div class="card">
         <h2>Valeurs manquantes</h2>
-        <p class="muted small">Chaque analyse <b>ignore seulement les lignes où manque une des variables qu'elle utilise</b> : une valeur manquante dans une colonne que tu n'utilises pas ne gêne rien. Tu peux aussi <b>supprimer les lignes</b> concernées, ou combler les trous (avec une médiane, une valeur tirée au hasard, ou une valeur fixe de ton choix, comme « RAS » pour une colonne de remarques). Combler invente des valeurs : à faire en connaissance de cause.</p>
+        <p class="muted small">Chaque analyse <b>ignore seulement les lignes où manque une des variables qu'elle utilise</b> : une valeur manquante dans une variable que tu n'utilises pas ne gêne rien. Tu peux aussi <b>supprimer les lignes</b> concernées, ou combler les trous (avec une médiane, une valeur tirée au hasard, ou une valeur fixe de ton choix, comme « RAS » pour une variable de remarques). Combler invente des valeurs : à faire en connaissance de cause.</p>
         <div class="stats" id="statsNa" style="margin-bottom:14px"></div>
         <details class="small" id="aideTirage" hidden><summary class="muted">Comment fonctionne « tirage au hasard » ?</summary><p class="muted small">chaque case vide reçoit une valeur choisie au hasard parmi celles que la variable prend déjà (avec remise, avec la graine du projet, 123 par défaut). Les valeurs fréquentes sont donc tirées plus souvent : la forme de la distribution est conservée, mais pas le lien avec les autres variables. Ce n'est pas un tirage uniforme.</p></details>
         <div class="scroll"><table class="tbl" id="tblNa"></table></div>
@@ -47,10 +47,10 @@
     <section class="tabpane" id="p-doub">
       <div class="card">
         <h2>Doublons</h2>
-        <p class="muted small">Des lignes strictement identiques. Les colonnes d'identifiants sont ignorées dans la comparaison : deux lignes qui ne diffèrent que par leur numéro comptent comme un doublon. Des doublons peuvent être légitimes (deux clients qui ont acheté la même chose) : regarde avant de les retirer.</p>
+        <p class="muted small">Des lignes strictement identiques. Les variables d'identifiants sont ignorées dans la comparaison : deux lignes qui ne diffèrent que par leur numéro comptent comme un doublon. Des doublons peuvent être légitimes (deux clients qui ont acheté la même chose) : regarde avant de les retirer.</p>
         <div id="listeDoub"></div>
-        <h2 style="margin-top:22px">Colonnes qui se ressemblent</h2>
-        <p class="muted small">Deux colonnes qui ont la même valeur sur au moins 90 % des lignes disent presque la même chose : les garder toutes les deux fausse certaines analyses (une corrélation de 1, un modèle qui compte deux fois la même information). Regarde, puis supprime l'une des deux si c'est une copie.</p>
+        <h2 style="margin-top:22px">Variables qui se ressemblent</h2>
+        <p class="muted small">Deux variables qui ont la même valeur sur au moins 90 % des lignes disent presque la même chose : les garder toutes les deux fausse certaines analyses (une corrélation de 1, un modèle qui compte deux fois la même information). Regarde, puis supprime l'une des deux si c'est une copie.</p>
         <div id="listeProches"></div>
       </div>
     </section>
@@ -58,7 +58,7 @@
     <section class="tabpane" id="p-avant">
       <div class="card">
         <h2>Jeu d'origine et jeu modifié</h2>
-        <p class="muted small">Ce que tes corrections et tes opérations ont changé, colonne par colonne. Le fichier d'origine n'est jamais touché.</p>
+        <p class="muted small">Ce que tes corrections et tes opérations ont changé, variable par variable. Le fichier d'origine n'est jamais touché.</p>
         <div id="comparaison"><span class="spin"></span>Calcul…</div>
       </div>
     </section>
@@ -66,7 +66,7 @@
     <section class="tabpane" id="p-nombre">
       <div class="card">
         <h2>Convertir en nombre</h2>
-        <p class="muted small">Une valeur comme « 10m » ou « 5.5m » est lue comme du texte. DST peut retirer l'unité pour en faire un vrai nombre (la colonne devient quantitative continue). Les valeurs qui ne contiennent pas de nombre deviennent des valeurs manquantes.</p>
+        <p class="muted small">Une valeur comme « 10m » ou « 5.5m » est lue comme du texte. DST peut retirer l'unité pour en faire un vrai nombre (la variable devient quantitative continue). Les valeurs qui ne contiennent pas de nombre deviennent des valeurs manquantes.</p>
         <p class="muted small"><b>Ce que DST sait convertir :</b> un nombre suivi d'une unité ou d'un symbole (« 10m », « 12,5 kg », « 40 % », « 21°C »), et les milliers séparés par une espace, un point ou une virgule (« 1 200 € », « 1.234,5 », « 1,234,567 »). Hypothèse : un seul séparateur suivi de trois chiffres (« 1,200 ») est lu comme une virgule décimale. <b>Pas encore :</b> les durées (« 1h30 »), les fractions et les nombres écrits en lettres. Pour les valeurs de ce genre, utilise « Remplacer des valeurs ».</p>
         <div id="listeNombre"></div>
         <div id="listeForce" style="margin-top:14px"></div>
@@ -78,7 +78,7 @@
         <h2 data-aide="centrer-reduire">Échelle et unités</h2>
         <p class="muted small">Change l'échelle d'une variable quantitative : une conversion d'unité (m → cm, g → kg, °C → K…), ou un <b>centrage</b> (on retire la moyenne) / <b>centrage-réduction</b> (on retire la moyenne puis on divise par l'écart-type), souvent utile avant une ACP ou une régression régularisée. Le fichier d'origine n'est jamais modifié ; l'étape s'ajoute à la liste des opérations et se retrouve dans le code R.</p>
         <p class="muted small adv">Conversion linéaire : nouvelle valeur = ancienne × a + b. Centrage-réduction : (x − moyenne) / écart-type, comme <code>scale()</code> en R.</p>
-        <p class="muted small">Le nom de la colonne ne change pas : si l'unité y figure (« longueur_m »), pense à la renommer dans l'<a href="importer.html">Import</a>.</p>
+        <p class="muted small">Le nom de la variable ne change pas : si l'unité y figure (« longueur_m »), pense à la renommer dans l'<a href="importer.html">Import</a>.</p>
         <div id="listeEchelle" style="overflow-x:auto"></div>
       </div>
     </section>
@@ -86,7 +86,7 @@
     <section class="tabpane" id="p-rempl">
       <div class="card">
         <h2>Remplacer des valeurs</h2>
-        <p class="muted small">Par exemple, une colonne 0 / 1 devient « non herbivore / herbivore ». Donner le même nom à deux valeurs les regroupe.</p>
+        <p class="muted small">Par exemple, une variable 0 / 1 devient « non herbivore / herbivore ». Donner le même nom à deux valeurs les regroupe.</p>
         <div class="row"><label for="colR"><b>Variable</b></label><select class="sel" id="colR"></select></div>
         <div class="row" style="margin-top:12px"><button class="btn" id="proches" hidden>Regrouper les écritures proches</button></div>
         <div id="tblR" style="margin-top:8px"></div>
@@ -101,11 +101,11 @@
 
     <section class="tabpane" id="p-fus">
       <div class="card">
-        <h2>Fusionner deux colonnes</h2>
-        <p class="muted small">Pour deux colonnes qui disent la même chose, écrites par deux équipes (par exemple « taille_cm » et « taille_m »). <b>D'abord</b>, mets-les dans la même unité (onglet « Échelle et unités »), <b>ensuite</b> fusionne : si, sur chaque ligne, au plus une des deux est remplie, la fusion se fait toute seule. Sinon tu choisis laquelle prime quand les deux sont remplies. La seconde colonne disparaît du jeu modifié, pas de ton fichier.</p>
+        <h2>Fusionner deux variables</h2>
+        <p class="muted small">Pour deux variables qui disent la même chose, écrites par deux équipes (par exemple « taille_cm » et « taille_m »). <b>D'abord</b>, mets-les dans la même unité (onglet « Échelle et unités »), <b>ensuite</b> fusionne : si, sur chaque ligne, au plus une des deux est remplie, la fusion se fait toute seule. Sinon tu choisis laquelle prime quand les deux sont remplies. La seconde variable disparaît du jeu modifié, pas de ton fichier.</p>
         <div id="suggFus" class="small" style="margin-bottom:10px"></div>
-        <div class="row" style="gap:10px"><label for="colFA"><b>Colonne gardée</b></label><select class="sel" id="colFA"></select>
-          <label for="colFB"><b>Colonne à fusionner dedans</b></label><select class="sel" id="colFB"></select></div>
+        <div class="row" style="gap:10px"><label for="colFA"><b>Variable gardée</b></label><select class="sel" id="colFA"></select>
+          <label for="colFB"><b>Variable à fusionner dedans</b></label><select class="sel" id="colFB"></select></div>
         <div id="bilanFus" style="margin-top:12px"></div>
         <div class="row" style="margin-top:12px"><button class="btn primary" id="appliquerF" disabled>Fusionner</button><span class="small muted" id="raisonF"></span></div>
       </div>
@@ -113,13 +113,13 @@
 
     <section class="tabpane" id="p-supp">
       <div class="card">
-        <h2>Supprimer des colonnes</h2>
-        <p class="muted small">La colonne disparaît du jeu modifié, pas de ton fichier. Tu peux annuler l'opération plus haut. Le bouton « colonnes à problème » ignore les identifiants (ils servent à repérer les lignes, les modèles les ignorent déjà).</p>
+        <h2>Supprimer des variables</h2>
+        <p class="muted small">La variable disparaît du jeu modifié, pas de ton fichier. Tu peux annuler l'opération plus haut. Le bouton « variables à problème » ignore les identifiants (ils servent à repérer les lignes, les modèles les ignorent déjà).</p>
         <div class="scroll"><table class="tbl" id="listeSupp"></table></div>
         <div class="row" style="margin-top:14px">
-          <button class="btn" id="cocherS">Cocher les colonnes à problème</button>
-          <button class="btn primary" id="appliquerS" disabled>Supprimer les colonnes cochées</button>
-          <span class="small muted" id="raisonS">Coche au moins une colonne.</span>
+          <button class="btn" id="cocherS">Cocher les variables à problème</button>
+          <button class="btn primary" id="appliquerS" disabled>Supprimer les variables cochées</button>
+          <span class="small muted" id="raisonS">Coche au moins une variable.</span>
         </div>
       </div>
     </section>
@@ -156,6 +156,7 @@
     c.na_pct > DST.seuilNa ? [`⚠ ${fr(c.na_pct, 0)} % de vides`] : [],
     c.uniques <= 1 ? ['Une seule valeur'] : [],
     c.type === 'identifiant' ? ['Identifiant'] : []);
+  const FAMILLE = { 'numérique': 'quantitative', 'catégorielle': 'qualitative' };
   const COMBLER = { 'numérique': ['mediane', 'moyenne', 'tirage', 'valeur'], 'catégorielle': ['frequente', 'tirage', 'valeur'], 'texte': ['valeur'] };
   const ACTIONS = [['', 'Choisir…'], ['mcm', 'm → cm (× 100)'], ['cmm', 'cm → m (÷ 100)'], ['mmcm', 'mm → cm (÷ 10)'], ['cmmm', 'cm → mm (× 10)'],
     ['kmm', 'km → m (× 1 000)'], ['mkm', 'm → km (÷ 1 000)'], ['kgg', 'kg → g (× 1 000)'], ['gkg', 'g → kg (÷ 1 000)'], ['lml', 'L → mL (× 1 000)'], ['mll', 'mL → L (÷ 1 000)'],
@@ -179,7 +180,7 @@
   const texte = e => e.op === 'echelle' ? `« ${esc(e.col)} » : × ${fr(e.a, 4)}${e.b ? (e.b > 0 ? ' + ' : ' − ') + fr(Math.abs(e.b), 4) : ''} (changement d'échelle)`
     : e.op === 'centrer' ? `« ${esc(e.col)} » : centrée (moyenne retirée)`
     : e.op === 'standardiser' ? `« ${esc(e.col)} » : centrée et réduite`
-    : e.op === 'supprimer' ? `Colonne « ${esc(e.col)} » supprimée`
+    : e.op === 'supprimer' ? `Variable « ${esc(e.col)} » supprimée`
     : e.op === 'fusionner' ? `« ${esc(e.avec)} » fusionnée dans « ${esc(e.col)} » (${e.prime === 'avec' ? esc(e.avec) : esc(e.col)} prime)`
     : e.op === 'remplacer' ? `« ${esc(e.col)} » : ` + Object.entries(e.table).filter(([a, b]) => a !== b).map(([a, b]) => `${esc(a)} → ${esc(b)}`).join(', ')
     : e.op === 'doublons' ? 'Lignes en double retirées (identifiants ignorés)'
@@ -231,9 +232,9 @@
     try {
       const c = await api('/api/projet/comparaison');
       const ligne = (nom, a, b) => `<div class="kv"><span>${nom}</span><b>${fr(a)} → ${fr(b)}${a === b ? ' <span class="muted">(identique)</span>' : ''}</b></div>`;
-      $('comparaison').innerHTML = ligne('Lignes', c.lignes_avant, c.lignes_apres) + ligne('Colonnes', c.colonnes_avant, c.colonnes_apres)
+      $('comparaison').innerHTML = ligne('Lignes', c.lignes_avant, c.lignes_apres) + ligne('Variables', c.colonnes_avant, c.colonnes_apres)
         + (c.partiel ? '<p class="muted small">Gros fichier : les chiffres portent sur les premières lignes.</p>' : '')
-        + '<div class="scroll"><table class="tbl" style="margin-top:12px"><tr><th>Colonne d\'origine</th><th>Devient</th><th>Type</th><th>Manquantes</th><th>Changement</th></tr>'
+        + '<div class="scroll"><table class="tbl" style="margin-top:12px"><tr><th>Variable d\'origine</th><th>Devient</th><th>Type</th><th>Manquantes</th><th>Changement</th></tr>'
         + c.colonnes.map(x => `<tr><td>${esc(x.orig)}</td><td>${x.type_apres === null ? '<b>supprimée</b>' : x.nom !== x.orig ? '<b>' + esc(x.nom) + '</b>' : esc(x.nom)}</td>
           <td>${esc(window.DST.typeAff(x.type_avant))}${x.type_apres && x.type_apres !== x.type_avant ? ' → <b>' + esc(window.DST.typeAff(x.type_apres)) + '</b>' : ''}</td>
           <td>${fr(x.na_avant)}${x.na_apres !== null && x.na_apres !== x.na_avant ? ' → <b>' + fr(x.na_apres) + '</b>' : ''}</td>
@@ -271,7 +272,7 @@
     $('expJeu').textContent += ' Les nombres sur les onglets disent ce qu\'il reste à regarder ; le bandeau du haut dit si les données sont prêtes à analyser.';
     $('expJeu').textContent += tronq;
     $('statsNa').innerHTML = `<div class="stat"><b>${fr(diag.lignes)}</b><span>lignes</span></div>`
-      + `<div class="stat"><b>${fr(diag.incompletes)}</b><span>lignes avec au moins une valeur manquante (toutes colonnes confondues)</span></div>`
+      + `<div class="stat"><b>${fr(diag.incompletes)}</b><span>lignes avec au moins une valeur manquante (toutes variables confondues)</span></div>`
       + `<div class="stat"><b>${concernees.length}</b><span>variable(s) concernée(s)</span></div>`;
     $('tblNa').innerHTML = concernees.length ? '<tr><th>Variable</th><th>Manquantes</th><th>Semble lié à</th><th>Combler ou supprimer</th><th>À signaler ?</th></tr>' + concernees.map(c => {
       const m = COMBLER[c.type] || [];
@@ -280,7 +281,7 @@
         <button class="btn sm" data-combler="${esc(c.nom)}">Combler</button>` : '<span class="muted small">Pas de comblage pour ce type</span>'}
         <button class="btn sm" data-retirerna="${esc(c.nom)}" title="Retire du jeu modifié les lignes où cette variable est vide">Supprimer ces ${fr(c.na)} lignes</button></div>`;
       const liens = c.liens.length ? c.liens.map(l => `<div class="small"><b>${esc(l.avec)}</b> : ${esc(l.texte)} (force ${fr(l.force, 2)})</div>`).join('') : '<span class="muted small">Rien de net</span>';
-      return `<tr><td><b>${esc(c.nom)}</b><div class="muted small">${esc(c.type)}</div></td><td>${fr(c.na)} (${fr(c.na_pct, 1)} %)${c.na_pct > DST.seuilNa ? ' <span class="pill warn">⚠ plus de ' + DST.seuilNa + ' %</span>' : ''}</td><td>${liens}</td><td>${act}</td><td>${caseNormal('na', c.nom, norm.na.includes(c.nom))}</td></tr>`;
+      return `<tr><td><b>${esc(c.nom)}</b><div class="muted small">${esc(FAMILLE[c.type] || c.type)}</div></td><td>${fr(c.na)} (${fr(c.na_pct, 1)} %)${c.na_pct > DST.seuilNa ? ' <span class="pill warn">⚠ plus de ' + DST.seuilNa + ' %</span>' : ''}</td><td>${liens}</td><td>${act}</td><td>${caseNormal('na', c.nom, norm.na.includes(c.nom))}</td></tr>`;
     }).join('') : '<tr><td class="muted">Aucune valeur manquante dans le jeu actuel.</td></tr>';
     $('aideTirage').hidden = !concernees.length;
 
@@ -289,9 +290,9 @@
     remplirFus();
     $('colR').innerHTML = remplacables.map(c => `<option value="${esc(c.nom)}">${esc(c.nom)}</option>`).join('');
     if (gardee && remplacables.some(c => c.nom === gardee)) $('colR').value = gardee;
-    $('listeSupp').innerHTML = '<tr><th></th><th>Colonne</th><th>Valeurs manquantes</th><th>Repères</th></tr>' + diag.colonnes.map(c => {
+    $('listeSupp').innerHTML = '<tr><th></th><th>Variable</th><th>Valeurs manquantes</th><th>Repères</th></tr>' + diag.colonnes.map(c => {
       const r = reperes(c);
-      return `<tr><td><input type="checkbox" data-supp="${esc(c.nom)}" data-rep="${r.some(x => x !== 'Identifiant') ? 1 : 0}" aria-label="Supprimer ${esc(c.nom)}"></td><td><b>${esc(c.nom)}</b><div class="muted small">${esc(c.type)}</div></td><td>${fr(c.na)} (${fr(c.na_pct, 1)} %)<span class="bar"><i style="width:${Math.min(100, c.na_pct)}%"></i></span></td><td>${r.map(x => `<span class="pill warn">${esc(x)}</span>`).join(' ') || '<span class="muted small">—</span>'}</td></tr>`;
+      return `<tr><td><input type="checkbox" data-supp="${esc(c.nom)}" data-rep="${r.some(x => x !== 'Identifiant') ? 1 : 0}" aria-label="Supprimer ${esc(c.nom)}"></td><td><b>${esc(c.nom)}</b><div class="muted small">${esc(FAMILLE[c.type] || c.type)}</div></td><td>${fr(c.na)} (${fr(c.na_pct, 1)} %)<span class="bar"><i style="width:${Math.min(100, c.na_pct)}%"></i></span></td><td>${r.map(x => `<span class="pill warn">${esc(x)}</span>`).join(' ') || '<span class="muted small">—</span>'}</td></tr>`;
     }).join('');
     const nums = diag.colonnes.filter(c => c.type === 'numérique' && c.moy != null);
     $('listeEchelle').innerHTML = nums.length ? '<table class="tbl"><tr><th>Variable</th><th>Minimum</th><th>Moyenne</th><th>Maximum</th><th>Écart-type</th><th>Action</th><th>Après</th><th></th></tr>'
@@ -301,8 +302,8 @@
         <td class="small muted" data-apres></td><td><button class="btn sm primary" data-echelle="${esc(c.nom)}" disabled>Appliquer</button></td></tr>`).join('') + '</table>'
       : '<p class="muted">Aucune variable quantitative.</p>';
     $('listeNombre').innerHTML = diag.convertibles.length ? diag.convertibles.map(c => `<div class="kv" style="align-items:center"><span style="flex:1"><b>${esc(c.nom)}</b> <span class="muted small">${c.unite ? 'unité « ' + esc(c.unite) + ' »' : 'séparateurs de milliers'}</span><div class="small muted">${c.exemples.map(x => esc(x[0]) + ' → ' + esc(x[1])).join(' · ')}</div></span><button class="btn sm primary" data-nombre="${esc(c.nom)}">Convertir en nombre</button></div>`).join('')
-      : '<p class="muted">Aucune colonne ne ressemble à des nombres suivis d\'une unité.</p>';
-    $('listeForce').innerHTML = !diag.forcables.length ? '' : `<h3 style="margin:0 0 6px">Forcer en nombre</h3><p class="muted small">Ces colonnes sont surtout des nombres, mais certaines valeurs ne le sont pas : elles deviendraient <b>vides</b>. DST te demande confirmation avant de forcer${diag.forcer_actif ? ' (désactivé : « Forcer les types » est activé dans les Paramètres)' : ''}.</p>`
+      : '<p class="muted">Aucune variable ne ressemble à des nombres suivis d\'une unité.</p>';
+    $('listeForce').innerHTML = !diag.forcables.length ? '' : `<h3 style="margin:0 0 6px">Forcer en nombre</h3><p class="muted small">Ces variables sont surtout des nombres, mais certaines valeurs ne le sont pas : elles deviendraient <b>vides</b>. DST te demande confirmation avant de forcer${diag.forcer_actif ? ' (désactivé : « Forcer les types » est activé dans les Paramètres)' : ''}.</p>`
       + diag.forcables.map(c => `<div class="kv" style="align-items:center"><span style="flex:1"><b>${esc(c.nom)}</b> <span class="pill warn">${fr(c.perdues)} valeur(s) sur ${fr(c.total)} deviendraient vides</span>${c.exemples.length ? `<div class="small muted">Par exemple : ${c.exemples.map(x => '« ' + esc(x) + ' »').join(' · ')}</div>` : ''}</span><button class="btn sm" data-force="${esc(c.nom)}">Forcer en nombre</button></div>`).join('');
     $('listeAtyp').innerHTML = diag.atypiques.length ? diag.atypiques.map(a => `<details class="atyp" data-cle="atyp:${esc(a.nom)}" data-atyp="${esc(a.nom)}" style="margin-top:10px" ${ouvert['atyp:' + a.nom] ? 'open' : ''}>
         <summary><b>${esc(a.nom)}</b> : ${fr(a.n)} valeur(s) atypique(s) (${fr(a.pct, 1)} %)${a.extremes ? ` <span class="pill warn">${fr(a.extremes)} extrême(s)</span>` : ''}
@@ -315,11 +316,11 @@
     const presentes = new Set(diag.proches.flatMap(p => [p.a, p.b]));
     for (const c of [...proches]) if (!presentes.has(c)) proches.delete(c);
     const caseP = c => `<label><input type="checkbox" data-pc="${esc(c)}" ${proches.has(c) ? 'checked' : ''} aria-label="Cocher ${esc(c)} pour la supprimer"> <b>${esc(c)}</b></label>`;
-    $('listeProches').innerHTML = diag.proches.length ? '<table class="tbl"><tr><th>Colonne</th><th>Colonne</th><th>Valeurs identiques</th><th></th></tr>'
+    $('listeProches').innerHTML = diag.proches.length ? '<table class="tbl"><tr><th>Variable</th><th>Variable</th><th>Valeurs identiques</th><th></th></tr>'
       + diag.proches.map(p => `<tr><td>${caseP(p.a)}</td><td>${caseP(p.b)}</td><td>${fr(p.pct, 1)} %${p.pct === 100 ? ' <span class="pill warn">identiques</span>' : ''}</td>
         <td><button class="btn sm" data-supprimer="${esc(p.b)}">Supprimer « ${esc(p.b)} »</button> <button class="btn sm" data-supprimer="${esc(p.a)}">Supprimer « ${esc(p.a)} »</button> ${caseNormal('proches', p.a + ' / ' + p.b, norm.proches.includes(p.a + ' / ' + p.b))}</td></tr>`).join('') + '</table>'
-      + '<div class="row" style="margin-top:8px;gap:8px"><button class="btn primary" id="supprimerPC"></button><span class="muted small">Coche des colonnes ci-dessus pour en supprimer plusieurs d\'un coup.</span></div>'
-      : '<p class="muted">Aucune paire de colonnes ne se ressemble à 90 % ou plus.</p>';
+      + '<div class="row" style="margin-top:8px;gap:8px"><button class="btn primary" id="supprimerPC"></button><span class="muted small">Coche des variables ci-dessus pour en supprimer plusieurs d\'un coup.</span></div>'
+      : '<p class="muted">Aucune paire de variables ne se ressemble à 90 % ou plus.</p>';
     majProches();
     const d = diag.doublons, deja = diag.operations.etapes.some(e => e.op === 'doublons');
     // après un premier retrait, de nouveaux doublons peuvent apparaître (regroupement d'écritures)
@@ -355,7 +356,7 @@
     majR();
   }
 
-  /* ---- fusionner deux colonnes */
+  /* ---- fusionner deux variables */
   const racine = n => n.toLowerCase().replace(/(_|^)(cm|mm|m|km|kg|g|mg|l|ml|c|f|k|pouces|copie|eur|pct)$/, '');
   function remplirFus() {
     const cols = diag.colonnes.filter(c => c.type !== 'identifiant');
@@ -364,7 +365,7 @@
     $('colFA').innerHTML = cols.map(opt).join(''); $('colFB').innerHTML = cols.map(opt).join('');
     const sugg = [];
     cols.forEach((a, i) => cols.slice(i + 1).forEach(b => { if (racine(a.nom) === racine(b.nom) && (a.type === 'numérique') === (b.type === 'numérique')) sugg.push([a.nom, b.nom]); }));
-    $('suggFus').innerHTML = sugg.length ? 'Colonnes qui se ressemblent : ' + sugg.slice(0, 6).map(([a, b]) => `<button class="btn sm" data-fusionde="${esc(a)}" data-avec="${esc(b)}">${esc(a)} + ${esc(b)}</button>`).join(' ') : '';
+    $('suggFus').innerHTML = sugg.length ? 'Variables qui se ressemblent : ' + sugg.slice(0, 6).map(([a, b]) => `<button class="btn sm" data-fusionde="${esc(a)}" data-avec="${esc(b)}">${esc(a)} + ${esc(b)}</button>`).join(' ') : '';
     if (cols.some(c => c.nom === A)) $('colFA').value = A;
     if (cols.some(c => c.nom === B)) $('colFB').value = B; else if (cols.length > 1) $('colFB').selectedIndex = $('colFA').selectedIndex === 0 ? 1 : 0;
     bilanFus();
@@ -373,7 +374,7 @@
   async function bilanFus() {
     const a = $('colFA').value, b = $('colFB').value, jeton = ++jetonF;
     $('appliquerF').disabled = true;
-    if (!a || !b || a === b) { $('bilanFus').innerHTML = ''; $('raisonF').textContent = a === b && a ? 'Choisis deux colonnes différentes.' : ''; return; }
+    if (!a || !b || a === b) { $('bilanFus').innerHTML = ''; $('raisonF').textContent = a === b && a ? 'Choisis deux variables différentes.' : ''; return; }
     let d;
     try { d = await api(`/api/verification/fusion-colonnes?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`); }
     catch (e) { if (jeton === jetonF) { $('bilanFus').innerHTML = `<div class="alert">${esc(e.message)}</div>`; $('raisonF').textContent = ''; } return; }
@@ -386,7 +387,7 @@
       ${d.conflits > d.exemples.length ? `<p class="muted small" style="margin:4px 0 0">${d.exemples.length} exemples sur ${fr(d.conflits)} lignes.</p>` : ''}</div>` : '';
     $('bilanFus').innerHTML = `<div class="stats">${stat(d.seul_a, 'lignes où seule « ' + esc(a) + ' » est remplie')}${stat(d.seul_b, 'lignes où seule « ' + esc(b) + ' » est remplie')}${stat(d.deux, 'lignes où les deux sont remplies')}${stat(d.aucune, 'lignes vides dans les deux')}</div>`
       + (d.avertissements.length ? `<div class="alert" style="margin-top:10px"><b>À vérifier</b> (rien n'est bloqué) :<ul style="margin:6px 0 0;padding-left:18px">${d.avertissements.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '') + prime;
-    const maj = () => { const ok = !d.conflits || !!document.querySelector('input[name="prime"]:checked'); $('appliquerF').disabled = !ok; $('raisonF').textContent = ok ? '' : 'Choisis quelle colonne prime.'; };
+    const maj = () => { const ok = !d.conflits || !!document.querySelector('input[name="prime"]:checked'); $('appliquerF').disabled = !ok; $('raisonF').textContent = ok ? '' : 'Choisis quelle variable prime.'; };
     $('bilanFus').querySelectorAll('input[name="prime"]').forEach(i => { i.onchange = maj; });
     maj();
   }
@@ -406,7 +407,7 @@
   function majSupp() {
     const n = document.querySelectorAll('[data-supp]:checked').length;
     $('appliquerS').disabled = !n;
-    $('raisonS').textContent = n ? `${n} colonne(s) cochée(s).` : 'Coche au moins une colonne.';
+    $('raisonS').textContent = n ? `${n} variable(s) cochée(s).` : 'Coche au moins une variable.';
   }
 
   $('colR').onchange = choisirR;
@@ -423,12 +424,12 @@
   function majProches() {
     const b = $('supprimerPC'); if (!b) return;
     b.disabled = !proches.size;
-    b.textContent = proches.size ? `Supprimer les ${proches.size} colonne${proches.size > 1 ? 's' : ''} cochée${proches.size > 1 ? 's' : ''}` : 'Supprimer les colonnes cochées';
+    b.textContent = proches.size ? `Supprimer les ${proches.size} variable${proches.size > 1 ? 's' : ''} cochée${proches.size > 1 ? 's' : ''}` : 'Supprimer les variables cochées';
   }
   $('listeProches').onchange = e => {
     const c = e.target.closest('[data-pc]'); if (!c) return;
     if (c.checked) proches.add(c.dataset.pc); else proches.delete(c.dataset.pc);
-    document.querySelectorAll('[data-pc]').forEach(x => { if (x.dataset.pc === c.dataset.pc) x.checked = c.checked; });   // la même colonne peut figurer dans plusieurs paires
+    document.querySelectorAll('[data-pc]').forEach(x => { if (x.dataset.pc === c.dataset.pc) x.checked = c.checked; });   // la même variable peut figurer dans plusieurs paires
     majProches();
   };
   $('listeProches').addEventListener('click', async e => {

@@ -91,7 +91,7 @@ def _plein(v):
 def _textes(col):
     df, _, _ = _jeu()
     if col not in df.columns:
-        raise ErreurImport(f"La colonne « {col} » n'existe pas.")
+        raise ErreurImport(f"La variable « {col} » n'existe pas.")
     return [None if not _plein(v) or str(v).strip() == "" else str(v) for v in df[col].tolist()]
 
 
@@ -134,13 +134,13 @@ def lancer(colonnes, langue, entites):
     if en_cours():
         raise ErreurImport("Une lecture de textes est déjà en cours : attends sa fin.")
     if not colonnes:
-        raise ErreurImport("Choisis au moins une colonne de texte.")
+        raise ErreurImport("Choisis au moins une variable de texte.")
     DOSSIER.mkdir(parents=True, exist_ok=True)
     taches = []
     for col in colonnes:
         textes = _textes(col)
         if sum(t is not None for t in textes) < lim('texte_min_textes'):
-            raise ErreurImport(f"La colonne « {col} » contient moins de "
+            raise ErreurImport(f"La variable « {col} » contient moins de "
                                f"{lim('texte_min_textes')} textes : trop peu pour une analyse.")
         cache = _cache(col, langue, entites)
         if not cache.exists():
@@ -219,7 +219,7 @@ def _etiquettes(col_groupe, textes):
     """Le groupe de chaque texte (None si absent) et la liste des groupes assez grands."""
     df, _, _ = _jeu()
     if col_groupe not in df.columns:
-        raise ErreurImport(f"La colonne « {col_groupe} » n'existe pas.")
+        raise ErreurImport(f"La variable « {col_groupe} » n'existe pas.")
     etiq = [str(v) if _plein(v) else None for v in df[col_groupe].tolist()]
     etiq = [e if t is not None else None for e, t in zip(etiq, textes)]
     comptes = Counter(e for e in etiq if e is not None)

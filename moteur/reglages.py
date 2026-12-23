@@ -101,43 +101,43 @@ PARAMETRES_DEFAUT = {"taille_max_go": 10, "format_date": "JJ/MM/AAAA",
 # --------------------------------------------------------------------- limites et seuils
 # (clé, groupe, nom, explication, défaut, minimum, maximum, entier)
 LIMITES = [
-    ("seuil_na_pct", "Données", "Colonne signalée au-delà de (% de valeurs vides)",
-     "Une colonne avec plus de valeurs vides est marquée d'un avertissement.", 25, 1, 100, True),
+    ("seuil_na_pct", "Données", "Variable signalée au-delà de (% de valeurs vides)",
+     "Une variable avec plus de valeurs vides est marquée d'un avertissement.", 25, 1, 100, True),
     ("perte_lignes_pct", "Analyses", "Avertir si une analyse écarte plus de (% des lignes)",
      "Les modèles et le clustering ignorent les lignes où une valeur manque : au-delà de cette "
      "part, un avertissement s'affiche avec les résultats.", 30, 1, 100, True),
-    ("seuil_nombres_pct", "Données", "Colonne lue comme des nombres à partir de (%)",
-     "Part minimale de valeurs numériques pour qu'une colonne soit proposée quantitative.",
+    ("seuil_nombres_pct", "Données", "Variable lue comme des nombres à partir de (%)",
+     "Part minimale de valeurs numériques pour qu'une variable soit proposée quantitative.",
      90, 50, 100, True),
-    ("max_categories_num", "Données", "Valeurs différentes d'une catégorie numérique (max)",
-     "Une mesure qui prend plus de valeurs différentes n'est pas proposée comme catégorie.",
+    ("max_categories_num", "Données", "Modalités d'une qualitative codée en nombres (max)",
+     "Une mesure qui prend plus de valeurs différentes n'est pas proposée comme qualitative.",
      50, 3, 1000, True),
     ("max_modalites", "Données", "Modalités d'une variable qualitative (max)",
      "Au-delà, la variable n'est plus proposée comme ordinale ou à remplacer, et les graphiques "
      "et modèles regroupent les plus rares.", 30, 5, 500, True),
     ("max_valeurs_remplacer", "Données", "Valeurs distinctes à remplacer ou regrouper (max)",
-     "Au-delà, la colonne n'est plus proposée dans « Remplacer des valeurs » "
+     "Au-delà, la variable n'est plus proposée dans « Remplacer des valeurs » "
      "(un identifiant n'a pas de valeurs à regrouper).", 200, 30, 5000, True),
-    ("fusion_ecart_pct", "Données", "Fusion de colonnes : écart jugé trop grand (%)",
-     "Quand on fusionne deux colonnes remplies sur les mêmes lignes, DST avertit si l'écart "
+    ("fusion_ecart_pct", "Données", "Fusion de variables : écart jugé trop grand (%)",
+     "Quand on fusionne deux variables remplies sur les mêmes lignes, DST avertit si l'écart "
      "typique entre les deux dépasse ce pourcentage (la conversion d'unité est-elle faite ?).",
      20, 1, 100, True),
-    ("fusion_facteur", "Données", "Fusion de colonnes : ordres de grandeur trop différents",
-     "DST avertit si la valeur typique d'une colonne est plus de ce nombre de fois celle de "
+    ("fusion_facteur", "Données", "Fusion de variables : ordres de grandeur trop différents",
+     "DST avertit si la valeur typique d'une variable est plus de ce nombre de fois celle de "
      "l'autre "
      "(par exemple des mètres face à des centimètres).", 3, 2, 1000, True),
     ("tableau_lignes_max", "Données", "Tableau : lignes affichées au maximum",
      "Au-delà, le tableau de la page Import n'affiche plus que ce nombre de lignes à la fois "
      "(un navigateur ralentit avec trop de cellules).", 2000, 100, 20000, True),
     ("empilement_min_pct", "Données", "Empiler deux fichiers à partir de (% de colonnes communes)",
-     "Quand on ajoute un fichier : si au moins cette part des colonnes a le même nom des deux "
+     "Quand on ajoute un fichier : si au moins cette part des variables a le même nom des deux "
      "côtés, "
      "DST propose d'empiler les lignes ; sinon il propose une jointure.", 80, 50, 100, True),
     ("proximite_ecriture_pct", "Données", "Deux écritures « proches » à partir de (%)",
      "Ressemblance minimale pour que « Regrouper les écritures proches » rapproche une faute de "
      "frappe (Tyrannnosaurus) d'une valeur bien plus fréquente (Tyrannosaurus).", 85, 70, 99, True),
-    ("similarite_min_pct", "Données", "Deux colonnes « se ressemblent » à partir de (%)",
-     "Part de lignes ayant la même valeur dans les deux colonnes (Vérification).", 90, 50, 100,
+    ("similarite_min_pct", "Données", "Deux variables « se ressemblent » à partir de (%)",
+     "Part de lignes ayant la même valeur dans les deux variables (Vérification).", 90, 50, 100,
      True),
     ("lignes_partiel", "Données", "Lecture partielle au-delà de (lignes)",
      "Un fichier plus grand est analysé sur ses premières lignes seulement.", 200000, 1000,
@@ -230,8 +230,8 @@ LIMITES = [
      30000, 1000, 1000000, True),
     ("texte_min_textes", "Texte", "Nombre minimal de textes à analyser",
      "En dessous, les statistiques n'auraient pas de sens.", 5, 2, 1000, True),
-    ("texte_mots_min", "Texte", "Mots en moyenne pour proposer une colonne",
-     "Les colonnes de texte plus courtes (codes, identifiants, un mot par ligne) ne sont pas "
+    ("texte_mots_min", "Texte", "Mots en moyenne pour proposer une variable",
+     "Les variables de texte plus courtes (codes, identifiants, un mot par ligne) ne sont pas "
      "proposées : il n'y a rien à lire.", 3, 1, 100, True),
     ("texte_lignes_tableau", "Texte", "Textes montrés dans le tableau (max)",
      "Le téléchargement CSV contient toujours tous les textes.", 200, 10, 5000, True),

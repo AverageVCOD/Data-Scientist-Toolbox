@@ -31,7 +31,7 @@
     <div class="split">
       <div class="card">
         <h2>Tes textes</h2>
-        <p class="small muted" style="margin:0 0 4px">Colonne(s) à analyser</p>
+        <p class="small muted" style="margin:0 0 4px">Variable(s) à analyser</p>
         <div id="colonnes"></div>
         <p class="small muted" style="margin:14px 0 4px">Langue des textes</p>
         <select class="sel" id="langue" aria-label="Langue des textes" style="width:100%"></select>
@@ -301,7 +301,7 @@
   }
   async function lancer() {
     note(''); choisies = [...document.querySelectorAll('#colonnes input:checked')].map(i => i.value);
-    if (!choisies.length) { note('Choisis au moins une colonne de texte.'); return; }
+    if (!choisies.length) { note('Choisis au moins une variable de texte.'); return; }
     const l = cand.langues.find(x => x.id === langue());
     if (!l.pret) {
       /* rien ne s'installe au simple choix de la langue : c'est le clic sur « Analyser » qui le demande, avec la taille */
@@ -416,17 +416,17 @@
       cand = await api('/api/texte/candidats');
       cand.alpha = (await window.DST.reglages).seuil_alpha; cand.freq_min = (await window.DST.reglages).texte_freq_min;
       if (!cand.textes.length) {
-        $('vide').hidden = false; $('videTitre').textContent = 'Aucune colonne de texte';
-        $('videTexte').innerHTML = 'Cette page analyse des colonnes de type <b>texte</b> (des phrases, des avis, des descriptions…). Vérifie les types dans l\'<a href="importer.html">Import</a>, ou essaie le jeu d\'exemple « avis de lecteurs ».'
-          + (cand.courtes.length ? ` ${cand.courtes.length} colonne(s) de texte très court (moins de ${fr(cand.mots_min, 0)} mots en moyenne : ${cand.courtes.slice(0, 4).map(esc).join(', ')}…) ne sont pas proposées ; le seuil se règle dans <a href="parametres.html">Paramètres</a>.` : '');
+        $('vide').hidden = false; $('videTitre').textContent = 'Aucune variable de texte';
+        $('videTexte').innerHTML = 'Cette page analyse des variables de type <b>texte</b> (des phrases, des avis, des descriptions…). Vérifie les types dans l\'<a href="importer.html">Import</a>, ou essaie le jeu d\'exemple « avis de lecteurs ».'
+          + (cand.courtes.length ? ` ${cand.courtes.length} variable(s) de texte très court (moins de ${fr(cand.mots_min, 0)} mots en moyenne : ${cand.courtes.slice(0, 4).map(esc).join(', ')}…) ne sont pas proposées ; le seuil se règle dans <a href="parametres.html">Paramètres</a>.` : '');
         return;
       }
       lex = cand.listes;
       dessinerLateral();
-      if (cand.courtes.length) $('colonnes').insertAdjacentHTML('afterend', `<p class="small muted" style="margin:6px 0 0">${cand.courtes.length} colonne(s) de texte très court (moins de ${fr(cand.mots_min, 0)} mots en moyenne) ne sont pas proposées : ${cand.courtes.map(esc).join(', ')}.</p>`);
+      if (cand.courtes.length) $('colonnes').insertAdjacentHTML('afterend', `<p class="small muted" style="margin:6px 0 0">${cand.courtes.length} variable(s) de texte très court (moins de ${fr(cand.mots_min, 0)} mots en moyenne) ne sont pas proposées : ${cand.courtes.map(esc).join(', ')}.</p>`);
       majLangueNote();
       $('plein').hidden = false;
-      $('resultat').innerHTML = `<div class="tip">Choisis la ou les colonnes de texte, la langue, et si tu veux une variable pour comparer des groupes (par exemple le profil de l'auteur). DST lit chaque texte avec <b>spaCy</b>, puis mesure sa longueur, son vocabulaire, sa grammaire, sa ponctuation et sa lisibilité. Tout reste sur ton ordinateur.</div>`;
+      $('resultat').innerHTML = `<div class="tip">Choisis la ou les variables de texte, la langue, et si tu veux une variable pour comparer des groupes (par exemple le profil de l'auteur). DST lit chaque texte avec <b>spaCy</b>, puis mesure sa longueur, son vocabulaire, sa grammaire, sa ponctuation et sa lisibilité. Tout reste sur ton ordinateur.</div>`;
       const m = window.DST.memo(CLE);
       if (m) {
         perso = m.perso || []; diviseur = m.diviseur || 1000; vue = m.vue || 'ensemble'; classe = m.classe || 'tous';

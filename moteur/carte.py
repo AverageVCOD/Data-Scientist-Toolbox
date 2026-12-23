@@ -74,9 +74,10 @@ def possible():
 
 def _colonne(df, nom, types, ordres, quoi):
     if nom not in df.columns:
-        raise ErreurImport(f"La colonne « {nom} » n'existe plus : recharge la page.")
+        raise ErreurImport(f"La variable « {nom} » n'existe plus : recharge la page.")
     if types[nom] != "coordonnée" and univarie.genre_de(nom, types, ordres) != "quanti":
-        raise ErreurImport(f"{quoi} doit être une colonne quantitative (des nombres), or « {nom} » "
+        raise ErreurImport(f"{quoi} doit être une variable quantitative (des nombres), "
+                           f"or « {nom} » "
                            "n'en est pas une. Vérifie son type dans l'Import.")
     return df[nom].astype(float)
 
@@ -291,7 +292,7 @@ def retenus(lat, lon):
     """Les lignes utilisables, et pourquoi les autres sont écartées."""
     df, types, _, ordres = univarie.jeu_actif()
     if lat == lon:
-        raise ErreurImport("Choisis deux colonnes différentes pour la latitude et la longitude.")
+        raise ErreurImport("Choisis deux variables différentes pour la latitude et la longitude.")
     la = _colonne(df, lat, types, ordres, "La latitude")
     lo = _colonne(df, lon, types, ordres, "La longitude")
     vide = la.isna() | lo.isna()
@@ -350,7 +351,7 @@ def points(lat, lon, couleur=None, taille=None, zone=None):
     if ecartes["inverses"] and ecartes["inverses"] >= ecartes["hors_plage"] / 2:
         avis.append("Beaucoup de lignes ont une latitude hors de −90 à 90 mais une longitude "
                     "plausible : la latitude et la longitude sont peut-être inversées. "
-                    "Échange les deux colonnes dans les menus.")
+                    "Échange les deux variables dans les menus.")
     if ecartes["zero"]:
         avis.append(f"{ecartes['zero']} ligne(s) valent exactement (0 ; 0), le point de la mer "
                     "au large de l'Afrique : c'est presque toujours une valeur manquante "

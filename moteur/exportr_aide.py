@@ -8,10 +8,10 @@ from exportr import aide
 # type d'analyse -> (description légère, explication complète)
 TEXTES = {
     "import": (
-        "Lit ton fichier tel qu'il est, donne à chaque colonne son type, puis rejoue les "
+        "Lit ton fichier tel qu'il est, donne à chaque variable son type, puis rejoue les "
         "opérations de la Vérification.",
         "Un jeu de données est un tableau : une ligne par individu, une colonne par variable.\n"
-        "Le TYPE d'une colonne dit ce qu'on a le droit d'en faire : une moyenne n'a de sens que "
+        "Le TYPE d'une variable dit ce qu'on a le droit d'en faire : une moyenne n'a de sens que "
         "pour une variable quantitative ; les variables qualitatives deviennent des facteurs "
         "(factor), c'est-à-dire des catégories (modalités) connues de R.\n"
         "Ton fichier d'origine n'est jamais modifié : toutes les transformations se font sur la "

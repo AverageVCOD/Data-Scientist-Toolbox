@@ -14,7 +14,7 @@
     <div class="split">
       <div class="card">
         <h2>Ta série</h2>
-        <label class="small muted" for="date">Colonne de dates</label>
+        <label class="small muted" for="date">Variable de dates</label>
         <select class="sel" id="date" style="width:100%"></select>
         <label class="small muted" for="valeur" style="display:block;margin-top:12px">Variable à suivre</label>
         <select class="sel" id="valeur" style="width:100%"></select>
@@ -33,7 +33,7 @@
         <p class="small muted" id="raison" style="margin:8px 0 0"></p>
       </div>
       <div id="exploit" style="margin:0 0 10px"></div>
-      <div id="resultat"><div class="tip">Choisis la colonne de dates et la variable à suivre. DST range les lignes dans l'ordre du temps, en regroupe plusieurs par période si besoin, puis te montre la série, sa décomposition (tendance, saison, reste), ses autocorrélations et la prévision des périodes à venir, testée d'abord sur la fin de ta série.</div></div>
+      <div id="resultat"><div class="tip">Choisis la variable de dates et la variable à suivre. DST range les lignes dans l'ordre du temps, en regroupe plusieurs par période si besoin, puis te montre la série, sa décomposition (tendance, saison, reste), ses autocorrélations et la prévision des périodes à venir, testée d'abord sur la fin de ta série.</div></div>
     </div>
   </section>
 </main>
@@ -212,8 +212,8 @@
       if (etat.vide) { $('vide').hidden = false; return; }
       cand = await api('/api/serie/candidats');
       if (!cand.dates.length || !cand.valeurs.length) {
-        $('vide').hidden = false; $('videTitre').textContent = 'Il manque une colonne de dates ou une variable quantitative';
-        $('videTexte').innerHTML = 'Une série temporelle a besoin d\'une colonne de type <b>date</b> et d\'une variable <b>quantitative</b>. Vérifie les types dans l\'<a href="importer.html">Import</a>.';
+        $('vide').hidden = false; $('videTitre').textContent = 'Il manque une variable de dates ou une variable quantitative';
+        $('videTexte').innerHTML = 'Une série temporelle a besoin d\'une variable de type <b>date</b> et d\'une variable <b>quantitative</b>. Vérifie les types dans l\'<a href="importer.html">Import</a>.';
         return;
       }
       $('date').innerHTML = cand.dates.map(d => `<option>${esc(d.nom)}</option>`).join('');

@@ -44,7 +44,7 @@ def verifier(a):
     inscrits = {m["id"]: m for m in regression.modeles()}
     ids = _ids(a)
     if not a.get("cible"):
-        ajoute("bad", "Choisis la colonne à prédire (la cible).")
+        ajoute("bad", "Choisis la variable à prédire (la cible).")
     if not a.get("variables"):
         ajoute("bad", "Choisis au moins une variable pour prédire la cible.")
     if not ids:

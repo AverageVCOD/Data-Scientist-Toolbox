@@ -95,7 +95,7 @@ def _outil(module, pip, nom, role, requis, utile, sans, spec=None, actif=True, l
 # id = module importé ; requis = nécessaire à ce que DST sait faire aujourd'hui
 OUTILS = [
     _outil("pandas", "pandas", "pandas", "Lire et manipuler tes tableaux de données", True,
-           ["Importer un fichier CSV ou Excel", "Afficher l'aperçu et les types de colonnes",
+           ["Importer un fichier CSV ou Excel", "Afficher l'aperçu et les types de variables",
             "Préparer les données avant chaque modèle"],
            "DST ne peut rien faire sans lui."),
     _outil("numpy", "numpy", "NumPy", "Calculer sur des nombres", True,

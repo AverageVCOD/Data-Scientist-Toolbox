@@ -224,7 +224,7 @@ def relire(nouveaux):
 def modifier_colonne(orig, type_=None, nom=None):
     proj, resume = _lire_json(DOSSIER / "projet.json"), _lire_json(DOSSIER / "resume.json")
     if not proj or not resume or orig not in {c["orig"] for c in resume["colonnes"]}:
-        raise ErreurImport("Cette colonne n'existe pas.")
+        raise ErreurImport("Cette variable n'existe pas.")
     corr = proj["colonnes"].setdefault(orig, {})
     if type_ is not None:
         if type_ not in TYPES:
@@ -244,11 +244,11 @@ def modifier_colonne(orig, type_=None, nom=None):
     if nom is not None:
         nom = nom.strip()
         if not nom or len(nom) > 80:
-            raise ErreurImport("Le nom d'une colonne doit contenir de 1 à 80 caractères.")
+            raise ErreurImport("Le nom d'une variable doit contenir de 1 à 80 caractères.")
         autres = {(proj["colonnes"].get(c["orig"], {}).get("nom") or c["orig"]).lower()
                   for c in resume["colonnes"] if c["orig"] != orig}
         if nom.lower() in autres:
-            raise ErreurImport(f"Une autre colonne s'appelle déjà « {nom} ».")
+            raise ErreurImport(f"Une autre variable s'appelle déjà « {nom} ».")
         ancien = corr.get("nom") or orig
         corr["nom"] = nom
         ops = lire_operations()
@@ -273,7 +273,7 @@ def valider_colonne(orig):
     """Marque l'avertissement d'une colonne comme lu (n'influence aucun modèle)."""
     resume = _lire_json(DOSSIER / "resume.json")
     if not resume or orig not in {c["orig"] for c in resume["colonnes"]}:
-        raise ErreurImport("Cette colonne n'existe pas.")
+        raise ErreurImport("Cette variable n'existe pas.")
     valides = set(resume.get("valides", [])) | {orig}
     resume["valides"] = sorted(valides)
     _ecrire_json(DOSSIER / "resume.json", resume)
@@ -452,10 +452,11 @@ def _diagnostic_fusion(df, types, a, b):
     """Ce que donnerait la fusion de deux colonnes : lignes complémentaires, conflits et
     avertissements (jamais bloquants : le choix reste à l'utilisateur)."""
     if a == b or a not in df.columns or b not in df.columns:
-        raise ErreurImport("Choisis deux colonnes différentes.")
+        raise ErreurImport("Choisis deux variables différentes.")
     if (types[a] == "numérique") != (types[b] == "numérique"):
-        raise ErreurImport("On ne fusionne que deux colonnes du même genre : deux nombres, ou deux "
-                           "colonnes de texte ou de catégories.")
+        raise ErreurImport("On ne fusionne que deux variables du même genre : "
+                           "deux nombres, ou deux "
+                           "variables de texte ou de catégories.")
     sa, sb = df[a], df[b]
     va, vb = sa.notna(), sb.notna()
     deux = va & vb
@@ -466,13 +467,13 @@ def _diagnostic_fusion(df, types, a, b):
     avert = []
     seul_a, seul_b, aucune = int((va & ~vb).sum()), int((~va & vb).sum()), int((~va & ~vb).sum())
     if deux.sum() and not diff.any():
-        avert.append(f"Les deux colonnes sont remplies sur {int(deux.sum())} ligne(s), toujours "
+        avert.append(f"Les deux variables sont remplies sur {int(deux.sum())} ligne(s), toujours "
                      "avec la même valeur : rien n'est perdu.")
     if diff.any():
-        avert.append(f"Les deux colonnes sont remplies sur {int(diff.sum())} ligne(s) avec des "
+        avert.append(f"Les deux variables sont remplies sur {int(diff.sum())} ligne(s) avec des "
                      "valeurs différentes : une seule sera gardée, choisis laquelle prime.")
     if aucune:
-        avert.append(f"{aucune} ligne(s) sont vides dans les deux colonnes : elles le restent.")
+        avert.append(f"{aucune} ligne(s) sont vides dans les deux variables : elles le restent.")
     ecart = None
     if types[a] == "numérique":
         x, y = sa.astype(float), sb.astype(float)
@@ -505,10 +506,10 @@ def valeurs_colonne(nom):
     """Valeurs distinctes d'une colonne du jeu actuel (pour les remplacer)."""
     df, _, _ = jeu()
     if nom not in df.columns:
-        raise ErreurImport("Cette colonne n'existe pas.")
+        raise ErreurImport("Cette variable n'existe pas.")
     comptes = df[nom].map(_etiq).value_counts()
     if len(comptes) > lim('max_valeurs_remplacer'):
-        raise ErreurImport(f"Cette colonne a {len(comptes)} valeurs différentes : au-delà de "
+        raise ErreurImport(f"Cette variable a {len(comptes)} valeurs différentes : au-delà de "
                            f"{lim('max_valeurs_remplacer')}, remplacer les valeurs une à une "
                            "n'a pas de sens.")
     # « cle » : la valeur sans majuscules, accents ni espaces autour ; deux valeurs de même clé
@@ -568,13 +569,13 @@ def ajouter_operation(corps):
         _ecrire_json(OPERATIONS, ops)
         return lire_operations()
     if nom not in df.columns:
-        raise ErreurImport("Cette colonne n'existe pas (ou a déjà été supprimée).")
+        raise ErreurImport("Cette variable n'existe pas (ou a déjà été supprimée).")
     etape = {"op": op, "col": nom}
     if op == "remplacer":
         table = corps.get("table")
         existantes = {v["valeur"] for v in valeurs_colonne(nom)}
         if not isinstance(table, dict) or set(table) - existantes:
-            raise ErreurImport("Les valeurs à remplacer ne correspondent pas à la colonne.")
+            raise ErreurImport("Les valeurs à remplacer ne correspondent pas à la variable.")
         table = {str(a): str(b).strip() for a, b in table.items() if str(b).strip() != str(a)}
         if any(not b or len(b) > 60 for b in table.values()):
             raise ErreurImport("Une nouvelle valeur doit contenir de 1 à 60 caractères.")
@@ -589,13 +590,13 @@ def ajouter_operation(corps):
         if methode not in autorisees:
             raise ErreurImport("Cette méthode ne convient pas à une variable de ce type.")
         if not df[nom].isna().any():
-            raise ErreurImport("Cette colonne n'a aucune valeur manquante.")
+            raise ErreurImport("Cette variable n'a aucune valeur manquante.")
         etape.update(methode=methode, graine=graine())
         if methode == "valeur":
             etape["valeur"] = _lire_valeur(corps.get("valeur"), types[nom] == "numérique", nom)
     elif op == "retirer_na":
         if not df[nom].isna().any():
-            raise ErreurImport("Cette colonne n'a aucune valeur manquante.")
+            raise ErreurImport("Cette variable n'a aucune valeur manquante.")
     elif op == "retirer_atypiques":
         if types[nom] != "numérique" or not lignes_atypiques(nom, 1)["total"]:
             raise ErreurImport("Cette variable n'a aucune valeur atypique.")
@@ -615,7 +616,8 @@ def ajouter_operation(corps):
             raise ErreurImport("On ne corrige à la main que les variables quantitatives.")
         if not isinstance(ligne, int) or ligne not in df.index or df.loc[ligne, nom] != \
                 df.loc[ligne, nom]:
-            raise ErreurImport("Cette ligne n'existe plus ou n'a pas de valeur dans cette colonne.")
+            raise ErreurImport("Cette ligne n'existe plus ou n'a pas de valeur dans cette "
+                               "variable.")
         etape.update(ligne=ligne, ancienne=float(df.loc[ligne, nom]),
                      valeur=_lire_valeur(corps.get("valeur"), True, nom))
     elif op in ("echelle", "centrer", "standardiser"):
@@ -638,7 +640,7 @@ def ajouter_operation(corps):
             else (0.0, "")
         if part < 0.8:
             if not corps.get("force"):
-                raise ErreurImport("Cette colonne ne ressemble pas à des nombres suivis d'une "
+                raise ErreurImport("Cette variable ne ressemble pas à des nombres suivis d'une "
                                    "unité.")
             etape["force"] = True      # la confirmation est demandée par la page (pop-up)
         etape["unite"] = unite if part >= 0.8 else ""
@@ -646,7 +648,8 @@ def ajouter_operation(corps):
         autre = corps.get("avec")
         d = _diagnostic_fusion(df, types, nom, autre)
         if d["conflits"] and corps.get("prime") not in ("col", "avec"):
-            raise ErreurImport(f"Les deux colonnes sont remplies sur {d['conflits']} ligne(s) avec "
+            raise ErreurImport(f"Les deux variables sont remplies sur "
+                               f"{d['conflits']} ligne(s) avec "
                                "des valeurs différentes : choisis laquelle prime.")
         etape.update(avec=autre, prime=corps.get("prime") if d["conflits"] else "col")
     elif op != "supprimer":
@@ -682,7 +685,7 @@ def activer_operations(actif):
 
 def _liens_manquants(df, types, pd):
     """Pour chaque variable à valeurs manquantes : les autres variables auxquelles son
-    absence semble liée (test de Mann-Whitney pour un nombre, khi-deux pour une catégorie)."""
+    absence semble liée (test de Mann-Whitney pour un nombre, khi-deux pour une qualitative)."""
     from scipy import stats
     import numpy as np
     base = df.sample(20000, random_state=0) if len(df) > 20000 else df
@@ -802,7 +805,7 @@ def lignes_atypiques(nom, limite=100):
     éloignée, avec leur numéro de ligne d'origine (pour les corriger à la main)."""
     df, types, _ = jeu(garder_lignes=True)
     if nom not in df.columns or types.get(nom) != "numérique":
-        raise ErreurImport("Cette colonne n'est pas une variable quantitative du jeu actuel.")
+        raise ErreurImport("Cette variable n'est pas une variable quantitative du jeu actuel.")
     x = df[nom].dropna().astype(float)
     bornes = _bornes(x)
     if bornes is None:
@@ -820,7 +823,7 @@ def lignes_atypiques(nom, limite=100):
 PHRASES_OPERATIONS = {"nombre": "converti en nombre", "echelle": "valeurs converties (échelle)",
                       "centrer": "valeurs centrées", "standardiser": "valeurs centrées-réduites",
                       "remplacer": "valeurs remplacées",
-                      "fusionner": "fusionnée avec une autre colonne",
+                      "fusionner": "fusionnée avec une autre variable",
                       "combler": "valeurs manquantes remplacées",
                       "retirer_na": "lignes sans valeur retirées",
                       "retirer_atypiques": "lignes atypiques retirées",
@@ -866,7 +869,7 @@ def corrections():
         corr = proj["colonnes"].get(c["orig"], {})
         nom = corr.get("nom") or c["orig"]
         if corr.get("nom"):
-            phrases.append(f"Colonne « {c['orig']} » renommée « {nom} »")
+            phrases.append(f"Variable « {c['orig']} » renommée « {nom} »")
         if corr.get("type"):
             phrases.append(f"« {nom} » : type {canon(c['type_auto'])} corrigé en "
                            f"{canon(corr['type'])}")
@@ -1000,11 +1003,11 @@ def modalites(orig):
         _lire_json(DOSSIER / "resume.json"), _source()
     col = next((c for c in (resume or {}).get("colonnes", []) if c["orig"] == orig), None)
     if not proj or not col:
-        raise ErreurImport("Cette colonne n'existe pas.")
+        raise ErreurImport("Cette variable n'existe pas.")
     df = lire(source, proj["genre"], proj["reglages"], nrows=lim('lignes_partiel'))
     comptes = df[orig].dropna().astype(str).str.strip().value_counts()
     if len(comptes) > lim('max_modalites'):
-        raise ErreurImport(f"Cette colonne a {len(comptes)} valeurs différentes : au-delà de "
+        raise ErreurImport(f"Cette variable a {len(comptes)} valeurs différentes : au-delà de "
                            f"{lim('max_modalites')}, ce n'est probablement pas une variable "
                            "ordinale.")
     valeurs = [str(v) for v in comptes.index]
@@ -1019,7 +1022,7 @@ def enregistrer_ordre(orig, ordre):
     """Enregistre l'ordre (de la plus basse à la plus haute) ; None l'efface."""
     proj, resume = _lire_json(DOSSIER / "projet.json"), _lire_json(DOSSIER / "resume.json")
     if not proj or not resume or orig not in {c["orig"] for c in resume["colonnes"]}:
-        raise ErreurImport("Cette colonne n'existe pas.")
+        raise ErreurImport("Cette variable n'existe pas.")
     corr = proj["colonnes"].setdefault(orig, {})
     if ordre is None:
         corr.pop("ordre", None)
@@ -1028,7 +1031,8 @@ def enregistrer_ordre(orig, ordre):
     else:
         valeurs = {m["valeur"] for m in modalites(orig)["modalites"]}
         if not isinstance(ordre, list) or sorted(map(str, ordre)) != sorted(valeurs):
-            raise ErreurImport("L'ordre doit contenir chaque valeur de la colonne, une seule fois.")
+            raise ErreurImport("L'ordre doit contenir chaque valeur de la "
+                               "variable, une seule fois.")
         corr["ordre"] = [str(m) for m in ordre]
     _enregistrer(proj, resume)
     return etat()

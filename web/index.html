@@ -19,7 +19,7 @@
     <div class="card ready" id="ready"><span class="spin"></span>Vérification de ton ordinateur…</div>
     <div class="card" id="projets"><h2>Mes projets</h2><div id="listeProjets"></div></div>
     <h2 style="margin-top:26px">Le chemin de ta donnée</h2>
-    <p class="muted small">De la collecte à l'exploitation. Tu peux aller et venir entre les blocs, dans l'ordre que tu veux. Un bloc orange signale ce qui mérite un coup d'œil (type de colonne douteux, modèle à réentraîner…).</p>
+    <p class="muted small">De la collecte à l'exploitation. Tu peux aller et venir entre les blocs, dans l'ordre que tu veux. Un bloc orange signale ce qui mérite un coup d'œil (type de variable douteux, modèle à réentraîner…).</p>
     <div class="grid g3" id="blocs"></div>
     <div class="tip">Dans le menu de gauche, les éléments grisés ne sont pas encore construits ; l'étiquette indique la version prévue. DST fonctionne entièrement sur ton ordinateur : tes fichiers ne sont envoyés nulle part.</div>
   </section>
@@ -382,9 +382,9 @@
   /* ---------------- projets */
   let projets = [], edition = null, suppr = null;
   let apresCorrections = null;
-  const decrire = p => p.fichier ? `${esc(p.fichier)} · ${fr(p.lignes)} lignes · ${p.colonnes} colonnes`
+  const decrire = p => p.fichier ? `${esc(p.fichier)} · ${fr(p.lignes)} lignes · ${p.colonnes} variables`
     + (p.actif && apresCorrections && (apresCorrections.lignes !== p.lignes || apresCorrections.colonnes !== p.colonnes)
-      ? ` (après tes corrections : ${fr(apresCorrections.lignes)} lignes · ${apresCorrections.colonnes} colonnes)` : '') : 'Aucun jeu de données pour l\'instant';
+      ? ` (après tes corrections : ${fr(apresCorrections.lignes)} lignes · ${apresCorrections.colonnes} variables)` : '') : 'Aucun jeu de données pour l\'instant';
 
   function dessinerProjets() {
     const manque = !!(env && env.manquants && env.manquants.length);
@@ -403,8 +403,8 @@
     $('listeProjets').innerHTML = lignes
       + `<div class="proj"><input class="in" id="nomNouveau" aria-label="Nom du nouveau projet" placeholder="Nom du nouveau projet" maxlength="60" style="max-width:260px"><button class="btn sm primary" id="creer">+ Nouveau projet</button><button class="btn sm" id="importerZip" title="Ouvre un projet exporté par DST (fichier .zip)">Importer un projet (.zip)</button><input type="file" id="fichierZip" accept=".zip" hidden></div>`
       + `<div class="tip" style="margin-top:10px">${projets.some(p => p.actif && !p.fichier) ? 'Pas de fichier sous la main ?' : 'Jeux d\'exemple :'} Deux jeux fictifs, chacun ouvert dans un projet à part :
-      <div style="margin-top:8px"><button class="btn sm primary" id="exemple" ${manque ? `disabled title="Installe d'abord les outils (bouton « Installer l'essentiel » en haut de la page)"` : ''}>Dinosaures</button>${raisonManque} 2 409 lignes, 45 colonnes. Fait pour essayer toutes les pages de DST ; il contient des erreurs à corriger exprès (le bouton « Astuce » du projet les explique).</div>
-      <div style="margin-top:8px"><button class="btn sm" id="exempleArticles" ${manque ? `disabled title="Installe d'abord les outils (bouton « Installer l'essentiel » en haut de la page)"` : ''}>Articles d'archéologues</button>${raisonManque} 630 courts articles sur des spécimens de Dinosaures, rédigés par Claude (colonnes : id_fossile, revue, type_revue, texte…). Fait pour l'analyse de texte (comparer le style grand public et scientifique) et pour s'exercer aux jointures avec Dinosaures.</div></div>`
+      <div style="margin-top:8px"><button class="btn sm primary" id="exemple" ${manque ? `disabled title="Installe d'abord les outils (bouton « Installer l'essentiel » en haut de la page)"` : ''}>Dinosaures</button>${raisonManque} 2 409 lignes, 45 variables. Fait pour essayer toutes les pages de DST ; il contient des erreurs à corriger exprès (le bouton « Astuce » du projet les explique).</div>
+      <div style="margin-top:8px"><button class="btn sm" id="exempleArticles" ${manque ? `disabled title="Installe d'abord les outils (bouton « Installer l'essentiel » en haut de la page)"` : ''}>Articles d'archéologues</button>${raisonManque} 630 courts articles sur des spécimens de Dinosaures, rédigés par Claude (variables : id_fossile, revue, type_revue, texte…). Fait pour l'analyse de texte (comparer le style grand public et scientifique) et pour s'exercer aux jointures avec Dinosaures.</div></div>`
       + '<p class="muted small" style="margin:8px 0 0">Un projet regroupe un jeu de données et tout ce que tu en fais (corrections, modèles, résultats). Passer d\'un projet à l\'autre retrouve chacun dans l\'état où tu l\'as laissé.</p>';
     const champ = $('nomEdit'); if (champ) { champ.focus(); champ.select(); }
     $('creer').onclick = () => agir('nouveau', { nom: $('nomNouveau').value }, 'importer.html');
@@ -430,7 +430,7 @@
     let d = $('astuceDlg');
     if (!d) { d = document.createElement('dialog'); d.id = 'astuceDlg'; d.className = 'aide'; d.style.maxWidth = '720px'; document.body.appendChild(d); }
     d.innerHTML = `<h2>${esc(a.titre)}</h2><p>${esc(a.resume)}</p>
-      <details style="margin:10px 0"><summary><b>Les colonnes (${a.colonnes.length})</b></summary>
+      <details style="margin:10px 0"><summary><b>Les variables (${a.colonnes.length})</b></summary>
         <div class="scroll" style="max-height:260px;margin-top:8px"><table class="tbl">${a.colonnes.map(c => `<tr><td><code>${esc(c.nom)}</code></td><td>${esc(c.desc)}</td></tr>`).join('')}</table></div></details>
       <details style="margin:10px 0"><summary><b>${jeu === 'articles' ? 'Que faire avec ce jeu ?' : 'Comment nettoyer ce jeu ?'}</b></summary>
         <p class="small muted" style="margin:8px 0">${esc(a.avertissement)}</p>

@@ -25,7 +25,7 @@
   document.body.dataset.page = kind;
   document.body.dataset.kind = kind;
   document.body.dataset.title = T[kind][0];
-  document.body.dataset.sub = T[kind][1] + ' Il range chaque ligne de ton jeu de données dans une catégorie.';
+  document.body.dataset.sub = T[kind][1] + ' Il range chaque ligne de ton jeu de données dans une classe.';
 })();
 </script>
 <main>
@@ -60,10 +60,10 @@
           </div>
 
           <h3 style="margin-top:18px" data-aide="cible">1. Que veux-tu prédire ?</h3>
-          <p class="muted small">Choisis la colonne dont tu veux deviner la valeur : c'est la « cible ». Le modèle apprendra à la retrouver à partir des autres colonnes.</p>
+          <p class="muted small">Choisis la variable dont tu veux deviner la valeur : c'est la « cible ». Le modèle apprendra à la retrouver à partir des autres variables.</p>
           <select class="sel" id="cible"></select>
 
-          <h3 style="margin-top:18px" data-aide="variables">2. Avec quelles colonnes ?</h3>
+          <h3 style="margin-top:18px" data-aide="variables">2. Avec quelles variables ?</h3>
           <p class="muted small">Ce sont les « variables » : les informations dont le modèle se sert. Garde celles qui ont un lien plausible avec la cible.</p>
           <div class="row"><button class="btn sm" id="toutes">Tout cocher</button><button class="btn sm" id="aucune">Tout décocher</button><span class="small muted" id="nbVars"></span></div>
           <div class="var" id="vars"></div>
@@ -151,7 +151,7 @@
     if (occupe) raisons.push('Un entraînement est en cours.');
     $('entrainer').disabled = raisons.length > 0;
     $('raisons').innerHTML = raisons.map(r => `<li>${esc(r)}</li>`).join('');
-    $('nbVars').textContent = `${cur.vars.length} colonne(s) choisie(s)`;
+    $('nbVars').textContent = `${cur.vars.length} variable(s) choisie(s)`;
   }
 
   const aucunModele = () => {
@@ -166,9 +166,9 @@
     $('editeur').hidden = false;
     $('nom').value = cur.nom;
     const cibles = cols.filter(c => c.cible_ok);
-    $('cible').innerHTML = `<option value="">— Choisis une colonne —</option>` + cols.map(c =>
+    $('cible').innerHTML = `<option value="">— Choisis une variable —</option>` + cols.map(c =>
       `<option value="${esc(c.nom)}" ${c.cible_ok ? '' : 'disabled'} ${c.nom === cur.cible ? 'selected' : ''}>${esc(c.nom)}${c.cible_ok ? ` (${c.uniques} valeurs)` : ` — impossible : ${esc(c.raison_cible)}`}</option>`).join('');
-    if (!cibles.length) alerte('Aucune colonne ne peut servir de cible pour une classification (il faut une colonne de catégories ou un nombre à peu de valeurs).');
+    if (!cibles.length) alerte('Aucune variable ne peut servir de cible pour une classification (il faut une variable qualitative ou un nombre à peu de valeurs).');
     dessinerVars();
     $('mlpCfg').hidden = !MLP;
     $('titreReglages').firstChild.textContent = MLP ? '3. Réglages du réseau' : '3. Réglages du modèle';

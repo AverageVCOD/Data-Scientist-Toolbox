@@ -514,7 +514,7 @@ La navigation doit organiser les grandes étapes du travail et aider l'utilisate
 
 - **Données** : Entrée et contrôle (Import, Vérification et nettoyage) ; Préparation (Découpage, Génération V3).
 - **Analyse** : Analyse descriptive (Univariée, Bivariée, Multivariée : ACP, AFCM, t-SNE, Corrélations) ; Analyses spécialisées (Série temporelle, Carte, Analyse de texte) ; Modèles (Régression, Classification supervisée, Classification non supervisée : K-means et CAH, Architectures).
-- **Exploitation** : Code R (disponible, export `.R` par défaut), Code Python (V2 ou V3), Visualisation (V2).
+- **Exploitation** : Code R (disponible, export `.R` par défaut), Code Python (V2 ou V3), Visualisation (V2). Rubriques : Code, Restitution.
 
 Noms des blocs validés le 13/12/2026 : Données, Analyse, Exploitation.
 

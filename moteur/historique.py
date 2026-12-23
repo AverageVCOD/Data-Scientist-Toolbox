@@ -12,7 +12,7 @@ from reglages import DOSSIER, ErreurImport
 FICHIERS = ("projet.json", "resume.json", "pipeline.json", "operations.json")
 PROFONDEUR = 30
 CHEMINS = {       # modification (chemin de l'API) -> nom affiché sur le bouton
-    "/api/projet/colonne": "le type ou le nom d'une colonne",
+    "/api/projet/colonne": "le type ou le nom d'une variable",
     "/api/projet/ordre": "l'ordre des modalités",
     "/api/projet/reglages": "les réglages de lecture",
     "/api/projet/ajout/appliquer": "l'ajout d'un fichier",

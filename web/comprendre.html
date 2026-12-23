@@ -54,7 +54,7 @@
       <div class="card"><h3>6. Un complément au code, pas un remplacement</h3>
         <p class="muted" style="margin:6px 0 0">DST doit pouvoir expliquer ses analyses en code <b>R</b> (puis Python), pour que tu comprennes, reproduises et réutilises. Chaque action est donc enregistrée comme une étape lisible.</p></div>
       <div class="card"><h3>7. Honnête sur ses limites</h3>
-        <p class="muted" style="margin:6px 0 0">Ce qui n'existe pas encore est grisé avec sa version prévue. DST ne promet pas plus qu'il ne sait faire, et formule prudemment (« pas d'écart significatif », jamais « prouvé »). Exemple : la page Carte ne lit que deux colonnes de nombres (latitude, longitude), dessine des points sur un fond de contours de pays, et n'est pas un remplaçant de QGIS.</p></div>
+        <p class="muted" style="margin:6px 0 0">Ce qui n'existe pas encore est grisé avec sa version prévue. DST ne promet pas plus qu'il ne sait faire, et formule prudemment (« pas d'écart significatif », jamais « prouvé »). Exemple : la page Carte ne lit que deux variables de nombres (latitude, longitude), dessine des points sur un fond de contours de pays, et n'est pas un remplaçant de QGIS.</p></div>
       <div class="card"><h3>8. Local, sous Windows, individuel</h3>
         <p class="muted" style="margin:6px 0 0">Tes données ne quittent jamais ton ordinateur : pas de compte, pas de serveur distant. Tout est rangé dans un dossier <code>espace/</code> que tu peux supprimer pour repartir de zéro.</p></div>
     </div>
@@ -74,8 +74,8 @@
 
     <div class="card" style="margin-top:16px">
       <h2>À quoi ça sert, concrètement ?</h2>
-      <div class="kv"><b style="width:210px;flex:none">Importer</b><span style="flex:1">Un fichier CSV ou Excel est lu automatiquement (séparateur, virgule décimale, accents). DST propose un type pour chaque colonne (quantitative continue ou discrète, qualitative nominale ou ordinale, date…) et tu peux le corriger.</span></div>
-      <div class="kv"><b style="width:210px;flex:none">Comprendre ses variables</b><span style="flex:1">Pour chaque colonne : le type, le nombre de valeurs manquantes, le nombre de valeurs différentes, des exemples, et un avertissement quand quelque chose semble louche.</span></div>
+      <div class="kv"><b style="width:210px;flex:none">Importer</b><span style="flex:1">Un fichier CSV ou Excel est lu automatiquement (séparateur, virgule décimale, accents). DST propose un type pour chaque variable (quantitative continue ou discrète, qualitative nominale ou ordinale, date…) et tu peux le corriger.</span></div>
+      <div class="kv"><b style="width:210px;flex:none">Comprendre ses variables</b><span style="flex:1">Pour chaque variable : le type, le nombre de valeurs manquantes, le nombre de valeurs différentes, des exemples, et un avertissement quand quelque chose semble louche.</span></div>
       <div class="kv"><b style="width:210px;flex:none">Classer</b><span style="flex:1">Prédire une catégorie (« malade / sain », « haut / moyen / bas »…) avec 7 méthodes, de la plus simple (régression logistique, arbre) à la plus puissante (forêt, boosting, réseau de neurones).</span></div>
       <div class="kv"><b style="width:210px;flex:none">Voir un réseau apprendre</b><span style="flex:1">Le MLP se dessine pendant l'entraînement : les traits sont les vrais poids, les cercles les vrais neurones. Utile pour comprendre ce qu'est « apprendre ».</span></div>
       <div class="kv"><b style="width:210px;flex:none">Assembler des modèles</b><span style="flex:1">Une architecture range plusieurs modèles en étages : les prédictions des uns deviennent des informations pour les autres (l'« empilement »). DST dit honnêtement si ça aide.</span></div>
@@ -162,7 +162,7 @@
         <tr><th>Fichier</th><th>Langage</th><th>Son rôle</th></tr>
         <tr><td><code>lancer.bat</code></td><td>Windows</td><td>Double-clic : prépare Python, installe les outils, démarre le serveur et ouvre ton navigateur.</td></tr>
         <tr><td><code>moteur/server.py</code></td><td>Python</td><td>Le serveur. Chaque « route » (<code>/api/…</code>) est une porte à laquelle la page peut frapper.</td></tr>
-        <tr><td><code>moteur/donnees.py</code></td><td>Python</td><td>Lire un fichier, deviner les types de colonnes, garder le projet.</td></tr>
+        <tr><td><code>moteur/donnees.py</code></td><td>Python</td><td>Lire un fichier, deviner les types de variables, garder le projet.</td></tr>
         <tr><td><code>moteur/modeles.py</code></td><td>Python</td><td>Les modèles et architectures (leurs définitions), les vérifications, les signatures. Pas de gros calcul ici.</td></tr>
         <tr><td><code>moteur/entrainer.py</code>, <code>moteur/recherche.py</code></td><td>Python</td><td>Le calcul lui-même : préparer les données, entraîner, évaluer ; <code>recherche.py</code> essaie plusieurs réglages avec Optuna. Lancé comme un programme à part.</td></tr>
         <tr><td><code>moteur/regression.py</code>, <code>moteur/sante.py</code>, <code>moteur/univarie.py</code>, <code>moteur/multivarie.py</code></td><td>Python</td><td>Régression (linéaire, Ridge, Lasso), statistiques d'une variable, ACP, AFCM, t-SNE et corrélations : calculs rapides faits directement par le serveur.</td></tr>
@@ -211,7 +211,7 @@ async def api_fichier(request: Request, nom: str = ""):
 # sep : le séparateur de colonnes ; decimal : la virgule des nombres français ;
 # encoding : comment les accents sont écrits dans le fichier (DST le devine pour toi)</code></pre>
 
-      <h3 style="margin-top:16px">④ DST devine le type de chaque colonne <span class="pill ok">Python</span></h3>
+      <h3 style="margin-top:16px">④ DST devine le type de chaque variable <span class="pill ok">Python</span></h3>
 <pre class="code"><code>def _quanti(nombres):
     """Discrète si toutes les valeurs sont entières (comptage), sinon continue."""
     entiers = ((nombres % 1) == 0).all()

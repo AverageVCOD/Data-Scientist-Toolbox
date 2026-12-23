@@ -108,3 +108,6 @@ Projet de **Lancelot MAILLEFERT**. La licence de réutilisation sera précisée 
 - Vérification : chaque onglet de contrôle indique le nombre de points à voir, ou ✓ quand il n'y a rien.
 - Vérification : le bouton « Valider tout » des valeurs atypiques est remplacé par cette case.
 - Nouveau type « coordonnée » (latitude, longitude) : reconnu à l'import, proposé en premier par la Carte, écarté des analyses.
+
+### Lot du 22/12 : vocabulaire
+- Un seul mot par notion : « variable » pour une colonne du tableau, « modalité » pour une valeur d'une variable qualitative ; « colonne » ne reste que pour parler du fichier ou d'un tableau affiché.

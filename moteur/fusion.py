@@ -212,7 +212,7 @@ def _empiler(proj, avant, apres, nom, pd):
         if SequenceMatcher(None, a.lower(), b.lower()).ratio() >= 0.75:
             avert.append(f"« {a} » (jeu actuel) et « {b} » (fichier ajouté) se ressemblent mais "
                          "n'ont pas le même nom : elles restent séparées. Après l'ajout, "
-                         "« Fusionner deux colonnes » (Vérification et nettoyage) les réunit.")
+                         "« Fusionner deux variables » (Vérification et nettoyage) les réunit.")
     info = {"mode": "empiler", "colonne": col, "lignes": [len(avant), len(apres)],
             "absentes_nouveau": absentes_apres, "absentes_ancien": absentes_avant}
     return fusion, info, avert
@@ -229,13 +229,13 @@ def _jointure(options, avant, apres, pd, propre=None):
     else:
         kg, kd = [options.get("gauche")], [options.get("droite")]
     if not kg or not kg[0] or not kd[0]:
-        raise ErreurImport("Choisis la ou les colonnes sur lesquelles joindre les deux jeux.")
+        raise ErreurImport("Choisis la ou les variables sur lesquelles joindre les deux jeux.")
     for c in kg:
         if c not in avant.columns:
-            raise ErreurImport(f"La colonne « {c} » n'existe pas dans le jeu actuel.")
+            raise ErreurImport(f"La variable « {c} » n'existe pas dans le jeu actuel.")
     for c in kd:
         if c not in apres.columns:
-            raise ErreurImport(f"La colonne « {c} » n'existe pas dans le fichier ajouté.")
+            raise ErreurImport(f"La variable « {c} » n'existe pas dans le fichier ajouté.")
     avert = []
     for g, d in zip(kg, kd):
         if _numerique(avant[g], pd) != _numerique(apres[d], pd):
@@ -292,7 +292,7 @@ def _jointure(options, avant, apres, pd, propre=None):
     repetees = int((fois > 1).sum())
     if repetees and not (dup_a and dup_b):
         avert.append(f"{repetees} ligne(s) du jeu actuel ont plusieurs correspondances : elles "
-                     f"sont répétées (jusqu'à {int(fois.max())} fois). Une colonne qui ne se "
+                     f"sont répétées (jusqu'à {int(fois.max())} fois). Une variable qui ne se "
                      "répétait pas, comme un identifiant, se répétera dans le résultat.")
     if not len(fusion):
         avert.append("Aucune ligne n'a de correspondance : la jointure donnerait un jeu vide.")

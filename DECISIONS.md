@@ -410,6 +410,7 @@
 | T354 | Accueil : catégories et étiquettes | Les trois blocs sont rangés par rubriques (Entrée et contrôle, Préparation ; Code, Restitution). Chaque étiquette disponible est un lien ; un groupe mène à la méthode signalée, sinon Corrélations, linéaire, logistique, K-means | 22/12 |
 | T355 | « C'est normal » dans la Vérification | Case à cocher par point (vides, atypiques, colonnes proches, doublons), gardée dans le projet : le point sort des compteurs, des conseils et du blocage GIGO sans toucher aux données. Des doublons nouveaux sont de nouveau signalés. Les repères des pages d'analyse restent | 22/12 |
 | T356 | Type « coordonnée » | Latitude et longitude reconnues au nom et aux valeurs : utilisées par la Carte, écartées des analyses (univariée, corrélations, clustering) et des atypiques ; cochables à la main dans les modèles. Les projets déjà importés gardent leurs types | 22/12 |
+| T357 | Vocabulaire | « variable » = colonne du jeu ; « modalité » = valeur d'une qualitative ; « colonne » pour le fichier lui-même (séparateur, noms de colonnes), les tableaux affichés et les codages 0/1 internes | 22/12 |
 
 ## 4. Hypothèses prises (à corriger si faux)
 - H1 : le moteur local est un serveur FastAPI qui lance des sous-processus Python (CONTEXTE §13.4 laisse la stack ouverte). Livré en 0.1.
@@ -674,6 +675,6 @@
 | Review 22/12, Accueil | Catégories pour Données et Exploitation ; étiquettes cliquables | Fait (lot D) |
 | Review 22/12, Vérification | « Désigner comme normal » ; repères sur les sections à problèmes | Fait (lot D) |
 | Review 22/12, Carte | Type latitude / longitude | Fait (lot D) |
-| Review 22/12, Vocabulaire | Un seul mot par notion | Lot E (T351) |
+| Review 22/12, Vocabulaire | Un seul mot par notion | Fait (lot E) |
 | Review 22/12, Guide | À revoir un jour | Noté dans la ROADMAP |
 | Pense-bête A2 | Code R du jeu Dinosaures nettoyé exécuté dans RStudio | Vérifié par le propriétaire ; notification de Windows Defender sur Rterm à surveiller |

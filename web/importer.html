@@ -21,8 +21,8 @@
       </div>
     </div>
     <div class="tip" style="margin-top:16px">Pas de fichier sous la main ? Deux jeux fictifs, chacun ouvert dans un projet à part :
-      <div style="margin-top:8px"><button class="btn sm primary" id="exemple">Dinosaures</button> 2 409 lignes, 45 colonnes. Fait pour essayer toutes les pages de DST ; il contient des erreurs à corriger exprès (le bouton « Astuce » du projet les explique).</div>
-      <div style="margin-top:8px"><button class="btn sm" id="exempleArticles">Articles d'archéologues</button> 630 courts articles sur des spécimens de Dinosaures, rédigés par Claude (colonnes : id_fossile, revue, type_revue, texte…). Fait pour l'analyse de texte (comparer le style grand public et scientifique) et pour s'exercer aux jointures avec Dinosaures.</div></div>
+      <div style="margin-top:8px"><button class="btn sm primary" id="exemple">Dinosaures</button> 2 409 lignes, 45 variables. Fait pour essayer toutes les pages de DST ; il contient des erreurs à corriger exprès (le bouton « Astuce » du projet les explique).</div>
+      <div style="margin-top:8px"><button class="btn sm" id="exempleArticles">Articles d'archéologues</button> 630 courts articles sur des spécimens de Dinosaures, rédigés par Claude (variables : id_fossile, revue, type_revue, texte…). Fait pour l'analyse de texte (comparer le style grand public et scientifique) et pour s'exercer aux jointures avec Dinosaures.</div></div>
     <input type="file" id="fichier" accept=".csv,.txt,.tsv,.xlsx,.sav,.dta,.parquet" hidden>
     <input type="file" id="fichierAjout" accept=".csv,.txt,.tsv,.xlsx,.sav,.dta,.parquet" hidden>
   </section>
@@ -45,9 +45,9 @@
     </div>
 
     <label class="row small" style="margin-top:16px;gap:8px;align-items:center"><input type="checkbox" id="origine">
-      <span>Voir le jeu d'origine (lecture seule) : toutes les colonnes, avec leurs noms et types détectés avant tes corrections</span></label>
+      <span>Voir le jeu d'origine (lecture seule) : toutes les variables, avec leurs noms et types détectés avant tes corrections</span></label>
     <div class="tabs" id="tabs" style="margin-top:12px">
-      <button data-t="colonnes" class="on">Colonnes</button>
+      <button data-t="colonnes" class="on">Variables</button>
       <button data-t="apercu">Aperçu des données</button>
       <button data-t="tableau">Tableau</button>
       <button data-t="lecture">Lecture du fichier</button>
@@ -55,17 +55,17 @@
 
     <section class="tabpane on" id="p-colonnes">
       <div class="card">
-        <h2 data-aide="types-variables">Les colonnes de ton fichier</h2>
-        <p class="muted small">DST propose un type pour chaque colonne. Tu peux le corriger, ainsi que le nom, directement dans le tableau. Les types qui n'auraient pas de sens sont grisés (un identifiant avec des doublons, une mesure à 1 200 valeurs en catégories…) : le réglage « Forcer les types » des <a href="parametres.html">Paramètres</a> les autorise.</p>
+        <h2 data-aide="types-variables">Les variables de ton fichier</h2>
+        <p class="muted small">DST propose un type pour chaque variable. Tu peux le corriger, ainsi que le nom, directement dans le tableau. Les types qui n'auraient pas de sens sont grisés (un identifiant avec des doublons, une mesure à 1 200 valeurs en qualitative…) : le réglage « Forcer les types » des <a href="parametres.html">Paramètres</a> les autorise.</p>
         <details style="margin-bottom:12px"><summary class="small" style="cursor:pointer;color:var(--orange-dark);font-weight:650">Quel type choisir ?</summary>
           <div id="legendeTypes" style="margin-top:6px"></div></details>
-        <label class="small" id="filtreConf" hidden style="display:block;margin:0 0 10px"><input type="checkbox" id="seulConf"> Seulement les colonnes à confirmer (<span id="nbConf"></span>) : celles que DST n'est pas sûr d'avoir bien comprises</label>
+        <label class="small" id="filtreConf" hidden style="display:block;margin:0 0 10px"><input type="checkbox" id="seulConf"> Seulement les variables à confirmer (<span id="nbConf"></span>) : celles que DST n'est pas sûr d'avoir bien comprises</label>
         <div class="scroll"><table class="tbl" id="tblCol"></table></div>
-        <p class="muted small adv" id="noteImpossibles" hidden>Les types « impossibles » n'auraient pas de sens pour la colonne concernée : survole-les dans la liste des types pour voir pourquoi.</p>
+        <p class="muted small adv" id="noteImpossibles" hidden>Les types « impossibles » n'auraient pas de sens pour la variable concernée : survole-les dans la liste des types pour voir pourquoi.</p>
       </div>
       <div class="card" id="panneauOrdre" hidden>
         <div class="row"><h2 id="titreOrdre" data-aide="ordinale">Ordre des modalités</h2><span class="sp"></span><span class="pill" id="etatOrdre"></span></div>
-        <p class="muted small">Clique les valeurs, ou glisse-les, de la plus basse à la plus haute. Glisse une valeur placée vers « À placer » (ou clique dessus) pour la retirer. DST en tirera des rangs 1, 2, 3… : la variable garde son ordre au lieu d'être traitée comme de simples catégories.</p>
+        <p class="muted small">Clique les valeurs, ou glisse-les, de la plus basse à la plus haute. Glisse une valeur placée vers « À placer » (ou clique dessus) pour la retirer. DST en tirera des rangs 1, 2, 3… : la variable garde son ordre au lieu d'être traitée comme de simples modalités sans ordre.</p>
         <b class="small">À placer</b>
         <div class="zone" id="poolOrdre"></div>
         <b class="small" style="display:block;margin-top:16px">Ton ordre</b>
@@ -184,7 +184,7 @@
   $('ajouter').onclick = () => { $('fichierAjout').value = ''; $('fichierAjout').click(); };
   $('fichierAjout').onchange = () => { if ($('fichierAjout').files[0]) envoyer($('fichierAjout').files[0], 'ajouter'); };
   $('changer').onclick = () => {
-    if (confirm('Remplacer le jeu de données actuel ? Tes corrections de colonnes seront perdues.')) choisir();
+    if (confirm('Remplacer le jeu de données actuel ? Tes corrections de variables seront perdues.')) choisir();
   };
   $('retirer').onclick = async () => {
     if (!confirm('Retirer ce jeu de données ? Le fichier copié dans DST sera supprimé (ton fichier d\'origine n\'est pas touché).')) return;
@@ -212,21 +212,21 @@
       <label class="row small" style="gap:8px"><input type="radio" name="garder" value="left" ${!['inner', 'outer', 'right'].includes(o.garder) ? 'checked' : ''}> On garde toutes les lignes du jeu actuel, et on y ajoute ce que le fichier apporte quand il y a correspondance<span class="adv"> (left join)</span></label>
       <label class="row small" style="gap:8px"><input type="radio" name="garder" value="right" ${o.garder === 'right' ? 'checked' : ''}> On garde toutes les lignes du fichier ajouté, et on y ajoute ce que le jeu actuel apporte quand il y a correspondance<span class="adv"> (right join)</span></label>
       <label class="row small" style="gap:8px"><input type="radio" name="garder" value="outer" ${o.garder === 'outer' ? 'checked' : ''}> On garde toutes les lignes des deux jeux, avec des valeurs manquantes là où il n'y a pas de correspondance (jointure externe<span class="adv">, outer join</span>)</label></div>`;
-    const resultat = !ap || ap.lignes == null ? '' : `<p style="margin:12px 0 0"><b>Résultat :</b> ${fr(ap.lignes)} lignes, ${fr(ap.colonnes)} colonnes.</p>`;
+    const resultat = !ap || ap.lignes == null ? '' : `<p style="margin:12px 0 0"><b>Résultat :</b> ${fr(ap.lignes)} lignes, ${fr(ap.colonnes)} variables.</p>`;
     const avert = ap && ap.avertissements && ap.avertissements.length
       ? `<div class="alert" style="margin:10px 0 0"><b>À vérifier</b> (rien n'est bloqué) :<ul style="margin:6px 0 0;padding-left:18px">${ap.avertissements.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>` : '';
     z.innerHTML = `<div class="card" style="border-color:var(--orange);margin:14px 0">
       <h3 style="margin:0 0 4px">Ajouter « ${esc(p.nom)} » à ton jeu de données</h3>
-      <p class="muted small" style="margin:0 0 10px">Jeu actuel : ${fr(p.avant.lignes)} lignes, ${fr(p.avant.colonnes.length)} colonnes. Fichier à ajouter : ${fr(p.apres.lignes)} lignes, ${fr(p.apres.colonnes.length)} colonnes.
-        ${fr(p.communes.length)} colonne${p.communes.length > 1 ? 's ont' : ' a'} le même nom des deux côtés (${p.part_commune} % ; DST propose d'empiler à partir de ${p.seuil} %).</p>
+      <p class="muted small" style="margin:0 0 10px">Jeu actuel : ${fr(p.avant.lignes)} lignes, ${fr(p.avant.colonnes.length)} variables. Fichier à ajouter : ${fr(p.apres.lignes)} lignes, ${fr(p.apres.colonnes.length)} variables.
+        ${fr(p.communes.length)} variable${p.communes.length > 1 ? 's ont' : ' a'} le même nom des deux côtés (${p.part_commune} % ; DST propose d'empiler à partir de ${p.seuil} %).</p>
       <label class="row" style="gap:8px"><input type="radio" name="mode" value="empiler" ${o.mode === 'empiler' ? 'checked' : ''}> <b>Empiler</b>${reco('empiler')}</label>
-      <p class="muted small" style="margin:0 0 8px 26px">Les lignes du fichier se placent sous celles du jeu actuel ; les colonnes sont associées par leur nom exact. À choisir quand les deux fichiers décrivent la même chose (par exemple deux années).</p>
-      <label class="row" style="gap:8px"><input type="radio" name="mode" value="using" ${o.mode === 'using' ? 'checked' : ''} ${p.communes.length ? '' : 'disabled'}> <b>Joindre sur une colonne commune</b><span class="adv muted small">(USING)</span>${reco('using')}</label>
-      <div class="muted small" style="margin:0 0 8px 26px">Chaque ligne est associée à la ligne de l'autre jeu qui a la même valeur. ${p.communes.length ? 'Colonne(s) de jointure :' : 'Aucune colonne ne porte le même nom des deux côtés.'}
+      <p class="muted small" style="margin:0 0 8px 26px">Les lignes du fichier se placent sous celles du jeu actuel ; les variables sont associées par leur nom exact. À choisir quand les deux fichiers décrivent la même chose (par exemple deux années).</p>
+      <label class="row" style="gap:8px"><input type="radio" name="mode" value="using" ${o.mode === 'using' ? 'checked' : ''} ${p.communes.length ? '' : 'disabled'}> <b>Joindre sur une variable commune</b><span class="adv muted small">(USING)</span>${reco('using')}</label>
+      <div class="muted small" style="margin:0 0 8px 26px">Chaque ligne est associée à la ligne de l'autre jeu qui a la même valeur. ${p.communes.length ? 'Colonne(s) de jointure :' : 'Aucune variable ne porte le même nom des deux côtés.'}
         ${p.communes.map(c => `<label style="margin-right:12px;white-space:nowrap"><input type="checkbox" data-cle="${esc(c)}" ${cles.includes(c) ? 'checked' : ''} ${o.mode === 'using' ? '' : 'disabled'}> ${esc(c)}</label>`).join('')}</div>
-      <label class="row" style="gap:8px"><input type="radio" name="mode" value="on" ${o.mode === 'on' ? 'checked' : ''}> <b>Joindre avec deux colonnes de noms différents</b><span class="adv muted small">(ON)</span>${reco('on')}</label>
-      <div class="muted small" style="margin:0 0 8px 26px">Choisis la colonne du jeu actuel et celle du fichier ajouté qui contiennent la même information.
-        <div class="row" style="margin-top:6px;gap:8px"><select class="sel" id="surG" ${o.mode === 'on' ? '' : 'disabled'} aria-label="Colonne du jeu actuel"><option value="">— jeu actuel —</option>${opt(p.avant.colonnes, o.gauche)}</select>
+      <label class="row" style="gap:8px"><input type="radio" name="mode" value="on" ${o.mode === 'on' ? 'checked' : ''}> <b>Joindre avec deux variables de noms différents</b><span class="adv muted small">(ON)</span>${reco('on')}</label>
+      <div class="muted small" style="margin:0 0 8px 26px">Choisis la variable du jeu actuel et celle du fichier ajouté qui contiennent la même information.
+        <div class="row" style="margin-top:6px;gap:8px"><select class="sel" id="surG" ${o.mode === 'on' ? '' : 'disabled'} aria-label="Variable du jeu actuel"><option value="">— jeu actuel —</option>${opt(p.avant.colonnes, o.gauche)}</select>
         =
         <select class="sel" id="surD" ${o.mode === 'on' ? '' : 'disabled'} aria-label="Colonne du fichier ajouté"><option value="">— fichier ajouté —</option>${opt(p.apres.colonnes, o.droite)}</select></div></div>
       ${choixGarder}${resultat}${avert}
@@ -312,7 +312,7 @@
     const detail = c => c.type === 'numérique' && c.valeur != null
       ? `<td class="num adv">${fr(c.mediane, c.dec + 1)}</td><td class="num adv">${c.z == null ? '—' : fr(c.z, 2)}</td>` : '<td class="adv"></td><td class="adv"></td>';
     $('ficheLigne').innerHTML = `<p class="small" style="margin:0 0 8px"><b>Ligne ${fr(f.ligne)}</b> sur ${fr(f.total)} : ${fr(f.resume.manquantes)} valeur(s) manquante(s), ${fr(f.resume.atypiques)} valeur(s) atypique(s), ${fr(f.resume.rares)} valeur(s) rare(s).</p>
-      <div class="scroll" style="max-height:420px"><table class="tbl" data-fixe><thead><tr><th>Colonne</th><th>Valeur</th><th>Où elle se situe</th><th class="adv">Médiane de la colonne</th><th class="adv">Écart à la moyenne (en écarts-types)</th></tr></thead><tbody>`
+      <div class="scroll" style="max-height:420px"><table class="tbl" data-fixe><thead><tr><th>Variable</th><th>Valeur</th><th>Où elle se situe</th><th class="adv">Médiane de la variable</th><th class="adv">Écart à la moyenne (en écarts-types)</th></tr></thead><tbody>`
       + f.colonnes.map(c => `<tr><td><b>${esc(c.nom)}</b></td><td${c.valeur == null ? ' class="vide"' : c.type === 'numérique' ? ' class="num"' : ''}>${valeurCellule(c.valeur, c)}</td><td class="small">${situation(c)}</td>${detail(c)}</tr>`).join('') + '</tbody></table></div>';
     $('lignePrec').disabled = f.precedente == null; $('ligneSuiv').disabled = f.suivante == null;
     $('lignePrec').dataset.n = f.precedente || ''; $('ligneSuiv').dataset.n = f.suivante || '';
@@ -348,9 +348,9 @@
     const m = etat.manquants;
     const lignes = etat.partiel ? `${fr(etat.lignes)} sur ${fr(etat.lignes_total)}` : fr(etat.lignes);
     $('stats').innerHTML = `<div class="stat"><b>${lignes}</b><span>lignes${etat.lignes_gardees != null && etat.lignes_gardees !== etat.lignes && !origine() ? `, dont ${fr(etat.lignes_gardees)} gardées après nettoyage` : ''}</span></div>
-      <div class="stat"><b>${visibles().length}</b><span>colonnes${origine() ? '' : (etat.colonnes.length > visibles().length ? ` (sur ${etat.colonnes.length} à l'origine)` : '')}</span></div>
+      <div class="stat"><b>${visibles().length}</b><span>variables${origine() ? '' : (etat.colonnes.length > visibles().length ? ` (sur ${etat.colonnes.length} à l'origine)` : '')}</span></div>
       <div class="stat"><b>${fr(m.cellules)}</b><span>valeurs manquantes (${fr(m.lignes)} ligne${m.lignes > 1 ? 's' : ''} concernée${m.lignes > 1 ? 's' : ''})</span></div>
-      <div class="stat ${etat.a_verifier ? 'warn' : ''}"><b>${etat.a_verifier}</b><span>colonne${etat.a_verifier > 1 ? 's' : ''} au type à confirmer</span></div>`;
+      <div class="stat ${etat.a_verifier ? 'warn' : ''}"><b>${etat.a_verifier}</b><span>variable${etat.a_verifier > 1 ? 's' : ''} au type à confirmer</span></div>`;
     const f = etat.fusion;
     fetch('/api/historique').then(r => r.json()).then(h => { $('annulerJointure').style.display = h.jointure ? '' : 'none'; });
     const liste = l => l.map(c => `« ${esc(c)} »`).join(', ');
@@ -358,14 +358,14 @@
     const compris = f && window.DST.memo('fusion.compris') === sig;
     let corps = '';
     if (f && f.mode === 'empiler') {
-      corps = `<b>Fichiers empilés :</b> ${f.sources.map(esc).join(' + ')} (${f.lignes.map(x => fr(x)).join(' + ')} lignes dans les deux derniers). La colonne « ${esc(f.colonne)} » indique le fichier d'origine de chaque ligne.`
+      corps = `<b>Fichiers empilés :</b> ${f.sources.map(esc).join(' + ')} (${f.lignes.map(x => fr(x)).join(' + ')} lignes dans les deux derniers). La variable « ${esc(f.colonne)} » indique le fichier d'origine de chaque ligne.`
         + (f.absentes_nouveau.length ? `<br>Absentes du dernier fichier ajouté (remplies de valeurs manquantes) : ${liste(f.absentes_nouveau)}.` : '')
         + (f.absentes_ancien.length ? `<br>Nouvelles dans le dernier fichier (vides pour les lignes précédentes) : ${liste(f.absentes_ancien)}.` : '')
-        + (f.absentes_nouveau.length || f.absentes_ancien.length ? '<br>Les colonnes sont associées par leur nom exact : si deux colonnes se ressemblent mais ne portent pas le même nom, elles restent séparées (« Fusionner deux colonnes », dans Vérification et nettoyage, les réunit).' : '');
+        + (f.absentes_nouveau.length || f.absentes_ancien.length ? '<br>Les variables sont associées par leur nom exact : si deux variables se ressemblent mais ne portent pas le même nom, elles restent séparées (« Fusionner deux variables », dans Vérification et nettoyage, les réunit).' : '');
     } else if (f) {
       const cle = f.mode === 'using' ? f.cles.map(c => `« ${esc(c)} »`).join(' + ') : `« ${esc(f.gauche)} » = « ${esc(f.droite)} »`;
       corps = `<b>Jeux joints :</b> ${f.sources.map(esc).join(' + ')} (${f.lignes.map(x => fr(x)).join(' et ')} lignes au départ) sur ${cle}, jointure ${({ outer: 'externe : les lignes sans correspondance sont gardées des deux côtés', left: 'à gauche : toutes les lignes du jeu actuel sont gardées', right: 'à droite : toutes les lignes du fichier ajouté sont gardées' })[f.garder] || 'interne : seules les lignes avec correspondance sont gardées'}.`
-        + (f.mode === 'using' ? '<br>Les colonnes qui portent le même nom dans les deux jeux (hors clé) sont suffixées « _base » et « _ajout ».' : '');
+        + (f.mode === 'using' ? '<br>Les variables qui portent le même nom dans les deux jeux (hors clé) sont suffixées « _base » et « _ajout ».' : '');
     }
     if (f && f.avertissements && f.avertissements.length) corps += `<br><b>À vérifier :</b> ${f.avertissements.map(esc).join(' ')}`;
     $('fusionInfo').innerHTML = !f || compris ? '' : `<div class="tip">${corps}<div style="margin-top:8px"><button class="btn sm" id="fusionCompris">C'est compris</button></div></div>`;
@@ -379,7 +379,7 @@
   const visibles = () => etat.colonnes.filter(c => origine() || !c.supprimee);
   $('origine').onchange = () => { dessinerStats(); dessinerColonnes(); dessinerApercu(); };
 
-  /* Les colonnes à confirmer au chargement : elles restent dans la liste filtrée même une fois
+  /* Les variables à confirmer au chargement : elles restent dans la liste filtrée même une fois
      corrigées (sinon la ligne disparaît pendant qu'on la modifie) */
   let aConfirmer = null;
   $('seulConf').onchange = () => dessinerColonnes();
@@ -391,16 +391,16 @@
     }
     $('filtreConf').hidden = !aConfirmer.size; $('nbConf').textContent = aConfirmer.size;
     $('legendeTypes').innerHTML = etat.types.map(t => `<div class="kv"><b style="width:190px;flex:none">${esc(typeAff(t))}</b><span class="small" style="flex:1">${esc(etat.definitions[t])}</span></div>`).join('')
-      + '<p class="small muted" style="margin:8px 0 0">Pour une variable qualitative ordinale écrite en texte (faible, moyen, élevé), DST la traite comme une catégorie tant que tu n\'as pas donné l\'ordre des modalités : un bouton « Définir l\'ordre » apparaît alors sous son type. Une ordinale codée par des nombres (1 à 5) garde son ordre.</p>';
+      + '<p class="small muted" style="margin:8px 0 0">Pour une variable qualitative ordinale écrite en texte (faible, moyen, élevé), DST la traite comme une qualitative sans ordre tant que tu n\'as pas donné l\'ordre des modalités : un bouton « Définir l\'ordre » apparaît alors sous son type. Une ordinale codée par des nombres (1 à 5) garde son ordre.</p>';
     $('noteImpossibles').hidden = !visibles().some(c => Object.keys(c.refuses).length);
     $('tblCol').innerHTML = `<thead><tr><th>Nom</th><th>Type</th><th>Valeurs manquantes</th><th>Valeurs différentes</th><th>Exemples</th></tr></thead><tbody>`
       + visibles().filter(c => !($('seulConf').checked && aConfirmer.size) || aConfirmer.has(c.orig)).map(c => `<tr>
-        <td><input class="in" data-champ="nom" data-orig="${esc(c.orig)}" value="${esc(c.nom)}" maxlength="80" aria-label="Nom de la colonne ${esc(c.orig)}">
+        <td><input class="in" data-champ="nom" data-orig="${esc(c.orig)}" value="${esc(c.nom)}" maxlength="80" aria-label="Nom de la variable ${esc(c.orig)}">
           <div class="muted small ${c.indice ? '' : 'adv'}">Détecté : ${esc(typeAff(c.type_auto))} (${esc(c.pourquoi)})</div>
           ${c.type !== c.type_auto ? `<div class="muted small">✓ Corrigé (DST avait détecté : ${esc(typeAff(c.type_auto))})</div>`
             : !c.indice ? '' : c.valide ? `<div class="muted small">✓ Validé : ${esc(typeAff(c.type))}</div>`
             : `<div class="hint">⚠ ${esc(c.indice)} ${c.lien ? `<a class="btn sm" href="${c.lien.page.replace('.html', '.html?col=' + encodeURIComponent(c.nom))}">${esc(c.lien.libelle)} →</a>` : ''} <button class="btn sm" data-valide="${esc(c.orig)}">C'est correct</button></div>`}</td>
-        <td><select class="sel" data-champ="type" data-orig="${esc(c.orig)}" aria-label="Type de la colonne ${esc(c.orig)}">
+        <td><select class="sel" data-champ="type" data-orig="${esc(c.orig)}" aria-label="Type de la variable ${esc(c.orig)}">
           ${etat.types.map(t => { const raison = t !== c.type && c.refuses[t]; return `<option value="${esc(t)}" title="${esc(raison || etat.definitions[t])}" ${t === c.type ? 'selected' : ''} ${raison ? 'disabled' : ''}>${esc(typeAff(t))}${raison ? ' (impossible)' : ''}</option>`; }).join('')}</select>
           ${c.type === 'qualitative ordinale' && !c.numerique ? `<div style="margin-top:6px"><button class="btn sm" data-ordre="${esc(c.orig)}">${c.ordre ? 'Ordre : ' + esc(c.ordre.join(' < ')) : 'Définir l\'ordre'}</button></div>` : ''}</td>
         <td>${fr(c.na)} (${fr(c.na_pct, 1)} %)${c.na_pct > DST.seuilNa ? ' <span class="pill warn" title="Plus de ' + DST.seuilNa + ' % de valeurs manquantes : à regarder dans la Vérification">⚠</span>' : ''}<span class="bar"><i style="width:${Math.min(100, c.na_pct)}%"></i></span></td>
@@ -449,7 +449,7 @@
     dessinerStats(); dessinerColonnes(); dessinerApercu(); dessinerLecture();
   }
 
-  /* ---------------- corrections de colonnes et relecture */
+  /* ---------------- corrections de variables et relecture */
   $('tblCol').addEventListener('change', async e => {
     const el = e.target.closest('[data-champ]'); if (!el) return;
     const corps = { col: el.dataset.orig }; corps[el.dataset.champ] = el.value;
@@ -490,7 +490,7 @@
     $('oRaison').textContent = !complet ? `Il reste ${oReste().length} valeur(s) à placer.` : !modifie ? 'Cet ordre est déjà enregistré.' : '';
     $('oResume').innerHTML = complet ? 'DST verra : ' + oOrdre.map((v, i) => `<b>${esc(v)}</b> = ${i + 1}`).join(', ') + '.' : '';
     $('etatOrdre').className = 'pill ' + (enreg ? 'ok' : 'warn');
-    $('etatOrdre').textContent = enreg ? 'Ordre enregistré' : 'Pas d\'ordre : traitée comme une catégorie';
+    $('etatOrdre').textContent = enreg ? 'Ordre enregistré' : 'Pas d\'ordre : traitée comme qualitative nominale';
   }
   async function ouvrirOrdre(orig) {
     try { oInfo = await api('/api/projet/modalites?col=' + encodeURIComponent(orig)); }
@@ -532,7 +532,7 @@
   $('oVide').onclick = () => { oOrdre = []; dessinerOrdre(); };
   $('oFerme').onclick = () => { $('panneauOrdre').hidden = true; };
   $('oEnreg').onclick = () => enregistrerOrdre(oOrdre.slice(), 'Ordre enregistré. Les modèles qui utilisent cette variable seront à réentraîner.');
-  $('oEff').onclick = () => enregistrerOrdre(null, 'Ordre effacé : la variable redevient une catégorie.').then(() => { oOrdre = oInfo.propose.slice(); dessinerOrdre(); });
+  $('oEff').onclick = () => enregistrerOrdre(null, 'Ordre effacé : la variable redevient qualitative nominale.').then(() => { oOrdre = oInfo.propose.slice(); dessinerOrdre(); });
   $('tblCol').addEventListener('click', async e => {
     const v = e.target.closest('[data-valide]'); if (!v) return;
     try { etat = await post('/api/projet/valider', { col: v.dataset.valide }); dessinerStats(); dessinerColonnes(); } catch (x) { /* message affiché par post */ }

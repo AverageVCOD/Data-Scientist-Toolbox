@@ -79,8 +79,8 @@ class Prepro:
                 self.params[v] = {"cats": gardees, "autre": autre}
                 cols = [f"{v} = {c}" for c in gardees] + ([f"{v} = autre"] if autre else [])
                 self.noms += cols
-                txt = f"Catégorie à {len(comptes)} valeur(s) : une colonne 0/1 par valeur " \
-                      f"({len(cols)} colonne(s))."
+                txt = f"Qualitative à {len(comptes)} modalité(s) : une colonne 0/1 par valeur " \
+                      f"({len(cols)} variable(s))."
                 if autre:
                     txt += " Les moins fréquentes sont regroupées dans « autre »."
             else:
@@ -383,7 +383,7 @@ def preparer(df, types, cible, decoupage, variables):
     libelles = [etiquette(c) for c in classes]
     if len(set(libelles)) != len(libelles):
         raise M.ErreurModele("Des valeurs de la cible s'écrivent de la même façon : "
-                             "vérifie la colonne.")
+                             "vérifie la variable.")
     index = {c: i for i, c in enumerate(classes)}
     y = valeurs.map(index).to_numpy().astype(np.int64)
     if len(df) < lim('min_lignes_modele'):
